@@ -1,7 +1,7 @@
 import json
 import os
 import subprocess
-import time
+import re
 from pathlib import Path
 
 PROJECT = Path(os.environ.get("PROJECT_DIR", "/opt/jee-pi-radio"))
@@ -26,7 +26,8 @@ try:
     run(["git", "merge", "--ff-only", "origin/main"], 90)
     state("running", "Nieuwe versie bouwen en starten")
     result = run(["docker", "compose", "up", "-d", "--build", "app"], 900)
-    version = run(["sh", "-lc", "sed -n \"s/.*APP_VERSION', '\\([^']*\\)'.*/\\1/p\" app/index.php"], 15).stdout.strip()
+    version_match = re.search(r"APP_VERSION',\s*'([^']+)'", (PROJECT / "app/index.php").read_text(encoding="utf-8"))
+    version = version_match.group(1) if version_match else "onbekend"
     state("success", "Update succesvol geïnstalleerd", installed_version=version or "onbekend")
 except Exception as exc:
     state("error", str(exc))
