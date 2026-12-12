@@ -32,18 +32,44 @@ def state(status, message, **extra):
     tmp.write_text(json.dumps(payload, ensure_ascii=False), encoding="utf-8")
     tmp.replace(STATE)
 
+def log_tail(limit=1800):
+    try:
+        return LOG.read_text(encoding="utf-8", errors="replace")[-limit:].strip()
+    except OSError:
+        return ""
+
 def run(args, timeout=900, stage=None, label=None, progress=None):
     if stage:
         state("running", label or stage, stage=stage, stage_label=label or stage,
               progress=progress if progress is not None else 0)
-    try:
-        return subprocess.run(args, cwd=PROJECT, text=True, capture_output=True,
-                              timeout=timeout, check=True)
-    except subprocess.CalledProcessError as exc:
-        detail = (exc.stderr or exc.stdout or str(exc)).strip()
-        raise RuntimeError(f"{' '.join(args)} mislukte (exit {exc.returncode}): {detail[-1800:]}")
-    except subprocess.TimeoutExpired:
-        raise RuntimeError(f"Time-out na {timeout} seconden: {' '.join(args)}")
+    LOG.parent.mkdir(parents=True, exist_ok=True)
+    started = time.monotonic()
+    with LOG.open("a", encoding="utf-8", buffering=1) as log:
+        log.write("\n[" + now() + "] START: " + " ".join(args) + "\n")
+        proc = subprocess.Popen(args, cwd=PROJECT, text=True, stdout=log,
+                                stderr=subprocess.STDOUT,
+                                env={**os.environ, "BUILDKIT_PROGRESS": "plain"})
+        while proc.poll() is None:
+            elapsed = int(time.monotonic() - started)
+            if stage == "build":
+                lines = log_tail(500).splitlines()
+                latest = lines[-1].strip() if lines else "Docker bouwt de applicatie"
+                state("running", "Bouwen (" + str(elapsed) + "s): " + latest[-160:],
+                      stage="build", stage_label="Applicatie bouwen",
+                      progress=55, build_elapsed_seconds=elapsed)
+            if elapsed >= timeout:
+                proc.terminate()
+                try:
+                    proc.wait(timeout=10)
+                except subprocess.TimeoutExpired:
+                    proc.kill()
+                    proc.wait()
+                raise RuntimeError("Time-out na " + str(timeout) + " seconden: " + " ".join(args))
+            time.sleep(3)
+        log.write("\n[" + now() + "] EXITCODE " + str(proc.returncode) + "\n")
+        if proc.returncode:
+            raise RuntimeError("Commando mislukt (exit " + str(proc.returncode) + "): " + " ".join(args) + ". Laatste uitvoer: " + log_tail())
+    return subprocess.CompletedProcess(args, proc.returncode)
 
 try:
     state("running", "Repository controleren", stage="validate", stage_label="Repository controleren", progress=5)
@@ -85,5 +111,9 @@ try:
           stage="complete", stage_label="Gereed", progress=100,
           installed_version=actual, completed_at=now())
 except Exception as exc:
-    state("error", str(exc), stage="error", stage_label="Update afgebroken",
-          progress=0, error_detail=str(exc), completed_at=now())
+    detail = str(exc)
+    tail = log_tail()
+    if tail:
+        detail += "\n\nLaatste uitvoer:\n" + tail
+    state("error", detail[-4000:], stage="error", stage_label="Update afgebroken",
+          progress=0, error_detail=detail[-4000:], completed_at=now())
