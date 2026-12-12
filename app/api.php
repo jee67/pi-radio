@@ -15,6 +15,42 @@ function out(array $data, int $code = 200): never {
     http_response_code($code); echo json_encode($data, JSON_UNESCAPED_UNICODE); exit;
 }
 try {
+    if ($action === 'directory-search' && $method === 'GET') {
+        $params = [];
+        foreach (['name', 'country', 'tag'] as $field) {
+            $value = trim((string)($_GET[$field] ?? ''));
+            if ($value !== '') $params[$field] = $value;
+        }
+        if (!$params) out(['error' => 'Vul minimaal een zoekveld in'], 422);
+        $params['hidebroken'] = 'true';
+        $params['order'] = 'votes';
+        $params['reverse'] = 'true';
+        $params['limit'] = '40';
+        $url = 'https://de1.api.radio-browser.info/json/stations/search?' . http_build_query($params, '', '&', PHP_QUERY_RFC3986);
+        $context = stream_context_create(['http' => [
+            'method' => 'GET',
+            'timeout' => 12,
+            'header' => "User-Agent: JEE-Pi-Radio/0.1.0\r\nAccept: application/json\r\n"
+        ], 'ssl' => ['verify_peer' => true, 'verify_peer_name' => true]]);
+        $response = @file_get_contents($url, false, $context);
+        if ($response === false) out(['error' => 'Radio Browser is momenteel niet bereikbaar'], 502);
+        $stations = json_decode($response, true);
+        if (!is_array($stations)) out(['error' => 'Ongeldig antwoord van Radio Browser'], 502);
+        $stations = array_values(array_filter($stations, static function ($station) {
+            return is_array($station) && !empty($station['name']) && !empty($station['url_resolved'] ?? $station['url']) && (int)($station['lastcheckok'] ?? 0) === 1;
+        }));
+        $stations = array_map(static function ($station) {
+            return [
+                'name' => (string)$station['name'],
+                'url' => (string)($station['url_resolved'] ?: $station['url']),
+                'country' => (string)($station['country'] ?? ''),
+                'language' => (string)($station['language'] ?? ''),
+                'codec' => (string)($station['codec'] ?? ''),
+                'bitrate' => (int)($station['bitrate'] ?? 0)
+            ];
+        }, $stations);
+        out(['stations' => $stations]);
+    }
     if ($action === 'stations' && $method === 'GET') {
         $rows = $GLOBALS['db']->query('SELECT * FROM stations ORDER BY position, name')->fetchAll(PDO::FETCH_ASSOC);
         out(['stations' => $rows]);
@@ -22,7 +58,7 @@ try {
     if ($action === 'station' && $method === 'POST') {
         $in = json_decode(file_get_contents('php://input'), true) ?: [];
         $name = trim((string)($in['name'] ?? '')); $url = trim((string)($in['url'] ?? ''));
-        if ($name === '' || !filter_var($url, FILTER_VALIDATE_URL)) out(['error'=>'Naam en geldige stream-URL zijn verplicht'], 422);
+        if ($name === '' || !filter_var($url, FILTER_VALIDATE_URL) || !in_array(strtolower((string)parse_url($url, PHP_URL_SCHEME)), ['http', 'https'], true)) out(['error'=>'Naam en geldige HTTP(S)-stream-URL zijn verplicht'], 422);
         $q = $db->prepare('INSERT INTO stations(name,url,favorite,position) VALUES(?,?,?,COALESCE((SELECT MAX(position)+1 FROM stations),0))');
         $q->execute([$name,$url,!empty($in['favorite']) ? 1 : 0]);
         out(['ok'=>true,'id'=>(int)$db->lastInsertId()]);
