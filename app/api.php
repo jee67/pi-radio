@@ -17,7 +17,7 @@ function out(array $data, int $code = 200): never {
 try {
     if ($action === 'directory-search' && $method === 'GET') {
         $params = [];
-        foreach (['name', 'country', 'tag'] as $field) {
+        foreach (['name', 'country', 'tag', 'codec'] as $field) {
             $value = trim((string)($_GET[$field] ?? ''));
             if ($value !== '') $params[$field] = $value;
         }
