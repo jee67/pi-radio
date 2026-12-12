@@ -9,6 +9,8 @@ import urllib.request
 from datetime import datetime, timezone
 from pathlib import Path
 
+import state_store
+
 PROJECT = Path(os.environ.get("PROJECT_DIR", "/opt/jee-pi-radio"))
 STATE = Path("/state/update.json")
 LOG = Path("/state/update.log")
@@ -30,52 +32,30 @@ def proc_start_token(pid):
 
 
 def state(status, message, **extra):
-    STATE.parent.mkdir(parents=True, exist_ok=True)
-    try:
-        previous = json.loads(STATE.read_text(encoding="utf-8"))
-        if not isinstance(previous, dict):
-            previous = {}
-    except (OSError, json.JSONDecodeError):
-        previous = {}
-    payload = {**previous, "status": status, "message": message, "updated_at": now(), **extra}
+    payload = {"status": status, "message": message, "updated_at": now(), **extra}
     if status == "running":
         payload["worker_pid"] = os.getpid()
         payload["worker_start_token"] = proc_start_token(os.getpid())
-    tmp = STATE.with_name(STATE.name + "." + str(os.getpid()) + "." + uuid.uuid4().hex + ".tmp")
-    try:
-        tmp.write_text(json.dumps(payload, ensure_ascii=False), encoding="utf-8")
-        os.replace(tmp, STATE)
-    finally:
-        tmp.unlink(missing_ok=True)
+    state_store.update(payload)
 
 
 def record_timing(stage, elapsed_seconds):
-    """Persist cumulative per-stage timings without changing update status."""
-    try:
-        payload = json.loads(STATE.read_text(encoding="utf-8"))
-        if not isinstance(payload, dict):
-            payload = {}
-    except (OSError, json.JSONDecodeError):
-        payload = {}
-    timings = payload.get("stage_timings")
-    if not isinstance(timings, dict):
-        timings = {}
-    previous = timings.get(stage, {})
-    if not isinstance(previous, dict):
-        previous = {}
-    timings[stage] = {
-        "last_seconds": round(elapsed_seconds, 2),
-        "total_seconds": round(float(previous.get("total_seconds", 0)) + elapsed_seconds, 2),
-        "runs": int(previous.get("runs", 0)) + 1,
-    }
-    payload["stage_timings"] = timings
-    payload["updated_at"] = now()
-    temporary = STATE.with_name(STATE.name + "." + str(os.getpid()) + ".timing.tmp")
-    try:
-        temporary.write_text(json.dumps(payload, ensure_ascii=False), encoding="utf-8")
-        os.replace(temporary, STATE)
-    finally:
-        temporary.unlink(missing_ok=True)
+    def mutate(payload):
+        timings = payload.get("stage_timings")
+        if not isinstance(timings, dict):
+            timings = {}
+        previous = timings.get(stage, {})
+        if not isinstance(previous, dict):
+            previous = {}
+        timings[stage] = {
+            "last_seconds": round(elapsed_seconds, 2),
+            "total_seconds": round(float(previous.get("total_seconds", 0)) + elapsed_seconds, 2),
+            "runs": int(previous.get("runs", 0)) + 1,
+        }
+        payload["stage_timings"] = timings
+        payload["updated_at"] = now()
+        return payload
+    state_store.update(mutate)
 
 
 def log_tail(limit=5000):
