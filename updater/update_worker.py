@@ -12,7 +12,7 @@ from pathlib import Path
 PROJECT = Path(os.environ.get("PROJECT_DIR", "/opt/jee-pi-radio"))
 STATE = Path("/state/update.json")
 LOG = Path("/state/update.log")
-VERSION_RE = re.compile(r"APP_VERSION',\\s*'([^']+)'")
+VERSION_RE = re.compile(r"APP_VERSION',\s*'([^']+)'")
 COMMAND_TIMEOUT = 900
 
 
@@ -63,7 +63,7 @@ def run(args, timeout=COMMAND_TIMEOUT, stage=None, label=None, progress=None):
     LOG.parent.mkdir(parents=True, exist_ok=True)
     started = time.monotonic()
     with LOG.open("a", encoding="utf-8", buffering=1) as log:
-        log.write(f"\\n[{now()}] START: {' '.join(args)}\\n")
+        log.write(f"\n[{now()}] START: {' '.join(args)}\n")
         proc = subprocess.Popen(
             args, cwd=PROJECT, text=True, stdout=log, stderr=subprocess.STDOUT,
             start_new_session=True,
@@ -93,10 +93,10 @@ def run(args, timeout=COMMAND_TIMEOUT, stage=None, label=None, progress=None):
                     proc.wait()
                 raise RuntimeError(f"Time-out na {timeout} seconden: {' '.join(args)}")
             time.sleep(2)
-        log.write(f"\\n[{now()}] EXITCODE {proc.returncode}\\n")
+        log.write(f"\n[{now()}] EXITCODE {proc.returncode}\n")
         if proc.returncode:
             raise RuntimeError(
-                f"Commando mislukt (exit {proc.returncode}): {' '.join(args)}\\n{log_tail()[-3500:]}"
+                f"Commando mislukt (exit {proc.returncode}): {' '.join(args)}\n{log_tail()[-3500:]}"
             )
     return proc.returncode
 
@@ -183,7 +183,7 @@ if __name__ == "__main__":
         detail = str(exc)
         tail = log_tail()
         if tail:
-            detail += "\\n\\nLaatste uitvoer:\\n" + tail
+            detail += "\n\nLaatste uitvoer:\n" + tail
         state("error", detail[-6000:], stage="error",
               stage_label="Update afgebroken", progress=0,
               error_detail=detail[-6000:], completed_at=now())
