@@ -43,6 +43,59 @@ try {
             $streamUrl = $station['url_resolved'] ?? $station['url'] ?? '';
             return is_array($station) && !empty($station['name']) && !empty($streamUrl) && (int)($station['lastcheckok'] ?? 0) === 1;
         }));
+        // First reuse a logo from another result with the exact same station name.
+        $logosByName = [];
+        foreach ($stations as $station) {
+            $nameKey = mb_strtolower(trim((string)$station['name']));
+            $favicon = trim((string)($station['favicon'] ?? ''));
+            if ($favicon !== '' && filter_var($favicon, FILTER_VALIDATE_URL)
+                && in_array(strtolower((string)parse_url($favicon, PHP_URL_SCHEME)), ['http', 'https'], true)) {
+                $logosByName[$nameKey] ??= $favicon;
+            }
+        }
+
+        // If a name still has no logo, ask Radio Browser for exact-name alternatives.
+        // Limit extra lookups to 12 distinct names to keep search responsive.
+        $lookupCache = [];
+        $lookupCount = 0;
+        foreach ($stations as &$station) {
+            $favicon = trim((string)($station['favicon'] ?? ''));
+            if ($favicon !== '' && filter_var($favicon, FILTER_VALIDATE_URL)
+                && in_array(strtolower((string)parse_url($favicon, PHP_URL_SCHEME)), ['http', 'https'], true)) continue;
+            $name = trim((string)$station['name']);
+            $nameKey = mb_strtolower($name);
+            if (isset($logosByName[$nameKey])) {
+                $station['favicon'] = $logosByName[$nameKey];
+                continue;
+            }
+            if (!array_key_exists($nameKey, $lookupCache) && $lookupCount < 12) {
+                $lookupCount++;
+                $lookupParams = ['name' => $name, 'name_exact' => 'true', 'hidebroken' => 'false', 'order' => 'votes', 'reverse' => 'true', 'limit' => '20'];
+                $lookupUrl = 'https://de1.api.radio-browser.info/json/stations/search?' . http_build_query($lookupParams, '', '&', PHP_QUERY_RFC3986);
+                $lookupResponse = @file_get_contents($lookupUrl, false, $context);
+                $lookupMatches = $lookupResponse !== false ? json_decode($lookupResponse, true) : [];
+                $chosenIcon = '';
+                if (is_array($lookupMatches)) {
+                    $targetUrl = rtrim(strtolower(trim((string)($station['url_resolved'] ?? $station['url'] ?? ''))), '/');
+                    // Prefer an exact stream URL, then an exact station-name match.
+                    foreach ($lookupMatches as $match) {
+                        $candidateName = mb_strtolower(trim((string)($match['name'] ?? '')));
+                        $candidateIcon = trim((string)($match['favicon'] ?? ''));
+                        if ($candidateName !== $nameKey || $candidateIcon === ''
+                            || !filter_var($candidateIcon, FILTER_VALIDATE_URL)
+                            || !in_array(strtolower((string)parse_url($candidateIcon, PHP_URL_SCHEME)), ['http', 'https'], true)) continue;
+                        $matchUrl = rtrim(strtolower(trim((string)($match['url_resolved'] ?? $match['url'] ?? ''))), '/');
+                        if ($matchUrl === $targetUrl) { $chosenIcon = $candidateIcon; break; }
+                        if ($chosenIcon === '') $chosenIcon = $candidateIcon;
+                    }
+                }
+                $lookupCache[$nameKey] = $chosenIcon;
+                if ($chosenIcon !== '') $logosByName[$nameKey] = $chosenIcon;
+            }
+            if (!empty($lookupCache[$nameKey])) $station['favicon'] = $lookupCache[$nameKey];
+        }
+        unset($station);
+
         $stations = array_map(static function ($station) {
             return [
                 'name' => (string)$station['name'],
