@@ -36,7 +36,7 @@ function resolveRadioBrowserLogo(string $name, string $streamUrl, string $countr
     $url = 'https://de1.api.radio-browser.info/json/stations/search?' . http_build_query($params, '', '&', PHP_QUERY_RFC3986);
     $context = stream_context_create(['http' => [
         'method' => 'GET', 'timeout' => 1.5,
-        'header' => "User-Agent: JEE-Pi-Radio/0.2.0\\r\\nAccept: application/json\\r\\n"
+        'header' => "User-Agent: JEE-Pi-Radio/0.2.0\r\nAccept: application/json\r\n"
     ], 'ssl' => ['verify_peer' => true, 'verify_peer_name' => true]]);
     $response = @file_get_contents($url, false, $context);
     $matches = $response !== false ? json_decode($response, true) : [];
