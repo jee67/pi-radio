@@ -156,8 +156,8 @@ class Handler(BaseHTTPRequestHandler):
             if state.get("status") == "running" and worker_alive(state):
                 return self.send_json(409, {"error": "Er loopt al een update"})
             try:
-                result = check_update()
                 if self.path == "/check":
+                    result = check_update()
                     write_state({
                         "status": "idle", "progress": 0, "message": "Updatecontrole voltooid",
                         "current_version": result["current_version"],
@@ -169,9 +169,19 @@ class Handler(BaseHTTPRequestHandler):
                     })
                     return self.send_json(200, result)
 
-                if not result["update_available"]:
-                    return self.send_json(200, {**result, "started": False})
+                # The frontend's latest check gates the action. The worker still
+                # performs the authoritative fetch/fast-forward check before changing files.
+                if not state.get("update_available"):
+                    return self.send_json(200, {
+                        "started": False,
+                        "current_version": state.get("current_version"),
+                        "latest_version": state.get("latest_version"),
+                    })
 
+                # Avoid a second network check here; only validate local safety.
+                branch = git("branch", "--show-current").stdout.strip()
+                if branch != "main":
+                    raise RuntimeError(f"Lokale checkout staat op branch '{branch}', niet op main.")
                 dirty = git("status", "--porcelain").stdout.strip()
                 if dirty:
                     raise RuntimeError(
@@ -186,8 +196,8 @@ class Handler(BaseHTTPRequestHandler):
                     "status": "running", "stage": "starting",
                     "stage_label": "Updateproces starten", "progress": 1,
                     "message": "Update wordt voorbereid",
-                    "current_version": result["current_version"],
-                    "latest_version": result["latest_version"],
+                    "current_version": state.get("current_version"),
+                    "latest_version": state.get("latest_version"),
                     "started_at": now(),
                 })
                 proc = subprocess.Popen(

@@ -37,7 +37,7 @@ def process_pending_restart():
     print("Update voltooid; updater-service wordt extern vernieuwd.", flush=True)
     try:
         result = subprocess.run(
-            ["docker", "compose", "up", "-d", "--build", "--no-deps", "updater"],
+            ["docker", "compose", "up", "-d", "--no-build", "--force-recreate", "--no-deps", "updater"],
             cwd=PROJECT, text=True, capture_output=True,
             timeout=COMMAND_TIMEOUT, check=True,
         )
