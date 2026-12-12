@@ -13,7 +13,7 @@ PROJECT = Path(os.environ.get("PROJECT_DIR", "/opt/jee-pi-radio"))
 STATE = Path("/state/update.json")
 LOG = Path("/state/update.log")
 LOCK = threading.Lock()
-VERSION_RE = re.compile(r"APP_VERSION',\\s*'([^']+)'")
+VERSION_RE = re.compile(r"APP_VERSION',\s*'([^']+)'")
 MAX_LOG_BYTES = 2_000_000
 
 
@@ -119,7 +119,7 @@ def watch_worker(proc):
             tail = ""
         detail = f"Update-worker beëindigd met exitcode {exit_code} zonder eindstatus."
         if tail:
-            detail += "\\n\\nLaatste workeruitvoer:\\n" + tail
+            detail += "\n\nLaatste workeruitvoer:\n" + tail
         write_state({
             "status": "error", "stage": "error", "stage_label": "Update afgebroken",
             "progress": 0, "message": "Updateworker onverwacht beëindigd",
@@ -175,7 +175,7 @@ class Handler(BaseHTTPRequestHandler):
 
                 LOG.parent.mkdir(parents=True, exist_ok=True)
                 with LOG.open("w", encoding="utf-8") as log:
-                    log.write(f"[{now()}] Update gestart\\n")
+                    log.write(f"[{now()}] Update gestart\n")
                 write_state({
                     "status": "running", "stage": "starting",
                     "stage_label": "Updateproces starten", "progress": 1,
