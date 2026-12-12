@@ -1,5 +1,5 @@
 <?php
-define('APP_VERSION', '0.1.0');
+define('APP_VERSION', '0.2.0');
 ?><!doctype html>
 <html lang="nl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#111827"><title>JEE Pi Radio</title>
 <style>
