@@ -1,5 +1,5 @@
 <?php
-define('APP_VERSION', '0.3.4');
+define('APP_VERSION', '0.3.5');
 ?><?php header('Cache-Control: no-store, no-cache, must-revalidate, max-age=0'); header('Pragma: no-cache'); ?><!doctype html>
 <html lang="nl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#111827"><title>JEE Pi Radio</title>
 <style>
