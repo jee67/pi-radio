@@ -26,3 +26,17 @@ services:
     volumes:
       - ./data/app:/var/www/html/data
     command: sh -c "chown -R www-data:www-data /var/www/html/data && apache2-foreground"
+
+
+  updater:
+    build: ./updater
+    container_name: jee-pi-radio-updater
+    restart: unless-stopped
+    working_dir: /opt/jee-pi-radio
+    environment:
+      PROJECT_DIR: /opt/jee-pi-radio
+    volumes:
+      - /var/run/docker.sock:/var/run/docker.sock
+      - ./:/opt/jee-pi-radio
+      - ${GIT_CREDENTIALS_FILE:-/home/pi/.git-credentials}:/root/.git-credentials:ro
+      - ./data/updater:/state
