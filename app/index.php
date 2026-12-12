@@ -49,7 +49,7 @@ function renderUpdateState(s){
  const running=s.status==='running';
  bar.hidden=!running;fill.style.width=(Number(s.progress)||0)+'%';label.textContent=(Number(s.progress)||0)+'%';
  stage.textContent=s.stage_label||'';elapsed.textContent=running&&Number.isFinite(Number(s.build_elapsed_seconds))?'Bouwtijd '+s.build_elapsed_seconds+' s':(running&&s.started_at?'Gestart om '+new Date(s.started_at).toLocaleTimeString('nl-NL'):'');
- log.hidden=!s.error_detail;log.textContent=s.error_detail||'';
+ log.hidden=!(s.error_detail||s.log_tail);log.textContent=s.error_detail||s.log_tail||'';
  install.disabled=running;install.onclick=installUpdate;
  if(running){m.textContent=s.message||'Update wordt uitgevoerd…';actions.hidden=true;install.textContent='Bezig…';}
  else if(s.status==='success'){m.textContent='Update geslaagd. Geïnstalleerd: v'+(s.installed_version||'?')+'.';actions.hidden=false;detail.textContent='Ververs de pagina om de nieuwe versie te laden.';install.disabled=false;install.textContent='Pagina vernieuwen';install.onclick=()=>location.reload();}
