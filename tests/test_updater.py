@@ -89,5 +89,18 @@ class UpdaterTests(unittest.TestCase):
             self.assertEqual(result["stage_timings"]["build"]["runs"], 1)
 
 
+    def test_update_start_response_uses_cached_state(self):
+        response = server.update_started_response({
+            "current_version": "0.4.3",
+            "latest_version": "0.4.4",
+            "update_available": True,
+        })
+        self.assertEqual(response, {
+            "started": True,
+            "current_version": "0.4.3",
+            "latest_version": "0.4.4",
+        })
+
+
 if __name__ == "__main__":
     unittest.main()
