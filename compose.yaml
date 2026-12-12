@@ -10,8 +10,6 @@ services:
     volumes:
       - ./data/mpd:/var/lib/mpd
       - ./mpd/mpd.conf:/etc/mpd.conf:ro
-    ports:
-      - "6600:6600"
 
   app:
     build: ./app
