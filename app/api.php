@@ -56,6 +56,45 @@ try {
         }, $stations);
         out(['stations' => $stations]);
     }
+    if ($action === 'resolve-icon' && $method === 'POST') {
+        $in = json_decode(file_get_contents('php://input'), true) ?: [];
+        $id = (int)($in['id'] ?? 0);
+        $q = $db->prepare('SELECT id,name,url,icon_url FROM stations WHERE id=?');
+        $q->execute([$id]);
+        $station = $q->fetch(PDO::FETCH_ASSOC);
+        if (!$station) out(['error' => 'Zender niet gevonden'], 404);
+        if (!empty($station['icon_url'])) out(['ok' => true, 'icon_url' => $station['icon_url'], 'found' => true]);
+        $params = ['name' => $station['name'], 'hidebroken' => 'false', 'limit' => '30'];
+        $url = 'https://de1.api.radio-browser.info/json/stations/search?' . http_build_query($params, '', '&', PHP_QUERY_RFC3986);
+        $context = stream_context_create(['http' => [
+            'method' => 'GET', 'timeout' => 10,
+            'header' => "User-Agent: JEE-Pi-Radio/0.1.0\r\nAccept: application/json\r\n"
+        ], 'ssl' => ['verify_peer' => true, 'verify_peer_name' => true]]);
+        $response = @file_get_contents($url, false, $context);
+        if ($response === false) out(['ok' => true, 'icon_url' => '', 'found' => false]);
+        $matches = json_decode($response, true);
+        if (!is_array($matches)) out(['ok' => true, 'icon_url' => '', 'found' => false]);
+        $target = rtrim(strtolower(trim($station['url'])), '/');
+        usort($matches, static function ($a, $b) use ($target) {
+            $aUrl = rtrim(strtolower(trim((string)($a['url_resolved'] ?? $a['url'] ?? ''))), '/');
+            $bUrl = rtrim(strtolower(trim((string)($b['url_resolved'] ?? $b['url'] ?? ''))), '/');
+            return (int)($bUrl === $target) <=> (int)($aUrl === $target);
+        });
+        $icon = '';
+        foreach ($matches as $match) {
+            $candidate = trim((string)($match['favicon'] ?? ''));
+            if ($candidate !== '' && filter_var($candidate, FILTER_VALIDATE_URL)
+                && in_array(strtolower((string)parse_url($candidate, PHP_URL_SCHEME)), ['http', 'https'], true)) {
+                $icon = $candidate;
+                break;
+            }
+        }
+        if ($icon !== '') {
+            $q = $db->prepare('UPDATE stations SET icon_url=? WHERE id=? AND (icon_url IS NULL OR length(icon_url)=0)');
+            $q->execute([$icon, $id]);
+        }
+        out(['ok' => true, 'icon_url' => $icon, 'found' => $icon !== '']);
+    }
     if ($action === 'stations' && $method === 'GET') {
         $rows = $GLOBALS['db']->query('SELECT * FROM stations ORDER BY position, name')->fetchAll(PDO::FETCH_ASSOC);
         out(['stations' => $rows]);
