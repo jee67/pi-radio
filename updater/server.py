@@ -9,7 +9,7 @@ from pathlib import Path
 PROJECT = Path(os.environ.get("PROJECT_DIR", "/opt/jee-pi-radio"))
 STATE = Path("/state/update.json")
 LOCK = threading.Lock()
-VERSION_RE = re.compile(r"APP_VERSION',\\s*'([^']+)'")
+VERSION_RE = re.compile(r"APP_VERSION',\s*'([^']+)'")
 
 def write_state(data):
     STATE.parent.mkdir(parents=True, exist_ok=True)
