@@ -5,6 +5,7 @@ import subprocess
 import threading
 import time
 import uuid
+import urllib.request
 from datetime import datetime, timezone
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
@@ -86,12 +87,25 @@ def update_started_response(state):
     }
 
 
+def running_app_version():
+    request = urllib.request.Request(
+        "http://app/api.php?action=version",
+        headers={"Cache-Control": "no-cache"},
+    )
+    with urllib.request.urlopen(request, timeout=5) as response:
+        payload = json.loads(response.read().decode("utf-8"))
+    version = payload.get("version")
+    if not isinstance(version, str) or not version.strip():
+        raise RuntimeError("De draaiende applicatie retourneert geen geldige versie.")
+    return version
+
+
 def check_update():
     branch = git("branch", "--show-current").stdout.strip()
     if branch != "main":
         raise RuntimeError(f"Lokale checkout staat op branch '{branch}', niet op main.")
     git("fetch", "--quiet", "origin", "main", timeout=120)
-    current = version_from_file(PROJECT / "app/version.php")
+    current = running_app_version()
     remote_text = git("show", "origin/main:app/version.php").stdout
     latest = version_from_text(remote_text)
     counts = git("rev-list", "--left-right", "--count", "HEAD...origin/main").stdout.split()
@@ -212,6 +226,14 @@ class Handler(BaseHTTPRequestHandler):
             except Exception as exc:
                 if self.path == "/check":
                     return self.send_json(502, {"error": "Controleren mislukt: " + str(exc)})
+                failed = read_state()
+                if failed.get("status") == "running" and not worker_alive(failed):
+                    write_state({
+                        **failed, "status": "error", "stage": "start_failed",
+                        "stage_label": "Update kon niet starten", "progress": 0,
+                        "message": "Update kon niet worden gestart: " + str(exc),
+                        "error_detail": str(exc), "completed_at": now(),
+                    })
                 return self.send_json(502, {"error": "Update kon niet worden gestart: " + str(exc)})
 
     def log_message(self, fmt, *args):
