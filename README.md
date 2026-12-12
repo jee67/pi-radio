@@ -56,3 +56,12 @@ De eerste beoogde testrelease is v0.1.0. Deze wordt pas als testklaar aangemerkt
 ## Status
 
 Project gestart. Hardware-inventarisatie en implementatie volgen.
+
+
+## Updates vanuit de webinterface
+
+De webinterface biedt een knop om GitHub te controleren en een nieuwe versie te installeren. De updater draait als afzonderlijke container. Alleen deze container krijgt toegang tot de Docker-socket; de webapp zelf niet. De updater is uitsluitend intern bereikbaar via het Docker-netwerk.
+
+Omdat deze repository privé is, moet de updater de bestaande HTTPS-PAT-credential van gebruiker `pi` kunnen lezen. Configureer in `.env` `GIT_CREDENTIALS_FILE` naar het bestaande Git credential-storebestand (standaard `/home/pi/.git-credentials`). Het bestand moet bestaan en de credential moet toegang hebben tot deze repository. Maak het bestand niet openbaar en commit het nooit.
+
+Na het bijwerken van `.env` en `compose.yaml` is eenmalig een normale deployment nodig: `docker compose up -d --build`. Daarna kan controleren en installeren vanuit de browser. De updater weigert een update wanneer de lokale Git-werkboom niet schoon is.
