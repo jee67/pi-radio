@@ -76,5 +76,18 @@ class UpdaterTests(unittest.TestCase):
         self.assertEqual(text.group(1), "0.3.8")
 
 
+    def test_worker_records_stage_timing_without_losing_state(self):
+        with tempfile.TemporaryDirectory() as directory:
+            state_path = Path(directory) / "update.json"
+            state_path.write_text(json.dumps({"status": "running", "progress": 55}), encoding="utf-8")
+            with patch.object(update_worker, "STATE", state_path):
+                update_worker.record_timing("build", 12.345)
+                result = json.loads(state_path.read_text(encoding="utf-8"))
+            self.assertEqual(result["status"], "running")
+            self.assertEqual(result["progress"], 55)
+            self.assertEqual(result["stage_timings"]["build"]["last_seconds"], 12.35)
+            self.assertEqual(result["stage_timings"]["build"]["runs"], 1)
+
+
 if __name__ == "__main__":
     unittest.main()
