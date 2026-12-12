@@ -9,7 +9,10 @@ import urllib.request
 from datetime import datetime, timezone
 from pathlib import Path
 
-import state_store
+try:
+    from . import state_store
+except ImportError:  # Running a script directly inside the updater container.
+    import state_store
 
 PROJECT = Path(os.environ.get("PROJECT_DIR", "/opt/jee-pi-radio"))
 STATE = Path("/state/update.json")
