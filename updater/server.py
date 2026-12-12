@@ -9,6 +9,8 @@ from datetime import datetime, timezone
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 
+import state_store
+
 PROJECT = Path(os.environ.get("PROJECT_DIR", "/opt/jee-pi-radio"))
 STATE = Path("/state/update.json")
 LOG = Path("/state/update.log")
@@ -22,27 +24,14 @@ def now():
 
 
 def write_state(data):
-    """Atomically replace state using a process/thread-unique temporary file."""
-    STATE.parent.mkdir(parents=True, exist_ok=True)
     payload = dict(data)
     payload["updated_at"] = now()
-    tmp = STATE.with_name(STATE.name + "." + str(os.getpid()) + "." + uuid.uuid4().hex + ".tmp")
-    try:
-        tmp.write_text(json.dumps(payload, ensure_ascii=False), encoding="utf-8")
-        os.replace(tmp, STATE)
-    finally:
-        try:
-            tmp.unlink(missing_ok=True)
-        except OSError:
-            pass
+    state_store.replace(payload)
 
 
 def read_state():
-    try:
-        data = json.loads(STATE.read_text(encoding="utf-8"))
-        return data if isinstance(data, dict) else {"status": "idle", "progress": 0}
-    except (OSError, json.JSONDecodeError):
-        return {"status": "idle", "progress": 0}
+    value = state_store.read()
+    return value if value else {"status": "idle", "progress": 0}
 
 
 def git(*args, timeout=30):
