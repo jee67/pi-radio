@@ -33,7 +33,6 @@ services:
     build: ./updater
     container_name: jee-pi-radio-updater
     restart: unless-stopped
-    working_dir: /opt/jee-pi-radio
     environment:
       PROJECT_DIR: /opt/jee-pi-radio
     volumes:
