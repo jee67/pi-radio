@@ -75,6 +75,22 @@ def check_update():
             "update_available": local_sha != remote_sha,
             "current_commit": local_sha[:7], "latest_commit": remote_sha[:7]}
 
+def watch_worker(proc):
+    exit_code = proc.wait()
+    time.sleep(2)
+    current = read_state()
+    if current.get("status") == "running" and int(current.get("worker_pid", 0) or 0) == proc.pid:
+        try:
+            tail = LOG.read_text(encoding="utf-8", errors="replace")[-3000:].strip()
+        except OSError:
+            tail = ""
+        detail = "Update-worker beëindigd met exitcode " + str(exit_code) + " zonder eindstatus."
+        if tail:
+            detail += "\n\nLaatste workeruitvoer:\n" + tail
+        write_state({"status":"error", "stage":"error", "stage_label":"Update afgebroken",
+                     "progress":0, "message":"Updateworker onverwacht beëindigd",
+                     "error_detail":detail, "completed_at":now(), "worker_exit_code":exit_code})
+
 class Handler(BaseHTTPRequestHandler):
     def send_json(self, status, data):
         body = json.dumps(data, ensure_ascii=False).encode()
@@ -119,11 +135,14 @@ class Handler(BaseHTTPRequestHandler):
                         return self.send_json(200, {**result, "started": False})
                     LOG.parent.mkdir(parents=True, exist_ok=True)
                     with LOG.open("a", encoding="utf-8") as log_handle:
+                        log_handle.write("\n[" + now() + "] Update-worker gestart\n")
+                        log_handle.flush()
                         proc = subprocess.Popen(
                             ["python", "/opt/updater/update_worker.py"],
                             start_new_session=True, stdout=log_handle, stderr=subprocess.STDOUT,
                             close_fds=True)
                     token = proc_start_token(proc.pid)
+                    threading.Thread(target=watch_worker, args=(proc,), daemon=True).start()
                     write_state({"status": "running", "stage": "starting",
                                  "stage_label": "Updateproces starten", "progress": 2,
                                  "message": "Update wordt voorbereid",
