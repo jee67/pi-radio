@@ -8,6 +8,7 @@ $dbPath = getenv('DB_PATH') ?: __DIR__ . '/data/radio.sqlite';
 $db = new PDO('sqlite:' . $dbPath);
 $db->setAttribute(PDO::ATTR_ERRMODE, PDO::ERRMODE_EXCEPTION);
 $db->exec('CREATE TABLE IF NOT EXISTS stations (id INTEGER PRIMARY KEY AUTOINCREMENT, name TEXT NOT NULL, url TEXT NOT NULL, favorite INTEGER NOT NULL DEFAULT 0, position INTEGER NOT NULL DEFAULT 0)');
+$db->exec('CREATE TABLE IF NOT EXISTS app_state (key TEXT PRIMARY KEY, value TEXT NOT NULL)');
 $method = $_SERVER['REQUEST_METHOD'];
 $action = $_GET['action'] ?? 'status';
 
@@ -70,7 +71,10 @@ try {
     $mpd = new MpdClient();
     if ($action === 'status') {
         $s=$mpd->command('status'); $c=$mpd->command('currentsong');
-        out(['state'=>$s['state']??'stop','volume'=>(int)($s['volume']??0),'song'=>$c,'error'=>null]);
+        $state=$db->query("SELECT value FROM app_state WHERE key='current_station_id'")->fetchColumn();
+        $station=null;
+        if ($state !== false) { $q=$db->prepare('SELECT id,name,favorite FROM stations WHERE id=?'); $q->execute([(int)$state]); $station=$q->fetch(PDO::FETCH_ASSOC) ?: null; if($station) {$station['id']=(int)$station['id'];$station['favorite']=(bool)$station['favorite'];} }
+        out(['state'=>$s['state']??'stop','volume'=>(int)($s['volume']??0),'song'=>$c,'station'=>$station,'error'=>null]);
     }
     if ($action === 'play') {
         $id=(int)($_POST['id']??0);
@@ -79,9 +83,13 @@ try {
         $mpd->command('clear');
         $mpd->command('add "' . addcslashes($station['url'], "\\\"") . '"');
         $mpd->command('play');
+        $q=$db->prepare("INSERT INTO app_state(key,value) VALUES('current_station_id',?) ON CONFLICT(key) DO UPDATE SET value=excluded.value"); $q->execute([(string)$id]);
         out(['ok'=>true]);
     }
     if ($action === 'pause') { $mpd->command('pause 1'); out(['ok'=>true]); }
+    if ($action === 'resume') { $mpd->command('play'); out(['ok'=>true]); }
+    if ($action === 'favorite' && $method === 'POST') { $in=json_decode(file_get_contents('php://input'),true) ?: []; $q=$db->prepare('UPDATE stations SET favorite=? WHERE id=?'); $q->execute([!empty($in['favorite'])?1:0,(int)($in['id']??0)]); out(['ok'=>true]); }
+    if ($action === 'tune' && $method === 'POST') { $direction=$_POST['direction']??''; if(!in_array($direction,['next','previous'],true)) out(['error'=>'Ongeldige zenderkeuze'],422); $rows=$db->query('SELECT id FROM stations ORDER BY position,name,id')->fetchAll(PDO::FETCH_COLUMN); if(!$rows) out(['error'=>'Er zijn geen zenders vastgelegd'],404); $current=(int)$db->query("SELECT value FROM app_state WHERE key='current_station_id'")->fetchColumn(); $index=array_search($current,array_map('intval',$rows),true); if($index===false) $index=0; else $index=($index+($direction==='next'?1:-1)+count($rows))%count($rows); $id=(int)$rows[$index]; $q=$db->prepare('SELECT * FROM stations WHERE id=?'); $q->execute([$id]); $station=$q->fetch(PDO::FETCH_ASSOC); $mpd->command('clear'); $mpd->command('add "' . addcslashes($station['url'], "\\\\\\\"") . '"'); $mpd->command('play'); $q=$db->prepare("INSERT INTO app_state(key,value) VALUES('current_station_id',?) ON CONFLICT(key) DO UPDATE SET value=excluded.value"); $q->execute([(string)$id]); out(['ok'=>true,'id'=>$id]); }
     if ($action === 'stop') { $mpd->command('stop'); out(['ok'=>true]); }
     if ($action === 'volume') {
         $v=max(0,min(100,(int)($_POST['value']??0))); $mpd->command("setvol $v"); out(['ok'=>true,'volume'=>$v]);
