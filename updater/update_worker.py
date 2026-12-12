@@ -49,6 +49,35 @@ def state(status, message, **extra):
         tmp.unlink(missing_ok=True)
 
 
+def record_timing(stage, elapsed_seconds):
+    """Persist cumulative per-stage timings without changing update status."""
+    try:
+        payload = json.loads(STATE.read_text(encoding="utf-8"))
+        if not isinstance(payload, dict):
+            payload = {}
+    except (OSError, json.JSONDecodeError):
+        payload = {}
+    timings = payload.get("stage_timings")
+    if not isinstance(timings, dict):
+        timings = {}
+    previous = timings.get(stage, {})
+    if not isinstance(previous, dict):
+        previous = {}
+    timings[stage] = {
+        "last_seconds": round(elapsed_seconds, 2),
+        "total_seconds": round(float(previous.get("total_seconds", 0)) + elapsed_seconds, 2),
+        "runs": int(previous.get("runs", 0)) + 1,
+    }
+    payload["stage_timings"] = timings
+    payload["updated_at"] = now()
+    temporary = STATE.with_name(STATE.name + "." + str(os.getpid()) + ".timing.tmp")
+    try:
+        temporary.write_text(json.dumps(payload, ensure_ascii=False), encoding="utf-8")
+        os.replace(temporary, STATE)
+    finally:
+        temporary.unlink(missing_ok=True)
+
+
 def log_tail(limit=5000):
     try:
         return LOG.read_text(encoding="utf-8", errors="replace")[-limit:].strip()
@@ -91,9 +120,12 @@ def run(args, timeout=COMMAND_TIMEOUT, stage=None, label=None, progress=None):
                     except ProcessLookupError:
                         pass
                     proc.wait()
+                record_timing(stage or "command", time.monotonic() - started)
                 raise RuntimeError(f"Time-out na {timeout} seconden: {' '.join(args)}")
             time.sleep(2)
-        log.write(f"\n[{now()}] EXITCODE {proc.returncode}\n")
+        elapsed = time.monotonic() - started
+        record_timing(stage or "command", elapsed)
+        log.write(f"\n[{now()}] EXITCODE {proc.returncode} (duur {elapsed:.2f}s)\n")
         if proc.returncode:
             raise RuntimeError(
                 f"Commando mislukt (exit {proc.returncode}): {' '.join(args)}\n{log_tail()[-3500:]}"
@@ -164,7 +196,9 @@ def main():
         900, "build", "Applicatie bouwen en starten", 55)
     state("running", "Nieuwe applicatieversie controleren", stage="verify",
           stage_label="Applicatieversie verifiëren", progress=82)
+    verify_started = time.monotonic()
     actual = verify_app(expected)
+    record_timing("verify", time.monotonic() - verify_started)
 
     # The worker must never replace its own container. A separate supervisor
     # container observes this durable flag and recreates the updater service.

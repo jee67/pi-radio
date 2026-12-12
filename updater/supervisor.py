@@ -35,6 +35,7 @@ def process_pending_restart():
         return False
 
     print("Update voltooid; updater-service wordt extern vernieuwd.", flush=True)
+    started = time.monotonic()
     try:
         result = subprocess.run(
             ["docker", "compose", "up", "-d", "--no-build", "--force-recreate", "--no-deps", "updater"],
@@ -43,6 +44,12 @@ def process_pending_restart():
         )
         latest = read_state()
         latest["updater_restart_pending"] = False
+        latest["stage_timings"] = latest.get("stage_timings", {})
+        latest["stage_timings"]["supervisor_restart"] = {
+            "last_seconds": round(time.monotonic() - started, 2),
+            "total_seconds": round(float(latest["stage_timings"].get("supervisor_restart", {}).get("total_seconds", 0)) + time.monotonic() - started, 2),
+            "runs": int(latest["stage_timings"].get("supervisor_restart", {}).get("runs", 0)) + 1,
+        }
         latest["updater_restarted_at"] = now()
         latest.pop("updater_restart_error", None)
         write_state(latest)
