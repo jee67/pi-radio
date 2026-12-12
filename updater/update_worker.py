@@ -12,7 +12,10 @@ STATE = Path("/state/update.json")
 def state(status, message, **extra):
     STATE.parent.mkdir(parents=True, exist_ok=True)
     tmp = STATE.with_suffix(".tmp")
-    tmp.write_text(json.dumps({"status": status, "message": message, **extra}), encoding="utf-8")
+    payload = {"status": status, "message": message, **extra}
+    if status == "running":
+        payload["worker_pid"] = os.getpid()
+    tmp.write_text(json.dumps(payload), encoding="utf-8")
     tmp.replace(STATE)
 
 def run(args, timeout=900):

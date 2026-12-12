@@ -38,5 +38,6 @@ services:
     volumes:
       - /var/run/docker.sock:/var/run/docker.sock
       - ./:/opt/jee-pi-radio
+      - ./updater:/opt/updater:ro
       - ${GIT_CREDENTIALS_FILE:-/home/pi/.git-credentials}:/root/.git-credentials:ro
       - ./data/updater:/state
