@@ -92,10 +92,21 @@ class Handler(BaseHTTPRequestHandler):
 
     def do_POST(self):
         if self.path == "/check":
-            try:
-                self.send_json(200, check_update())
-            except Exception as exc:
-                self.send_json(502, {"error": "Controleren mislukt: " + str(exc)})
+            with LOCK:
+                state = read_state()
+                if state.get("status") == "running" and worker_alive(state):
+                    return self.send_json(409, {"error": "Er loopt al een update"})
+                try:
+                    result = check_update()
+                    # Een geslaagde controle maakt een oude foutstatus achterhaald.
+                    write_state({"status": "idle", "progress": 0,
+                                 "message": "Updatecontrole voltooid",
+                                 "current_version": result["current_version"],
+                                 "latest_version": result["latest_version"],
+                                 "update_available": result["update_available"]})
+                    self.send_json(200, result)
+                except Exception as exc:
+                    self.send_json(502, {"error": "Controleren mislukt: " + str(exc)})
             return
         if self.path == "/update":
             with LOCK:
