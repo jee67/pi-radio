@@ -107,11 +107,11 @@ class Handler(BaseHTTPRequestHandler):
                     if not result["update_available"]:
                         return self.send_json(200, {**result, "started": False})
                     LOG.parent.mkdir(parents=True, exist_ok=True)
-                    log_handle = LOG.open("a", encoding="utf-8")
-                    proc = subprocess.Popen(
-                        ["python", "/opt/updater/update_worker.py"],
-                        start_new_session=True, stdout=log_handle, stderr=subprocess.STDOUT,
-                        close_fds=True)
+                    with LOG.open("a", encoding="utf-8") as log_handle:
+                        proc = subprocess.Popen(
+                            ["python", "/opt/updater/update_worker.py"],
+                            start_new_session=True, stdout=log_handle, stderr=subprocess.STDOUT,
+                            close_fds=True)
                     token = proc_start_token(proc.pid)
                     write_state({"status": "running", "stage": "starting",
                                  "stage_label": "Updateproces starten", "progress": 2,
