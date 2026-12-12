@@ -25,3 +25,4 @@ services:
       DB_PATH: /var/www/html/data/radio.sqlite
     volumes:
       - ./data/app:/var/www/html/data
+    command: sh -c "chown -R www-data:www-data /var/www/html/data && apache2-foreground"
