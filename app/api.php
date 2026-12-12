@@ -1,9 +1,9 @@
 <?php
 declare(strict_types=1);
 require __DIR__ . '/mpd.php';
+require __DIR__ . '/version.php';
 header('Content-Type: application/json; charset=utf-8');
 header('Cache-Control: no-store');
-define('APP_VERSION', '0.3.5');
 
 $dbPath = getenv('DB_PATH') ?: __DIR__ . '/data/radio.sqlite';
 $db = new PDO('sqlite:' . $dbPath);
