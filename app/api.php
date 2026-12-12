@@ -46,7 +46,7 @@ try {
         // First reuse a logo from another result with the exact same station name.
         $logosByName = [];
         foreach ($stations as $station) {
-            $nameKey = mb_strtolower(trim((string)$station['name']));
+            $nameKey = strtolower(trim((string)$station['name']));
             $favicon = trim((string)($station['favicon'] ?? ''));
             if ($favicon !== '' && filter_var($favicon, FILTER_VALIDATE_URL)
                 && in_array(strtolower((string)parse_url($favicon, PHP_URL_SCHEME)), ['http', 'https'], true)) {
@@ -63,23 +63,24 @@ try {
             if ($favicon !== '' && filter_var($favicon, FILTER_VALIDATE_URL)
                 && in_array(strtolower((string)parse_url($favicon, PHP_URL_SCHEME)), ['http', 'https'], true)) continue;
             $name = trim((string)$station['name']);
-            $nameKey = mb_strtolower($name);
+            $nameKey = strtolower($name);
             if (isset($logosByName[$nameKey])) {
                 $station['favicon'] = $logosByName[$nameKey];
                 continue;
             }
-            if (!array_key_exists($nameKey, $lookupCache) && $lookupCount < 12) {
+            if (!array_key_exists($nameKey, $lookupCache) && $lookupCount < 8) {
                 $lookupCount++;
+                $lookupContext = stream_context_create(['http' => ['method' => 'GET', 'timeout' => 4, 'header' => "User-Agent: JEE-Pi-Radio/0.1.0\\r\\nAccept: application/json\\r\\n"], 'ssl' => ['verify_peer' => true, 'verify_peer_name' => true]]);
                 $lookupParams = ['name' => $name, 'name_exact' => 'true', 'hidebroken' => 'false', 'order' => 'votes', 'reverse' => 'true', 'limit' => '20'];
                 $lookupUrl = 'https://de1.api.radio-browser.info/json/stations/search?' . http_build_query($lookupParams, '', '&', PHP_QUERY_RFC3986);
-                $lookupResponse = @file_get_contents($lookupUrl, false, $context);
+                $lookupResponse = @file_get_contents($lookupUrl, false, $lookupContext);
                 $lookupMatches = $lookupResponse !== false ? json_decode($lookupResponse, true) : [];
                 $chosenIcon = '';
                 if (is_array($lookupMatches)) {
                     $targetUrl = rtrim(strtolower(trim((string)($station['url_resolved'] ?? $station['url'] ?? ''))), '/');
                     // Prefer an exact stream URL, then an exact station-name match.
                     foreach ($lookupMatches as $match) {
-                        $candidateName = mb_strtolower(trim((string)($match['name'] ?? '')));
+                        $candidateName = strtolower(trim((string)($match['name'] ?? '')));
                         $candidateIcon = trim((string)($match['favicon'] ?? ''));
                         if ($candidateName !== $nameKey || $candidateIcon === ''
                             || !filter_var($candidateIcon, FILTER_VALIDATE_URL)
