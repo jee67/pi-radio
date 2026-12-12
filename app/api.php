@@ -3,6 +3,7 @@ declare(strict_types=1);
 require __DIR__ . '/mpd.php';
 header('Content-Type: application/json; charset=utf-8');
 header('Cache-Control: no-store');
+define('APP_VERSION', '0.3.0');
 
 $dbPath = getenv('DB_PATH') ?: __DIR__ . '/data/radio.sqlite';
 $db = new PDO('sqlite:' . $dbPath);
@@ -16,6 +17,19 @@ $action = $_GET['action'] ?? 'status';
 
 function out(array $data, int $code = 200): never {
     http_response_code($code); echo json_encode($data, JSON_UNESCAPED_UNICODE); exit;
+}
+
+
+function updaterRequest(string $path, string $method = 'GET'): array {
+    $base = rtrim(getenv('UPDATE_SERVICE_URL') ?: 'http://updater:8090', '/');
+    $context = stream_context_create(['http' => ['method' => $method, 'timeout' => 8, 'ignore_errors' => true, 'header' => "Accept: application/json\\r\\n"]]);
+    $response = @file_get_contents($base . $path, false, $context);
+    if ($response === false) out(['error' => 'De updater is niet bereikbaar. Controleer of de updater-container actief is.'], 503);
+    $data = json_decode($response, true);
+    if (!is_array($data)) out(['error' => 'Ongeldig antwoord van de updater'], 502);
+    $statusLine = $http_response_header[0] ?? '';
+    if (preg_match('/\\s([45]\\d\\d)\\s/', $statusLine, $m)) out($data, (int)$m[1]);
+    return $data;
 }
 
 function knownStationIcon(string $name): string {
@@ -85,6 +99,9 @@ function resolveRadioBrowserLogo(string $name, string $streamUrl, string $countr
     return '';
 }
 try {
+    if ($action === 'update-status' && $method === 'GET') out(updaterRequest('/status'));
+    if ($action === 'update-check' && $method === 'POST') out(['installed_version' => APP_VERSION] + updaterRequest('/check', 'POST'));
+    if ($action === 'update-install' && $method === 'POST') out(updaterRequest('/update', 'POST'));
     if ($action === 'directory-search' && $method === 'GET') {
         $params = [];
         foreach (['name', 'country', 'tag', 'codec'] as $field) {
