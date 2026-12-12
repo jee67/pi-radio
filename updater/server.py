@@ -169,9 +169,16 @@ class Handler(BaseHTTPRequestHandler):
                     })
                     return self.send_json(200, result)
 
-                # The worker performs the authoritative fetch/fast-forward check.
-                # Avoid repeating the network check here after the frontend already
-                # checked availability; only validate local safety before spawning.
+                # The frontend's latest check gates the action. The worker still
+                # performs the authoritative fetch/fast-forward check before changing files.
+                if not state.get("update_available"):
+                    return self.send_json(200, {
+                        "started": False,
+                        "current_version": state.get("current_version"),
+                        "latest_version": state.get("latest_version"),
+                    })
+
+                # Avoid a second network check here; only validate local safety.
                 branch = git("branch", "--show-current").stdout.strip()
                 if branch != "main":
                     raise RuntimeError(f"Lokale checkout staat op branch '{branch}', niet op main.")
