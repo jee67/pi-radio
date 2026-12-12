@@ -13,7 +13,7 @@
 </div>
 <div id="page-search" class="page" hidden>
 <section class="panel"><div class="heading">Online zenderdirectory</div><div class="muted">Zoek in Radio Browser op zendernaam, land of genre. Kies daarna ‘Vastleggen’ om de zender aan Mijn zenders toe te voegen.</div>
-<form id="search-form"><div class="searchfilters"><label>Zendernaam<input name="name" type="text" placeholder="Bijv. Radio 2"></label><label>Land<input name="country" type="text" placeholder="Bijv. Netherlands"></label><label>Genre<input name="tag" type="text" placeholder="Bijv. jazz"></label></div><button class="button primary" id="search-button">Zoeken</button></form><div id="search-status" class="status" aria-live="polite"></div><div id="search-results"></div></section>
+<form id="search-form"><div class="searchfilters"><label>Zendernaam<input name="name" type="text" placeholder="Bijv. Radio 2"></label><label>Land<input name="country" type="text" placeholder="Bijv. Netherlands"></label><label>Genre<input name="tag" type="text" placeholder="Bijv. jazz"></label><label>Compressie<select name="codec"><option value="">Alle formaten</option><option value="AAC">AAC</option><option value="MP3">MP3</option><option value="OGG">OGG</option><option value="FLAC">FLAC</option><option value="OPUS">OPUS</option><option value="WMA">WMA</option></select></label></div><button class="button primary" id="search-button">Zoeken</button></form><div id="search-status" class="status" aria-live="polite"></div><div id="search-results"></div></section>
 </div>
 </main><script>
 const api='api.php';
