@@ -46,8 +46,14 @@ def read_state():
 
 
 def git(*args, timeout=30):
-    return subprocess.run(["git", "-C", str(PROJECT), *args], text=True,
-                          capture_output=True, timeout=timeout, check=True)
+    result = subprocess.run(
+        ["git", "-C", str(PROJECT), *args], text=True,
+        capture_output=True, timeout=timeout, check=False,
+    )
+    if result.returncode:
+        detail = (result.stderr or result.stdout or "Geen nadere Git-foutmelding").strip()
+        raise RuntimeError(f"Git-commando mislukt (exit {result.returncode}): {' '.join(args)}: {detail[-2500:]}")
+    return result
 
 
 def version_from_text(text):
