@@ -42,12 +42,41 @@ document.getElementById('clear-search').addEventListener('click',()=>{document.g
 document.getElementById('search-form').addEventListener('submit',async e=>{e.preventDefault();const button=document.getElementById('search-button'),status=document.getElementById('search-status'),controls=document.getElementById('sort-controls');const params=new URLSearchParams(new FormData(e.target));for(const [k,v] of [...params])if(!v.trim())params.delete(k);if(![...params].length){status.textContent='Vul minimaal een zoekveld in.';return}button.disabled=true;status.textContent='Zoeken in Radio Browser…';document.getElementById('search-results').innerHTML='';controls.hidden=true;try{const j=await request('directory-search&'+params.toString());directoryStations=j.stations;status.textContent=j.stations.length+' zenders gevonden';if(!j.stations.length){document.getElementById('search-results').innerHTML='<div class="empty">Geen zenders gevonden. Probeer een andere zoekterm.</div>';return}window.directorySortField='name';nameSort=1;codecSort=1;document.getElementById('sort-name').textContent='Zendernaam ↑';document.getElementById('sort-codec').textContent='Compressie ↑';controls.hidden=false;renderDirectoryStations()}catch(err){status.textContent='Zoeken mislukt: '+err.message}finally{button.disabled=false}});
 
 
-let updatePoll=null;let updateStartedAt=null;
-function renderUpdateState(s){const m=document.getElementById('update-message'),stage=document.getElementById('update-stage'),bar=document.getElementById('update-progress'),fill=document.getElementById('update-progress-fill'),label=document.getElementById('update-progress-label'),elapsed=document.getElementById('update-elapsed'),log=document.getElementById('update-log'),install=document.getElementById('install-update'),actions=document.getElementById('update-actions');if(!s)return;const running=s.status==='running';bar.hidden=!running;fill.style.width=(Number(s.progress)||0)+'%';label.textContent=(Number(s.progress)||0)+'%';stage.textContent=s.stage_label||s.message||'';elapsed.textContent=running&&s.started_at?'Gestart om '+new Date(s.started_at).toLocaleTimeString('nl-NL'):'';log.hidden=!s.error_detail;log.textContent=s.error_detail||'';install.disabled=running;install.textContent=running?'Bezig…':s.status==='error'?'Opnieuw proberen':'Nu bijwerken';if(running){m.textContent=s.message||'Update wordt uitgevoerd…';actions.hidden=true;}else if(s.status==='success'){m.textContent='Update geslaagd. Geïnstalleerd: v'+(s.installed_version||'?')+'.';actions.hidden=false;document.getElementById('update-detail').textContent='Ververs de pagina om de nieuwe versie te laden.';install.disabled=false;install.textContent='Pagina vernieuwen';install.onclick=()=>location.reload();}else if(s.status==='error'){m.textContent='Update mislukt: '+(s.message||'Onbekende fout');actions.hidden=false;document.getElementById('update-detail').textContent='Controleer de foutmelding en probeer opnieuw.';install.onclick=installUpdate;}else if(s.status==='idle'){stage.textContent='';install.onclick=installUpdate;}}
-async function refreshUpdateStatus(){try{const s=await request('update-status');renderUpdateState(s);if(s.status!=='running'&&updatePoll){clearInterval(updatePoll);updatePoll=null;}return s;}catch(e){document.getElementById('update-message').textContent='Status niet beschikbaar: '+e.message;return null;}}
+let updatePoll=null;
+function renderUpdateState(s){
+ const m=document.getElementById('update-message'),stage=document.getElementById('update-stage'),bar=document.getElementById('update-progress'),fill=document.getElementById('update-progress-fill'),label=document.getElementById('update-progress-label'),elapsed=document.getElementById('update-elapsed'),log=document.getElementById('update-log'),install=document.getElementById('install-update'),actions=document.getElementById('update-actions'),detail=document.getElementById('update-detail');
+ if(!s)return;
+ const running=s.status==='running';
+ bar.hidden=!running;fill.style.width=(Number(s.progress)||0)+'%';label.textContent=(Number(s.progress)||0)+'%';
+ stage.textContent=s.stage_label||'';elapsed.textContent=running&&s.started_at?'Gestart om '+new Date(s.started_at).toLocaleTimeString('nl-NL'):'';
+ log.hidden=!s.error_detail;log.textContent=s.error_detail||'';
+ install.disabled=running;install.onclick=installUpdate;
+ if(running){m.textContent=s.message||'Update wordt uitgevoerd…';actions.hidden=true;install.textContent='Bezig…';}
+ else if(s.status==='success'){m.textContent='Update geslaagd. Geïnstalleerd: v'+(s.installed_version||'?')+'.';actions.hidden=false;detail.textContent='Ververs de pagina om de nieuwe versie te laden.';install.disabled=false;install.textContent='Pagina vernieuwen';install.onclick=()=>location.reload();}
+ else if(s.status==='error'){m.textContent='Update mislukt: '+(s.message||'Onbekende fout');actions.hidden=false;detail.textContent='Controleer de foutmelding en probeer opnieuw.';install.disabled=false;install.textContent='Opnieuw proberen';}
+ else {bar.hidden=true;stage.textContent='';actions.hidden=true;install.disabled=false;install.textContent='Nu bijwerken';}
+}
+async function refreshUpdateStatus(){
+ try{const s=await request('update-status');renderUpdateState(s);if(s.status!=='running'&&updatePoll){clearInterval(updatePoll);updatePoll=null;}return s;}
+ catch(e){document.getElementById('update-message').textContent='Status niet beschikbaar: '+e.message;return null;}
+}
 function startUpdatePolling(){if(updatePoll)clearInterval(updatePoll);refreshUpdateStatus();updatePoll=setInterval(refreshUpdateStatus,2000);}
-async function checkForUpdate(){const b=document.getElementById('check-update'),m=document.getElementById('update-message'),a=document.getElementById('update-actions'),d=document.getElementById('update-detail');b.disabled=true;b.textContent='Controleren…';a.hidden=true;try{const r=await request('update-check',{method:'POST'});if(r.update_available){m.textContent='Nieuwe versie beschikbaar: v'+r.latest_version;d.textContent='Huidig v'+r.current_version+' → nieuw v'+r.latest_version;a.hidden=false;}else{m.textContent='Je gebruikt de nieuwste versie (v'+r.current_version+').';}}catch(e){m.textContent='Controleren mislukt: '+e.message;}finally{b.disabled=false;b.textContent='Opnieuw controleren';}}
-async function installUpdate(){const b=document.getElementById('install-update'),m=document.getElementById('update-message');b.disabled=true;b.textContent='Starten…';try{const r=await request('update-install',{method:'POST'});if(!r.started){m.textContent='Er is geen nieuwere versie beschikbaar.';b.disabled=false;b.textContent='Nu bijwerken';return;}m.textContent='Update wordt gestart…';startUpdatePolling();}catch(e){m.textContent='Update kon niet starten: '+e.message;b.disabled=false;b.textContent='Opnieuw proberen';}}
+async function checkForUpdate(){
+ const b=document.getElementById('check-update'),m=document.getElementById('update-message'),a=document.getElementById('update-actions'),d=document.getElementById('update-detail'),log=document.getElementById('update-log'),stage=document.getElementById('update-stage'),bar=document.getElementById('update-progress');
+ b.disabled=true;b.textContent='Controleren…';a.hidden=true;log.hidden=true;log.textContent='';stage.textContent='';bar.hidden=true;
+ try{
+  const r=await request('update-check',{method:'POST'});
+  if(r.update_available){m.textContent='Nieuwe versie beschikbaar: v'+r.latest_version;d.textContent='Huidig v'+r.current_version+' → nieuw v'+r.latest_version;a.hidden=false;}
+  else{m.textContent='Je gebruikt de nieuwste versie (v'+r.current_version+').';}
+ }catch(e){m.textContent='Controleren mislukt: '+e.message;}
+ finally{b.disabled=false;b.textContent='Opnieuw controleren';}
+}
+async function installUpdate(){
+ const b=document.getElementById('install-update'),m=document.getElementById('update-message');
+ b.disabled=true;b.textContent='Starten…';
+ try{const r=await request('update-install',{method:'POST'});if(!r.started){m.textContent='Er is geen nieuwere versie beschikbaar.';b.disabled=false;b.textContent='Nu bijwerken';return;}m.textContent='Update wordt gestart…';startUpdatePolling();}
+ catch(e){m.textContent='Update kon niet starten: '+e.message;b.disabled=false;b.textContent='Opnieuw proberen';}
+}
 
 loadStations().catch(e=>console.error(e));refresh();setInterval(refresh,4000);
 </script></body></html>
