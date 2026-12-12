@@ -166,14 +166,12 @@ def main():
           stage_label="Applicatieversie verifiëren", progress=82)
     actual = verify_app(expected)
 
-    # Persist success before recreating the updater container. Compose will stop
-    # this worker as part of replacing its own container; the durable state is
-    # already complete and the container restart policy brings the new server up.
+    # The worker must never replace its own container. A separate supervisor
+    # container observes this durable flag and recreates the updater service.
     state("success", "Applicatie bijgewerkt; updater wordt vernieuwd",
           stage="complete", stage_label="Gereed", progress=100,
           installed_version=actual, completed_at=now(),
           updater_restart_pending=True)
-    run(["docker", "compose", "up", "-d", "--build", "--no-deps", "updater"], 900)
 
 
 if __name__ == "__main__":
