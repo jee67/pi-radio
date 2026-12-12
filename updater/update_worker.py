@@ -1,54 +1,89 @@
 import json
 import os
-import subprocess
 import re
+import subprocess
 import time
 import urllib.request
+from datetime import datetime, timezone
 from pathlib import Path
 
 PROJECT = Path(os.environ.get("PROJECT_DIR", "/opt/jee-pi-radio"))
 STATE = Path("/state/update.json")
+VERSION_RE = re.compile(r"APP_VERSION',\s*'([^']+)'")
+
+def now():
+    return datetime.now(timezone.utc).isoformat()
+
+def proc_start_token(pid):
+    try:
+        raw = Path(f"/proc/{pid}/stat").read_text()
+        fields = raw[raw.rfind(")") + 2:].split()
+        return fields[19]
+    except (OSError, IndexError):
+        return None
 
 def state(status, message, **extra):
     STATE.parent.mkdir(parents=True, exist_ok=True)
-    tmp = STATE.with_suffix(".tmp")
-    payload = {"status": status, "message": message, **extra}
+    payload = {"status": status, "message": message, "updated_at": now(), **extra}
     if status == "running":
         payload["worker_pid"] = os.getpid()
-    tmp.write_text(json.dumps(payload), encoding="utf-8")
+        payload["worker_start_token"] = proc_start_token(os.getpid())
+    tmp = STATE.with_suffix(".tmp")
+    tmp.write_text(json.dumps(payload, ensure_ascii=False), encoding="utf-8")
     tmp.replace(STATE)
 
-def run(args, timeout=900):
-    return subprocess.run(args, cwd=PROJECT, text=True, capture_output=True,
-                          timeout=timeout, check=True)
+def run(args, timeout=900, stage=None, label=None, progress=None):
+    if stage:
+        state("running", label or stage, stage=stage, stage_label=label or stage,
+              progress=progress if progress is not None else 0)
+    try:
+        return subprocess.run(args, cwd=PROJECT, text=True, capture_output=True,
+                              timeout=timeout, check=True)
+    except subprocess.CalledProcessError as exc:
+        detail = (exc.stderr or exc.stdout or str(exc)).strip()
+        raise RuntimeError(f"{' '.join(args)} mislukte (exit {exc.returncode}): {detail[-1800:]}")
+    except subprocess.TimeoutExpired:
+        raise RuntimeError(f"Time-out na {timeout} seconden: {' '.join(args)}")
 
 try:
-    state("running", "Nieuwe code ophalen")
-    run(["git", "fetch", "origin", "main"], 90)
+    state("running", "Repository controleren", stage="validate", stage_label="Repository controleren", progress=5)
+    branch = run(["git", "branch", "--show-current"], 20).stdout.strip()
+    if branch != "main":
+        raise RuntimeError(f"Veiligheidsstop: lokale branch is '{branch}', niet 'main'.")
     dirty = run(["git", "status", "--porcelain"], 30).stdout.strip()
     if dirty:
         raise RuntimeError("Lokale bestanden zijn gewijzigd. Automatische update afgebroken om wijzigingen te beschermen.")
-    run(["git", "merge", "--ff-only", "origin/main"], 90)
-    state("running", "Nieuwe versie bouwen en starten")
-    result = run(["docker", "compose", "up", "-d", "--build", "app"], 900)
-    version_match = re.search(r"APP_VERSION',\s*'([^']+)'", (PROJECT / "app/index.php").read_text(encoding="utf-8"))
-    version = version_match.group(1) if version_match else "onbekend"
-    # Do not report success until the newly started app container serves the expected version.
-    expected = version or "onbekend"
-    deadline = time.monotonic() + 120
+    run(["git", "fetch", "origin", "main"], 90, "fetch", "Nieuwe code ophalen van GitHub", 20)
+    run(["git", "merge", "--ff-only", "origin/main"], 90, "fast-forward", "Lokale main-branch veilig bijwerken", 38)
+    state("running", "Nieuwe applicatie bouwen", stage="build", stage_label="Nieuwe applicatie bouwen en starten", progress=55)
+    run(["docker", "compose", "up", "-d", "--build", "app"], 900)
+    version_text = (PROJECT / "app/version.php").read_text(encoding="utf-8")
+    match = VERSION_RE.search(version_text)
+    if not match:
+        raise RuntimeError("APP_VERSION ontbreekt in app/version.php na de update.")
+    expected = match.group(1)
+    state("running", "Controleren of de nieuwe versie actief is", stage="verify", stage_label="Nieuwe applicatieversie verifiëren", progress=82)
+    deadline = time.monotonic() + 150
     actual = None
+    last_error = None
     while time.monotonic() < deadline:
         try:
-            with urllib.request.urlopen("http://app/api.php?action=version", timeout=5) as response:
+            request = urllib.request.Request("http://app/api.php?action=version",
+                                             headers={"Cache-Control": "no-cache"})
+            with urllib.request.urlopen(request, timeout=5) as response:
                 payload = json.loads(response.read().decode("utf-8"))
             actual = payload.get("version")
             if actual == expected:
                 break
-        except Exception:
-            pass
+            last_error = f"API meldt {actual or 'geen versie'}, verwacht {expected}"
+        except Exception as exc:
+            last_error = str(exc)
         time.sleep(2)
     if actual != expected:
-        raise RuntimeError(f"Nieuwe applicatieversie niet bevestigd: verwacht {expected}, ontvangen {actual or 'geen antwoord'}")
-    state("success", "Update succesvol geïnstalleerd en gecontroleerd", installed_version=actual)
+        raise RuntimeError(f"Nieuwe applicatieversie niet bevestigd: verwacht {expected}; {last_error or 'geen antwoord'}")
+    state("success", "Update succesvol geïnstalleerd en gecontroleerd",
+          stage="complete", stage_label="Gereed", progress=100,
+          installed_version=actual, completed_at=now())
 except Exception as exc:
-    state("error", str(exc))
+    state("error", str(exc), stage="error", stage_label="Update afgebroken",
+          progress=0, error_detail=str(exc), completed_at=now())
