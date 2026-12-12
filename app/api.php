@@ -22,7 +22,7 @@ function out(array $data, int $code = 200): never {
 
 function updaterRequest(string $path, string $method = 'GET'): array {
     $base = rtrim(getenv('UPDATE_SERVICE_URL') ?: 'http://updater:8090', '/');
-    $context = stream_context_create(['http' => ['method' => $method, 'timeout' => 8, 'ignore_errors' => true, 'header' => "Accept: application/json\\r\\n"]]);
+    $context = stream_context_create(['http' => ['method' => $method, 'timeout' => 8, 'ignore_errors' => true, 'header' => "Accept: application/json\r\n"]]);
     $response = @file_get_contents($base . $path, false, $context);
     if ($response === false) out(['error' => 'De updater is niet bereikbaar. Controleer of de updater-container actief is.'], 503);
     $data = json_decode($response, true);
@@ -58,7 +58,7 @@ function resolveRadioBrowserLogo(string $name, string $streamUrl, string $countr
     $url = 'https://de1.api.radio-browser.info/json/stations/search?' . http_build_query($params, '', '&', PHP_QUERY_RFC3986);
     $context = stream_context_create(['http' => [
         'method' => 'GET', 'timeout' => 0.8,
-        'header' => "User-Agent: JEE-Pi-Radio/0.2.0\r\nAccept: application/json\r\n"
+    $context = stream_context_create(['http' => ['method' => $method, 'timeout' => 8, 'ignore_errors' => true, 'header' => "Accept: application/json\r\n"]]);
     ], 'ssl' => ['verify_peer' => true, 'verify_peer_name' => true]]);
     $response = @file_get_contents($url, false, $context);
     $matches = $response !== false ? json_decode($response, true) : [];
@@ -117,7 +117,7 @@ try {
         $context = stream_context_create(['http' => [
             'method' => 'GET',
             'timeout' => 12,
-            'header' => "User-Agent: JEE-Pi-Radio/0.1.0\r\nAccept: application/json\r\n"
+    $context = stream_context_create(['http' => ['method' => $method, 'timeout' => 8, 'ignore_errors' => true, 'header' => "Accept: application/json\r\n"]]);
         ], 'ssl' => ['verify_peer' => true, 'verify_peer_name' => true]]);
         $response = @file_get_contents($url, false, $context);
         if ($response === false) out(['error' => 'Radio Browser is momenteel niet bereikbaar'], 502);
