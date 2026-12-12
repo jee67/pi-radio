@@ -18,9 +18,16 @@ function out(array $data, int $code = 200): never {
     http_response_code($code); echo json_encode($data, JSON_UNESCAPED_UNICODE); exit;
 }
 
+function knownStationIcon(string $name): string {
+    $normalized = strtolower(trim(preg_replace('/\\s+/', ' ', $name) ?? $name));
+    $known = [
+        'npo radio 4' => 'https://www.nporadio4.nl/svg/npo-klassiek-logo.svg',
+    ];
+    return $known[$normalized] ?? '';
+}
+
 function normalizedStationName(string $name): string {
-    $name = strtolower(trim($name));
-    return preg_replace('/[^a-z0-9]+/i', '', $name) ?? '';
+    return preg_replace('/[^a-z0-9]+/i', '', strtolower(trim($name))) ?? '';
 }
 
 function validLogoUrl(string $url): bool {
@@ -29,37 +36,43 @@ function validLogoUrl(string $url): bool {
 }
 
 function resolveRadioBrowserLogo(string $name, string $streamUrl, string $countryCode = ''): string {
-    if (normalizedStationName($name) === 'nporadio4') {
-        return 'https://www.nporadio4.nl/svg/npo-klassiek-logo.svg';
-    }
+    $known = knownStationIcon($name);
+    if ($known !== '') return $known;
     $params = ['name' => $name, 'hidebroken' => 'false', 'order' => 'votes', 'reverse' => 'true', 'limit' => '50'];
     $url = 'https://de1.api.radio-browser.info/json/stations/search?' . http_build_query($params, '', '&', PHP_QUERY_RFC3986);
     $context = stream_context_create(['http' => [
-        'method' => 'GET', 'timeout' => 1.5,
-        'header' => "User-Agent: JEE-Pi-Radio/0.2.0\r\nAccept: application/json\r\n"
+        'method' => 'GET', 'timeout' => 2,
+        'header' => "User-Agent: JEE-Pi-Radio/0.2.0\\r\\nAccept: application/json\\r\\n"
     ], 'ssl' => ['verify_peer' => true, 'verify_peer_name' => true]]);
     $response = @file_get_contents($url, false, $context);
     $matches = $response !== false ? json_decode($response, true) : [];
     if (!is_array($matches)) return '';
     $targetName = normalizedStationName($name);
     $targetUrl = rtrim(strtolower(trim($streamUrl)), '/');
-    $best = ''; $bestScore = -1;
+    $countryCode = strtoupper(trim($countryCode));
+    $exactUrl = [];
+    $nameCandidates = [];
     foreach ($matches as $match) {
         if (!is_array($match)) continue;
         $icon = trim((string)($match['favicon'] ?? ''));
         if (!validLogoUrl($icon)) continue;
         $candidateName = normalizedStationName((string)($match['name'] ?? ''));
         if ($candidateName === '') continue;
+        $candidateUrl = rtrim(strtolower(trim((string)($match['url_resolved'] ?? $match['url'] ?? ''))), '/');
+        $sameUrl = $targetUrl !== '' && $candidateUrl !== '' && $candidateUrl === $targetUrl;
+        $sameCountry = $countryCode !== '' && strtoupper((string)($match['countrycode'] ?? '')) === $countryCode;
+        if ($sameUrl) $exactUrl[$icon] = true;
         $sameName = $candidateName === $targetName;
         similar_text($targetName, $candidateName, $similarity);
-        $sameCountry = $countryCode !== '' && strtoupper((string)($match['countrycode'] ?? '')) === strtoupper($countryCode);
-        if (!$sameName && !($similarity >= 92.0 && $sameCountry)) continue;
-        $candidateUrl = rtrim(strtolower(trim((string)($match['url_resolved'] ?? $match['url'] ?? ''))), '/');
-        $score = (($candidateUrl !== '' && $candidateUrl === $targetUrl) ? 1000 : 0)
-            + ($sameName ? 100 : 0) + ($sameCountry ? 20 : 0) + (int)$similarity;
-        if ($score > $bestScore) { $bestScore = $score; $best = $icon; }
+        if ($sameName || ($sameCountry && $similarity >= 92.0)) {
+            if ($countryCode !== '' && !$sameCountry && !$sameUrl) continue;
+            $nameCandidates[$icon] = true;
+        }
     }
-    return $best;
+    if (count($exactUrl) === 1) return (string)array_key_first($exactUrl);
+    if (count($exactUrl) > 1) return '';
+    if (count($nameCandidates) === 1) return (string)array_key_first($nameCandidates);
+    return '';
 }
 try {
     if ($action === 'directory-search' && $method === 'GET') {
@@ -87,31 +100,29 @@ try {
             $streamUrl = $station['url_resolved'] ?? $station['url'] ?? '';
             return is_array($station) && !empty($station['name']) && !empty($streamUrl) && (int)($station['lastcheckok'] ?? 0) === 1;
         }));
-        // Reuse logos across spelling/case variants of the same station.
+        // Share logos only between normalized names in the same country.
         $logosByName = [];
         foreach ($stations as $station) {
-            $key = normalizedStationName((string)$station['name']);
+            $nameKey = normalizedStationName((string)$station['name']);
+            $countryKey = strtoupper((string)($station['countrycode'] ?? ''));
             $icon = trim((string)($station['favicon'] ?? ''));
-            if ($key !== '' && validLogoUrl($icon)) $logosByName[$key] ??= $icon;
+            if ($nameKey !== '' && validLogoUrl($icon)) $logosByName[$countryKey . '|' . $nameKey] ??= $icon;
         }
-        // Resolve every distinct missing logo, with URL/name/country-aware matching.
         $lookupCache = [];
         foreach ($stations as &$station) {
             $icon = trim((string)($station['favicon'] ?? ''));
             if (validLogoUrl($icon)) continue;
             $name = trim((string)$station['name']);
-            $key = normalizedStationName($name);
-            if ($key === '') continue;
-            if (isset($logosByName[$key])) { $station['favicon'] = $logosByName[$key]; continue; }
-            if (!array_key_exists($key, $lookupCache)) {
-                $lookupCache[$key] = resolveRadioBrowserLogo(
-                    $name,
-                    (string)($station['url_resolved'] ?? $station['url'] ?? ''),
-                    (string)($station['countrycode'] ?? '')
-                );
-                if ($lookupCache[$key] !== '') $logosByName[$key] = $lookupCache[$key];
+            $countryCode = strtoupper((string)($station['countrycode'] ?? ''));
+            $nameKey = normalizedStationName($name);
+            if ($nameKey === '') continue;
+            $cacheKey = $countryCode . '|' . $nameKey;
+            if (isset($logosByName[$cacheKey])) { $station['favicon'] = $logosByName[$cacheKey]; continue; }
+            if (!array_key_exists($cacheKey, $lookupCache)) {
+                $lookupCache[$cacheKey] = resolveRadioBrowserLogo($name, (string)($station['url_resolved'] ?? $station['url'] ?? ''), $countryCode);
+                if ($lookupCache[$cacheKey] !== '') $logosByName[$cacheKey] = $lookupCache[$cacheKey];
             }
-            if ($lookupCache[$key] !== '') $station['favicon'] = $lookupCache[$key];
+            if ($lookupCache[$cacheKey] !== '') $station['favicon'] = $lookupCache[$cacheKey];
         }
         unset($station);
 
@@ -123,7 +134,7 @@ try {
                 'language' => (string)($station['language'] ?? ''),
                 'codec' => (string)($station['codec'] ?? ''),
                 'bitrate' => (int)($station['bitrate'] ?? 0),
-                'icon_url' => (string)($station['favicon'] ?? '')
+                'icon_url' => knownStationIcon((string)$station['name']) ?: (string)($station['favicon'] ?? '')
             ];
         }, $stations);
         out(['stations' => $stations]);
@@ -135,6 +146,12 @@ try {
         $q->execute([$id]);
         $station = $q->fetch(PDO::FETCH_ASSOC);
         if (!$station) out(['error' => 'Zender niet gevonden'], 404);
+        $knownIcon = knownStationIcon((string)$station['name']);
+        if ($knownIcon !== '') {
+            $q = $db->prepare('UPDATE stations SET icon_url=? WHERE id=?');
+            $q->execute([$knownIcon, $id]);
+            out(['ok' => true, 'icon_url' => $knownIcon, 'found' => true]);
+        }
         if (!empty($station['icon_url'])) out(['ok' => true, 'icon_url' => $station['icon_url'], 'found' => true]);
         $icon = resolveRadioBrowserLogo((string)$station['name'], (string)$station['url']);
         if ($icon !== '') {
