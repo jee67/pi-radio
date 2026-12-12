@@ -85,6 +85,15 @@ def worker_alive(state):
         return False
 
 
+def update_started_response(state):
+    """Build the accepted response without relying on a check result in this request."""
+    return {
+        "started": True,
+        "current_version": state.get("current_version"),
+        "latest_version": state.get("latest_version"),
+    }
+
+
 def check_update():
     branch = git("branch", "--show-current").stdout.strip()
     if branch != "main":
@@ -207,7 +216,7 @@ class Handler(BaseHTTPRequestHandler):
                     close_fds=True,
                 )
                 threading.Thread(target=watch_worker, args=(proc,), daemon=True).start()
-                return self.send_json(202, {"started": True, **result})
+                return self.send_json(202, update_started_response(state))
             except Exception as exc:
                 if self.path == "/check":
                     return self.send_json(502, {"error": "Controleren mislukt: " + str(exc)})
