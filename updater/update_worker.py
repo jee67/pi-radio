@@ -31,7 +31,13 @@ def proc_start_token(pid):
 
 def state(status, message, **extra):
     STATE.parent.mkdir(parents=True, exist_ok=True)
-    payload = {"status": status, "message": message, "updated_at": now(), **extra}
+    try:
+        previous = json.loads(STATE.read_text(encoding="utf-8"))
+        if not isinstance(previous, dict):
+            previous = {}
+    except (OSError, json.JSONDecodeError):
+        previous = {}
+    payload = {**previous, "status": status, "message": message, "updated_at": now(), **extra}
     if status == "running":
         payload["worker_pid"] = os.getpid()
         payload["worker_start_token"] = proc_start_token(os.getpid())
@@ -71,7 +77,7 @@ def run(args, timeout=COMMAND_TIMEOUT, stage=None, label=None, progress=None):
                 state("running", f"{label or stage} ({elapsed}s): {latest[-180:]}",
                       stage=stage, stage_label=label or stage,
                       progress=progress if progress is not None else 0,
-                      elapsed_seconds=elapsed, log_tail=log_tail(1200))
+                      build_elapsed_seconds=elapsed, log_tail=log_tail(1200))
             if elapsed >= timeout:
                 try:
                     os.killpg(proc.pid, signal.SIGTERM)
