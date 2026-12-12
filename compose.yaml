@@ -41,3 +41,17 @@ services:
       - ./updater:/opt/updater:ro
       - ${GIT_CREDENTIALS_FILE:-/home/pi/.git-credentials}:/root/.git-credentials:ro
       - ./data/updater:/state
+
+  updater-supervisor:
+    build: ./updater
+    container_name: jee-pi-radio-updater-supervisor
+    restart: unless-stopped
+    command: ["python", "supervisor.py"]
+    environment:
+      PROJECT_DIR: /opt/jee-pi-radio
+      SUPERVISOR_POLL_SECONDS: "3"
+    volumes:
+      - /var/run/docker.sock:/var/run/docker.sock
+      - ./:/opt/jee-pi-radio
+      - ./updater:/opt/updater:ro
+      - ./data/updater:/state
