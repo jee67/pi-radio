@@ -3,7 +3,7 @@ declare(strict_types=1);
 require __DIR__ . '/mpd.php';
 header('Content-Type: application/json; charset=utf-8');
 header('Cache-Control: no-store');
-define('APP_VERSION', '0.3.3');
+define('APP_VERSION', '0.3.4');
 
 $dbPath = getenv('DB_PATH') ?: __DIR__ . '/data/radio.sqlite';
 $db = new PDO('sqlite:' . $dbPath);
@@ -98,6 +98,7 @@ function resolveRadioBrowserLogo(string $name, string $streamUrl, string $countr
     return '';
 }
 try {
+    if ($action === 'version' && $method === 'GET') out(['version' => APP_VERSION]);
     if ($action === 'update-status' && $method === 'GET') out(updaterRequest('/status'));
     if ($action === 'update-check' && $method === 'POST') out(['installed_version' => APP_VERSION] + updaterRequest('/check', 'POST'));
     if ($action === 'update-install' && $method === 'POST') out(updaterRequest('/update', 'POST'));
