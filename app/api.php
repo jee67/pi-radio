@@ -17,6 +17,14 @@ $action = $_GET['action'] ?? 'status';
 function out(array $data, int $code = 200): never {
     http_response_code($code); echo json_encode($data, JSON_UNESCAPED_UNICODE); exit;
 }
+
+function knownStationIcon(string $name): string {
+    $normalized = strtolower(trim(preg_replace('/\\s+/', ' ', $name) ?? $name));
+    $known = [
+        'npo radio 4' => 'https://www.nporadio4.nl/svg/npo-klassiek-logo.svg',
+    ];
+    return $known[$normalized] ?? '';
+}
 try {
     if ($action === 'directory-search' && $method === 'GET') {
         $params = [];
@@ -105,7 +113,7 @@ try {
                 'language' => (string)($station['language'] ?? ''),
                 'codec' => (string)($station['codec'] ?? ''),
                 'bitrate' => (int)($station['bitrate'] ?? 0),
-                'icon_url' => (string)($station['favicon'] ?? '')
+                'icon_url' => knownStationIcon((string)$station['name']) ?: (string)($station['favicon'] ?? '')
             ];
         }, $stations);
         out(['stations' => $stations]);
@@ -117,6 +125,12 @@ try {
         $q->execute([$id]);
         $station = $q->fetch(PDO::FETCH_ASSOC);
         if (!$station) out(['error' => 'Zender niet gevonden'], 404);
+        $knownIcon = knownStationIcon((string)$station['name']);
+        if ($knownIcon !== '') {
+            $q = $db->prepare('UPDATE stations SET icon_url=? WHERE id=?');
+            $q->execute([$knownIcon, $id]);
+            out(['ok' => true, 'icon_url' => $knownIcon, 'found' => true]);
+        }
         if (!empty($station['icon_url'])) out(['ok' => true, 'icon_url' => $station['icon_url'], 'found' => true]);
         $params = ['name' => $station['name'], 'hidebroken' => 'false', 'limit' => '30'];
         $url = 'https://de1.api.radio-browser.info/json/stations/search?' . http_build_query($params, '', '&', PHP_QUERY_RFC3986);
