@@ -167,8 +167,7 @@ def main():
           stage="complete", stage_label="Gereed", progress=100,
           installed_version=actual, completed_at=now(),
           updater_restart_pending=True)
-    run(["docker", "compose", "up", "-d", "--build", "--no-deps", "updater"],
-        900, "updater-restart", "Updater vernieuwen", 100)
+    run(["docker", "compose", "up", "-d", "--build", "--no-deps", "updater"], 900)
 
 
 if __name__ == "__main__":
