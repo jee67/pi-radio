@@ -4,7 +4,7 @@ import unittest
 from pathlib import Path
 from unittest.mock import patch
 
-from updater import server, update_worker
+from updater import server, update_worker, supervisor
 
 
 class UpdaterTests(unittest.TestCase):
@@ -35,6 +35,38 @@ class UpdaterTests(unittest.TestCase):
                 self.assertEqual(result["worker_start_token"], "123")
                 self.assertEqual(result["stage"], "build")
                 self.assertEqual(list(Path(directory).glob("*.tmp")), [])
+
+
+    def test_supervisor_recreates_updater_outside_updater_container(self):
+        with tempfile.TemporaryDirectory() as directory:
+            state_path = Path(directory) / "update.json"
+            state_path.write_text(json.dumps({
+                "status": "success",
+                "updater_restart_pending": True,
+                "installed_version": "0.4.0",
+            }), encoding="utf-8")
+            with patch.object(supervisor, "STATE", state_path), patch.object(
+                supervisor, "PROJECT", Path(directory)
+            ), patch.object(supervisor.subprocess, "run") as run:
+                supervisor.process_pending_restart()
+                run.assert_called_once_with(
+                    ["docker", "compose", "up", "-d", "--build", "--no-deps", "updater"],
+                    cwd=Path(directory), text=True, capture_output=True,
+                    timeout=supervisor.COMMAND_TIMEOUT, check=True,
+                )
+            result = json.loads(state_path.read_text(encoding="utf-8"))
+            self.assertFalse(result["updater_restart_pending"])
+            self.assertIn("updater_restarted_at", result)
+
+    def test_supervisor_does_nothing_without_pending_restart(self):
+        with tempfile.TemporaryDirectory() as directory:
+            state_path = Path(directory) / "update.json"
+            state_path.write_text(json.dumps({"status": "success"}), encoding="utf-8")
+            with patch.object(supervisor, "STATE", state_path), patch.object(
+                supervisor.subprocess, "run"
+            ) as run:
+                supervisor.process_pending_restart()
+                run.assert_not_called()
 
     def test_worker_version_regex_matches_php_define(self):
         text = (update_worker.VERSION_RE.search(
