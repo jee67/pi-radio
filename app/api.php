@@ -41,7 +41,7 @@ function resolveRadioBrowserLogo(string $name, string $streamUrl, string $countr
     $params = ['name' => $name, 'hidebroken' => 'false', 'order' => 'votes', 'reverse' => 'true', 'limit' => '50'];
     $url = 'https://de1.api.radio-browser.info/json/stations/search?' . http_build_query($params, '', '&', PHP_QUERY_RFC3986);
     $context = stream_context_create(['http' => [
-        'method' => 'GET', 'timeout' => 2,
+        'method' => 'GET', 'timeout' => 1.5,
         'header' => "User-Agent: JEE-Pi-Radio/0.2.0\r\nAccept: application/json\r\n"
     ], 'ssl' => ['verify_peer' => true, 'verify_peer_name' => true]]);
     $response = @file_get_contents($url, false, $context);
@@ -109,6 +109,7 @@ try {
             if ($nameKey !== '' && validLogoUrl($icon)) $logosByName[$countryKey . '|' . $nameKey] ??= $icon;
         }
         $lookupCache = [];
+        $lookupCount = 0;
         foreach ($stations as &$station) {
             $icon = trim((string)($station['favicon'] ?? ''));
             if (validLogoUrl($icon)) continue;
@@ -119,6 +120,10 @@ try {
             $cacheKey = $countryCode . '|' . $nameKey;
             if (isset($logosByName[$cacheKey])) { $station['favicon'] = $logosByName[$cacheKey]; continue; }
             if (!array_key_exists($cacheKey, $lookupCache)) {
+                // Radio Browser results are vote-sorted; keep enrichment bounded
+                // to the first 12 distinct missing stations to avoid long waits.
+                if ($lookupCount >= 12) continue;
+                $lookupCount++;
                 $lookupCache[$cacheKey] = resolveRadioBrowserLogo($name, (string)($station['url_resolved'] ?? $station['url'] ?? ''), $countryCode);
                 if ($lookupCache[$cacheKey] !== '') $logosByName[$cacheKey] = $lookupCache[$cacheKey];
             }
