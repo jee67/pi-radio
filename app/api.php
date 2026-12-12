@@ -25,6 +25,63 @@ function knownStationIcon(string $name): string {
     ];
     return $known[$normalized] ?? '';
 }
+
+function normalizedStationName(string $name): string {
+    return preg_replace('/[^a-z0-9]+/i', '', strtolower(trim($name))) ?? '';
+}
+
+function validLogoUrl(string $url): bool {
+    return filter_var($url, FILTER_VALIDATE_URL) !== false
+        && in_array(strtolower((string)parse_url($url, PHP_URL_SCHEME)), ['http', 'https'], true);
+}
+
+function resolveRadioBrowserLogo(string $name, string $streamUrl, string $countryCode = ''): string {
+    $known = knownStationIcon($name);
+    if ($known !== '') return $known;
+    $params = ['name' => $name, 'hidebroken' => 'false', 'order' => 'votes', 'reverse' => 'true', 'limit' => '50'];
+    $url = 'https://de1.api.radio-browser.info/json/stations/search?' . http_build_query($params, '', '&', PHP_QUERY_RFC3986);
+    $context = stream_context_create(['http' => [
+        'method' => 'GET', 'timeout' => 1.5,
+        'header' => "User-Agent: JEE-Pi-Radio/0.2.0\r\nAccept: application/json\r\n"
+    ], 'ssl' => ['verify_peer' => true, 'verify_peer_name' => true]]);
+    $response = @file_get_contents($url, false, $context);
+    $matches = $response !== false ? json_decode($response, true) : [];
+    if (!is_array($matches)) return '';
+    $targetName = normalizedStationName($name);
+    $targetUrl = rtrim(strtolower(trim($streamUrl)), '/');
+    $countryCode = strtoupper(trim($countryCode));
+    $exactUrl = [];
+    $nameCandidates = [];
+    foreach ($matches as $match) {
+        if (!is_array($match)) continue;
+        $icon = trim((string)($match['favicon'] ?? ''));
+        if (!validLogoUrl($icon)) continue;
+        $candidateName = normalizedStationName((string)($match['name'] ?? ''));
+        if ($candidateName === '') continue;
+        $candidateUrl = rtrim(strtolower(trim((string)($match['url_resolved'] ?? $match['url'] ?? ''))), '/');
+        $sameUrl = $targetUrl !== '' && $candidateUrl !== '' && $candidateUrl === $targetUrl;
+        $sameCountry = $countryCode !== '' && strtoupper((string)($match['countrycode'] ?? '')) === $countryCode;
+        if ($sameUrl) $exactUrl[$icon] = ($exactUrl[$icon] ?? 0) + 1;
+        $sameName = $candidateName === $targetName;
+        similar_text($targetName, $candidateName, $similarity);
+        if ($sameName || ($sameCountry && $similarity >= 92.0)) {
+            if ($countryCode !== '' && !$sameCountry && !$sameUrl) continue;
+            $nameCandidates[$icon] = ($nameCandidates[$icon] ?? 0) + 1;
+        }
+    }
+    // Prefer the most frequently reported logo; reject ties rather than
+    // assigning a potentially unrelated station image.
+    foreach ([$exactUrl, $nameCandidates] as $candidates) {
+        if (!$candidates) continue;
+        arsort($candidates);
+        $icons = array_keys($candidates);
+        $topCount = reset($candidates);
+        $secondCount = count($candidates) > 1 ? $candidates[$icons[1]] : 0;
+        if ($topCount > $secondCount) return (string)$icons[0];
+        if ($candidates === $exactUrl) return '';
+    }
+    return '';
+}
 try {
     if ($action === 'directory-search' && $method === 'GET') {
         $params = [];
@@ -51,57 +108,34 @@ try {
             $streamUrl = $station['url_resolved'] ?? $station['url'] ?? '';
             return is_array($station) && !empty($station['name']) && !empty($streamUrl) && (int)($station['lastcheckok'] ?? 0) === 1;
         }));
-        // First reuse a logo from another result with the exact same station name.
+        // Share logos only between normalized names in the same country.
         $logosByName = [];
         foreach ($stations as $station) {
-            $nameKey = strtolower(trim((string)$station['name']));
-            $favicon = trim((string)($station['favicon'] ?? ''));
-            if ($favicon !== '' && filter_var($favicon, FILTER_VALIDATE_URL)
-                && in_array(strtolower((string)parse_url($favicon, PHP_URL_SCHEME)), ['http', 'https'], true)) {
-                $logosByName[$nameKey] ??= $favicon;
-            }
+            $nameKey = normalizedStationName((string)$station['name']);
+            $countryKey = strtoupper((string)($station['countrycode'] ?? ''));
+            $icon = trim((string)($station['favicon'] ?? ''));
+            if ($nameKey !== '' && validLogoUrl($icon)) $logosByName[$countryKey . '|' . $nameKey] ??= $icon;
         }
-
-        // If a name still has no logo, ask Radio Browser for exact-name alternatives.
-        // Limit extra lookups to 12 distinct names to keep search responsive.
         $lookupCache = [];
         $lookupCount = 0;
         foreach ($stations as &$station) {
-            $favicon = trim((string)($station['favicon'] ?? ''));
-            if ($favicon !== '' && filter_var($favicon, FILTER_VALIDATE_URL)
-                && in_array(strtolower((string)parse_url($favicon, PHP_URL_SCHEME)), ['http', 'https'], true)) continue;
+            $icon = trim((string)($station['favicon'] ?? ''));
+            if (validLogoUrl($icon)) continue;
             $name = trim((string)$station['name']);
-            $nameKey = strtolower($name);
-            if (isset($logosByName[$nameKey])) {
-                $station['favicon'] = $logosByName[$nameKey];
-                continue;
-            }
-            if (!array_key_exists($nameKey, $lookupCache)) {
+            $countryCode = strtoupper((string)($station['countrycode'] ?? ''));
+            $nameKey = normalizedStationName($name);
+            if ($nameKey === '') continue;
+            $cacheKey = $countryCode . '|' . $nameKey;
+            if (isset($logosByName[$cacheKey])) { $station['favicon'] = $logosByName[$cacheKey]; continue; }
+            if (!array_key_exists($cacheKey, $lookupCache)) {
+                // Radio Browser results are vote-sorted; keep enrichment bounded
+                // to the first 12 distinct missing stations to avoid long waits.
+                if ($lookupCount >= 12) continue;
                 $lookupCount++;
-                $lookupContext = stream_context_create(['http' => ['method' => 'GET', 'timeout' => 2, 'header' => "User-Agent: JEE-Pi-Radio/0.1.0\r\nAccept: application/json\r\n"], 'ssl' => ['verify_peer' => true, 'verify_peer_name' => true]]);
-                $lookupParams = ['name' => $name, 'nameExact' => 'true', 'hidebroken' => 'false', 'order' => 'votes', 'reverse' => 'true', 'limit' => '30'];
-                $lookupUrl = 'https://de1.api.radio-browser.info/json/stations/search?' . http_build_query($lookupParams, '', '&', PHP_QUERY_RFC3986);
-                $lookupResponse = @file_get_contents($lookupUrl, false, $lookupContext);
-                $lookupMatches = $lookupResponse !== false ? json_decode($lookupResponse, true) : [];
-                $chosenIcon = '';
-                if (is_array($lookupMatches)) {
-                    $targetUrl = rtrim(strtolower(trim((string)($station['url_resolved'] ?? $station['url'] ?? ''))), '/');
-                    // Prefer an exact stream URL, then an exact station-name match.
-                    foreach ($lookupMatches as $match) {
-                        $candidateName = strtolower(trim((string)($match['name'] ?? '')));
-                        $candidateIcon = trim((string)($match['favicon'] ?? ''));
-                        if ($candidateName !== $nameKey || $candidateIcon === ''
-                            || !filter_var($candidateIcon, FILTER_VALIDATE_URL)
-                            || !in_array(strtolower((string)parse_url($candidateIcon, PHP_URL_SCHEME)), ['http', 'https'], true)) continue;
-                        $matchUrl = rtrim(strtolower(trim((string)($match['url_resolved'] ?? $match['url'] ?? ''))), '/');
-                        if ($matchUrl === $targetUrl) { $chosenIcon = $candidateIcon; break; }
-                        if ($chosenIcon === '') $chosenIcon = $candidateIcon;
-                    }
-                }
-                $lookupCache[$nameKey] = $chosenIcon;
-                if ($chosenIcon !== '') $logosByName[$nameKey] = $chosenIcon;
+                $lookupCache[$cacheKey] = resolveRadioBrowserLogo($name, (string)($station['url_resolved'] ?? $station['url'] ?? ''), $countryCode);
+                if ($lookupCache[$cacheKey] !== '') $logosByName[$cacheKey] = $lookupCache[$cacheKey];
             }
-            if (!empty($lookupCache[$nameKey])) $station['favicon'] = $lookupCache[$nameKey];
+            if ($lookupCache[$cacheKey] !== '') $station['favicon'] = $lookupCache[$cacheKey];
         }
         unset($station);
 
@@ -132,31 +166,7 @@ try {
             out(['ok' => true, 'icon_url' => $knownIcon, 'found' => true]);
         }
         if (!empty($station['icon_url'])) out(['ok' => true, 'icon_url' => $station['icon_url'], 'found' => true]);
-        $params = ['name' => $station['name'], 'hidebroken' => 'false', 'limit' => '30'];
-        $url = 'https://de1.api.radio-browser.info/json/stations/search?' . http_build_query($params, '', '&', PHP_QUERY_RFC3986);
-        $context = stream_context_create(['http' => [
-            'method' => 'GET', 'timeout' => 10,
-            'header' => "User-Agent: JEE-Pi-Radio/0.1.0\r\nAccept: application/json\r\n"
-        ], 'ssl' => ['verify_peer' => true, 'verify_peer_name' => true]]);
-        $response = @file_get_contents($url, false, $context);
-        if ($response === false) out(['ok' => true, 'icon_url' => '', 'found' => false]);
-        $matches = json_decode($response, true);
-        if (!is_array($matches)) out(['ok' => true, 'icon_url' => '', 'found' => false]);
-        $target = rtrim(strtolower(trim($station['url'])), '/');
-        usort($matches, static function ($a, $b) use ($target) {
-            $aUrl = rtrim(strtolower(trim((string)($a['url_resolved'] ?? $a['url'] ?? ''))), '/');
-            $bUrl = rtrim(strtolower(trim((string)($b['url_resolved'] ?? $b['url'] ?? ''))), '/');
-            return (int)($bUrl === $target) <=> (int)($aUrl === $target);
-        });
-        $icon = '';
-        foreach ($matches as $match) {
-            $candidate = trim((string)($match['favicon'] ?? ''));
-            if ($candidate !== '' && filter_var($candidate, FILTER_VALIDATE_URL)
-                && in_array(strtolower((string)parse_url($candidate, PHP_URL_SCHEME)), ['http', 'https'], true)) {
-                $icon = $candidate;
-                break;
-            }
-        }
+        $icon = resolveRadioBrowserLogo((string)$station['name'], (string)$station['url']);
         if ($icon !== '') {
             $q = $db->prepare('UPDATE stations SET icon_url=? WHERE id=? AND (icon_url IS NULL OR length(icon_url)=0)');
             $q->execute([$icon, $id]);
