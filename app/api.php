@@ -61,17 +61,25 @@ function resolveRadioBrowserLogo(string $name, string $streamUrl, string $countr
         $candidateUrl = rtrim(strtolower(trim((string)($match['url_resolved'] ?? $match['url'] ?? ''))), '/');
         $sameUrl = $targetUrl !== '' && $candidateUrl !== '' && $candidateUrl === $targetUrl;
         $sameCountry = $countryCode !== '' && strtoupper((string)($match['countrycode'] ?? '')) === $countryCode;
-        if ($sameUrl) $exactUrl[$icon] = true;
+        if ($sameUrl) $exactUrl[$icon] = ($exactUrl[$icon] ?? 0) + 1;
         $sameName = $candidateName === $targetName;
         similar_text($targetName, $candidateName, $similarity);
         if ($sameName || ($sameCountry && $similarity >= 92.0)) {
             if ($countryCode !== '' && !$sameCountry && !$sameUrl) continue;
-            $nameCandidates[$icon] = true;
+            $nameCandidates[$icon] = ($nameCandidates[$icon] ?? 0) + 1;
         }
     }
-    if (count($exactUrl) === 1) return (string)array_key_first($exactUrl);
-    if (count($exactUrl) > 1) return '';
-    if (count($nameCandidates) === 1) return (string)array_key_first($nameCandidates);
+    // Prefer the most frequently reported logo; reject ties rather than
+    // assigning a potentially unrelated station image.
+    foreach ([$exactUrl, $nameCandidates] as $candidates) {
+        if (!$candidates) continue;
+        arsort($candidates);
+        $icons = array_keys($candidates);
+        $topCount = reset($candidates);
+        $secondCount = count($candidates) > 1 ? $candidates[$icons[1]] : 0;
+        if ($topCount > $secondCount) return (string)$icons[0];
+        if ($candidates === $exactUrl) return '';
+    }
     return '';
 }
 try {
