@@ -70,7 +70,7 @@ try {
             }
             if (!array_key_exists($nameKey, $lookupCache) && $lookupCount < 8) {
                 $lookupCount++;
-                $lookupContext = stream_context_create(['http' => ['method' => 'GET', 'timeout' => 4, 'header' => "User-Agent: JEE-Pi-Radio/0.1.0\\r\\nAccept: application/json\\r\\n"], 'ssl' => ['verify_peer' => true, 'verify_peer_name' => true]]);
+                $lookupContext = stream_context_create(['http' => ['method' => 'GET', 'timeout' => 4, 'header' => "User-Agent: JEE-Pi-Radio/0.1.0\r\nAccept: application/json\r\n"], 'ssl' => ['verify_peer' => true, 'verify_peer_name' => true]]);
                 $lookupParams = ['name' => $name, 'name_exact' => 'true', 'hidebroken' => 'false', 'order' => 'votes', 'reverse' => 'true', 'limit' => '20'];
                 $lookupUrl = 'https://de1.api.radio-browser.info/json/stations/search?' . http_build_query($lookupParams, '', '&', PHP_QUERY_RFC3986);
                 $lookupResponse = @file_get_contents($lookupUrl, false, $lookupContext);
