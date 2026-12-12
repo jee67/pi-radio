@@ -66,8 +66,9 @@ async function checkForUpdate(){
  b.disabled=true;b.textContent='Controleren…';a.hidden=true;log.hidden=true;log.textContent='';stage.textContent='';bar.hidden=true;
  try{
   const r=await request('update-check',{method:'POST'});
-  if(r.update_available){m.textContent='Nieuwe versie beschikbaar: v'+r.latest_version;d.textContent='Huidig v'+r.current_version+' → nieuw v'+r.latest_version;a.hidden=false;document.getElementById('install-update').disabled=false;}
-  else{m.textContent='Je gebruikt de nieuwste versie (v'+r.current_version+').';a.hidden=true;document.getElementById('install-update').disabled=true;}
+  renderUpdateState({...r,status:'idle',progress:0,message:r.update_available?'Nieuwe versie beschikbaar':'Je gebruikt de nieuwste versie'});
+  if(r.update_available){m.textContent='Nieuwe versie beschikbaar: v'+r.latest_version;}
+  else{m.textContent='Je gebruikt de nieuwste versie (v'+r.current_version+').';}
  }catch(e){m.textContent='Controleren mislukt: '+e.message;}
  finally{b.disabled=false;b.textContent='Opnieuw controleren';}
 }

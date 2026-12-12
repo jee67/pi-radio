@@ -4,7 +4,7 @@ import unittest
 from pathlib import Path
 from unittest.mock import patch
 
-from updater import server, update_worker, supervisor
+from updater import server, update_worker, supervisor, state_store
 
 
 class UpdaterTests(unittest.TestCase):
@@ -21,9 +21,9 @@ class UpdaterTests(unittest.TestCase):
     def test_worker_state_write_is_atomic_and_preserves_metadata(self):
         with tempfile.TemporaryDirectory() as directory:
             state_path = Path(directory) / "update.json"
-            with patch.object(update_worker, "STATE", state_path), patch.object(
-                update_worker, "proc_start_token", return_value="123"
-            ):
+            with patch.object(state_store, "STATE", state_path), patch.object(
+                state_store, "LOCK", state_path.with_name("update.lock")
+            ), patch.object(update_worker, "proc_start_token", return_value="123"):
                 state_path.write_text(json.dumps({
                     "started_at": "2026-12-12T10:00:00+00:00",
                     "latest_version": "0.3.8",
@@ -45,9 +45,9 @@ class UpdaterTests(unittest.TestCase):
                 "updater_restart_pending": True,
                 "installed_version": "0.4.0",
             }), encoding="utf-8")
-            with patch.object(supervisor, "STATE", state_path), patch.object(
-                supervisor, "PROJECT", Path(directory)
-            ), patch.object(supervisor.subprocess, "run") as run:
+            with patch.object(state_store, "STATE", state_path), patch.object(
+                state_store, "LOCK", state_path.with_name("update.lock")
+            ), patch.object(supervisor, "PROJECT", Path(directory)), patch.object(supervisor.subprocess, "run") as run:
                 supervisor.process_pending_restart()
                 run.assert_called_once_with(
                     ["docker", "compose", "up", "-d", "--no-build", "--force-recreate", "--no-deps", "updater"],
@@ -62,9 +62,9 @@ class UpdaterTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as directory:
             state_path = Path(directory) / "update.json"
             state_path.write_text(json.dumps({"status": "success"}), encoding="utf-8")
-            with patch.object(supervisor, "STATE", state_path), patch.object(
-                supervisor.subprocess, "run"
-            ) as run:
+            with patch.object(state_store, "STATE", state_path), patch.object(
+                state_store, "LOCK", state_path.with_name("update.lock")
+            ), patch.object(supervisor.subprocess, "run") as run:
                 supervisor.process_pending_restart()
                 run.assert_not_called()
 
@@ -80,7 +80,9 @@ class UpdaterTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as directory:
             state_path = Path(directory) / "update.json"
             state_path.write_text(json.dumps({"status": "running", "progress": 55}), encoding="utf-8")
-            with patch.object(update_worker, "STATE", state_path):
+            with patch.object(state_store, "STATE", state_path), patch.object(
+                state_store, "LOCK", state_path.with_name("update.lock")
+            ):
                 update_worker.record_timing("build", 12.345)
                 result = json.loads(state_path.read_text(encoding="utf-8"))
             self.assertEqual(result["status"], "running")
@@ -100,6 +102,23 @@ class UpdaterTests(unittest.TestCase):
             "current_version": "0.4.3",
             "latest_version": "0.4.4",
         })
+
+
+    def test_state_store_update_preserves_concurrent_fields(self):
+        with tempfile.TemporaryDirectory() as directory:
+            state_path = Path(directory) / "update.json"
+            with patch.object(state_store, "STATE", state_path), patch.object(
+                state_store, "LOCK", state_path.with_name("update.lock")
+            ):
+                state_store.replace({"status": "running", "progress": 55})
+                state_store.update({"stage_timings": {"build": {"last_seconds": 9}}})
+                state_store.update({"updater_restart_pending": True})
+                result = state_store.read()
+            self.assertEqual(result["status"], "running")
+            self.assertEqual(result["progress"], 55)
+            self.assertIn("build", result["stage_timings"])
+            self.assertTrue(result["updater_restart_pending"])
+            self.assertEqual(list(Path(directory).glob("*.tmp")), [])
 
 
 if __name__ == "__main__":
