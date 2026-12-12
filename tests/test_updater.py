@@ -50,7 +50,7 @@ class UpdaterTests(unittest.TestCase):
             ), patch.object(supervisor.subprocess, "run") as run:
                 supervisor.process_pending_restart()
                 run.assert_called_once_with(
-                    ["docker", "compose", "up", "-d", "--build", "--no-deps", "updater"],
+                    ["docker", "compose", "up", "-d", "--no-build", "--force-recreate", "--no-deps", "updater"],
                     cwd=Path(directory), text=True, capture_output=True,
                     timeout=supervisor.COMMAND_TIMEOUT, check=True,
                 )
