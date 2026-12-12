@@ -92,7 +92,7 @@ try:
     run(["git", "fetch", "origin", "main"], 90, "fetch", "Nieuwe code ophalen van GitHub", 20)
     run(["git", "merge", "--ff-only", "origin/main"], 90, "fast-forward", "Lokale main-branch veilig bijwerken", 38)
     state("running", "Nieuwe applicatie bouwen", stage="build", stage_label="Nieuwe applicatie bouwen en starten", progress=55)
-    run(["docker", "compose", "up", "-d", "--build", "app"], 900)
+    run(["docker", "compose", "up", "-d", "--build", "app"], 900, "build", "Applicatie bouwen", 55)
     version_text = (PROJECT / "app/version.php").read_text(encoding="utf-8")
     match = VERSION_RE.search(version_text)
     if not match:
