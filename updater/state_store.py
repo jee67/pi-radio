@@ -49,7 +49,10 @@ def update(changes=None, *, remove=()):
         fcntl.flock(lock.fileno(), fcntl.LOCK_EX)
         try:
             value = _read_unlocked()
-            value.update(changes or {})
+            if callable(changes):
+                value = changes(value) or value
+            else:
+                value.update(changes or {})
             for key in remove:
                 value.pop(key, None)
             temporary = STATE.with_name(STATE.name + "." + str(os.getpid()) + "." + uuid.uuid4().hex + ".tmp")
