@@ -1,0 +1,29 @@
+services:
+  mpd:
+    build: ./mpd
+    container_name: jee-pi-radio-mpd
+    restart: unless-stopped
+    devices:
+      - /dev/snd:/dev/snd
+    group_add:
+      - "${AUDIO_GID:-29}"
+    volumes:
+      - ./data/mpd:/var/lib/mpd
+      - ./mpd/mpd.conf:/etc/mpd.conf:ro
+    ports:
+      - "6600:6600"
+
+  app:
+    build: ./app
+    container_name: jee-pi-radio-app
+    restart: unless-stopped
+    depends_on:
+      - mpd
+    ports:
+      - "${APP_PORT:-8080}:80"
+    environment:
+      MPD_HOST: mpd
+      MPD_PORT: 6600
+      DB_PATH: /var/www/html/data/radio.sqlite
+    volumes:
+      - ./data/app:/var/www/html/data
