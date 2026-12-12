@@ -9,16 +9,25 @@ from pathlib import Path
 
 PROJECT = Path(os.environ.get("PROJECT_DIR", "/opt/jee-pi-radio"))
 STATE = Path("/state/update.json")
-VERSION_RE = re.compile(r"APP_VERSION',\\s*'([^']+)'")
+VERSION_RE = re.compile(r"APP_VERSION',\s*'([^']+)'")
 
 def now():
     return datetime.now(timezone.utc).isoformat()
+
+def proc_start_token(pid):
+    try:
+        raw = Path(f"/proc/{pid}/stat").read_text()
+        fields = raw[raw.rfind(")") + 2:].split()
+        return fields[19]
+    except (OSError, IndexError):
+        return None
 
 def state(status, message, **extra):
     STATE.parent.mkdir(parents=True, exist_ok=True)
     payload = {"status": status, "message": message, "updated_at": now(), **extra}
     if status == "running":
         payload["worker_pid"] = os.getpid()
+        payload["worker_start_token"] = proc_start_token(os.getpid())
     tmp = STATE.with_suffix(".tmp")
     tmp.write_text(json.dumps(payload, ensure_ascii=False), encoding="utf-8")
     tmp.replace(STATE)
