@@ -37,12 +37,13 @@ try {
         $stations = json_decode($response, true);
         if (!is_array($stations)) out(['error' => 'Ongeldig antwoord van Radio Browser'], 502);
         $stations = array_values(array_filter($stations, static function ($station) {
-            return is_array($station) && !empty($station['name']) && !empty($station['url_resolved'] ?? $station['url']) && (int)($station['lastcheckok'] ?? 0) === 1;
+            $streamUrl = $station['url_resolved'] ?? $station['url'] ?? '';
+            return is_array($station) && !empty($station['name']) && !empty($streamUrl) && (int)($station['lastcheckok'] ?? 0) === 1;
         }));
         $stations = array_map(static function ($station) {
             return [
                 'name' => (string)$station['name'],
-                'url' => (string)($station['url_resolved'] ?: $station['url']),
+                'url' => (string)($station['url_resolved'] ?? $station['url'] ?? ''),
                 'country' => (string)($station['country'] ?? ''),
                 'language' => (string)($station['language'] ?? ''),
                 'codec' => (string)($station['codec'] ?? ''),
