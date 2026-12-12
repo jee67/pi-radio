@@ -9,6 +9,7 @@ from pathlib import Path
 
 PROJECT = Path(os.environ.get("PROJECT_DIR", "/opt/jee-pi-radio"))
 STATE = Path("/state/update.json")
+LOG = Path("/state/update.log")
 VERSION_RE = re.compile(r"APP_VERSION',\s*'([^']+)'")
 
 def now():
@@ -32,18 +33,53 @@ def state(status, message, **extra):
     tmp.write_text(json.dumps(payload, ensure_ascii=False), encoding="utf-8")
     tmp.replace(STATE)
 
+def log_tail(limit=1800):
+    try:
+        return LOG.read_text(encoding="utf-8", errors="replace")[-limit:].strip()
+    except OSError:
+        return ""
+
 def run(args, timeout=900, stage=None, label=None, progress=None):
     if stage:
         state("running", label or stage, stage=stage, stage_label=label or stage,
               progress=progress if progress is not None else 0)
-    try:
-        return subprocess.run(args, cwd=PROJECT, text=True, capture_output=True,
-                              timeout=timeout, check=True)
-    except subprocess.CalledProcessError as exc:
-        detail = (exc.stderr or exc.stdout or str(exc)).strip()
-        raise RuntimeError(f"{' '.join(args)} mislukte (exit {exc.returncode}): {detail[-1800:]}")
-    except subprocess.TimeoutExpired:
-        raise RuntimeError(f"Time-out na {timeout} seconden: {' '.join(args)}")
+    LOG.parent.mkdir(parents=True, exist_ok=True)
+    started = time.monotonic()
+    with LOG.open("a", encoding="utf-8", buffering=1) as log:
+        log.write("\n[" + now() + "] START: " + " ".join(args) + "\n")
+        if stage == "build":
+            proc = subprocess.Popen(args, cwd=PROJECT, text=True, stdout=log,
+                                    stderr=subprocess.STDOUT,
+                                    env={**os.environ, "BUILDKIT_PROGRESS": "plain"})
+            while proc.poll() is None:
+                elapsed = int(time.monotonic() - started)
+                lines = log_tail(500).splitlines()
+                latest = lines[-1].strip() if lines else "Docker bouwt de applicatie"
+                state("running", "Bouwen (" + str(elapsed) + "s): " + latest[-160:],
+                      stage="build", stage_label="Applicatie bouwen",
+                      progress=55, build_elapsed_seconds=elapsed)
+                if elapsed >= timeout:
+                    proc.terminate()
+                    try:
+                        proc.wait(timeout=10)
+                    except subprocess.TimeoutExpired:
+                        proc.kill()
+                        proc.wait()
+                    raise RuntimeError("Time-out na " + str(timeout) + " seconden: " + " ".join(args))
+                time.sleep(3)
+            result = subprocess.CompletedProcess(args, proc.returncode, stdout="", stderr="")
+        else:
+            result = subprocess.run(args, cwd=PROJECT, text=True, capture_output=True,
+                                    timeout=timeout, check=False)
+            if result.stdout:
+                log.write(result.stdout)
+            if result.stderr:
+                log.write(result.stderr)
+        log.write("\n[" + now() + "] EXITCODE " + str(result.returncode) + "\n")
+        if result.returncode:
+            detail = (result.stderr or result.stdout or log_tail()).strip()
+            raise RuntimeError("Commando mislukt (exit " + str(result.returncode) + "): " + " ".join(args) + ". " + detail[-1800:])
+    return result
 
 try:
     state("running", "Repository controleren", stage="validate", stage_label="Repository controleren", progress=5)
@@ -56,7 +92,7 @@ try:
     run(["git", "fetch", "origin", "main"], 90, "fetch", "Nieuwe code ophalen van GitHub", 20)
     run(["git", "merge", "--ff-only", "origin/main"], 90, "fast-forward", "Lokale main-branch veilig bijwerken", 38)
     state("running", "Nieuwe applicatie bouwen", stage="build", stage_label="Nieuwe applicatie bouwen en starten", progress=55)
-    run(["docker", "compose", "up", "-d", "--build", "app"], 900)
+    run(["docker", "compose", "up", "-d", "--build", "app"], 900, "build", "Applicatie bouwen", 55)
     version_text = (PROJECT / "app/version.php").read_text(encoding="utf-8")
     match = VERSION_RE.search(version_text)
     if not match:
@@ -85,5 +121,9 @@ try:
           stage="complete", stage_label="Gereed", progress=100,
           installed_version=actual, completed_at=now())
 except Exception as exc:
-    state("error", str(exc), stage="error", stage_label="Update afgebroken",
-          progress=0, error_detail=str(exc), completed_at=now())
+    detail = str(exc)
+    tail = log_tail()
+    if tail:
+        detail += "\n\nLaatste uitvoer:\n" + tail
+    state("error", detail[-4000:], stage="error", stage_label="Update afgebroken",
+          progress=0, error_detail=detail[-4000:], completed_at=now())

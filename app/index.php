@@ -48,7 +48,7 @@ function renderUpdateState(s){
  if(!s)return;
  const running=s.status==='running';
  bar.hidden=!running;fill.style.width=(Number(s.progress)||0)+'%';label.textContent=(Number(s.progress)||0)+'%';
- stage.textContent=s.stage_label||'';elapsed.textContent=running&&s.started_at?'Gestart om '+new Date(s.started_at).toLocaleTimeString('nl-NL'):'';
+ stage.textContent=s.stage_label||'';elapsed.textContent=running&&Number.isFinite(Number(s.build_elapsed_seconds))?'Bouwtijd '+s.build_elapsed_seconds+' s':(running&&s.started_at?'Gestart om '+new Date(s.started_at).toLocaleTimeString('nl-NL'):'');
  log.hidden=!s.error_detail;log.textContent=s.error_detail||'';
  install.disabled=running;install.onclick=installUpdate;
  if(running){m.textContent=s.message||'Update wordt uitgevoerd…';actions.hidden=true;install.textContent='Bezig…';}
