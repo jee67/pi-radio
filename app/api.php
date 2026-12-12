@@ -9,6 +9,8 @@ $db = new PDO('sqlite:' . $dbPath);
 $db->setAttribute(PDO::ATTR_ERRMODE, PDO::ERRMODE_EXCEPTION);
 $db->exec('CREATE TABLE IF NOT EXISTS stations (id INTEGER PRIMARY KEY AUTOINCREMENT, name TEXT NOT NULL, url TEXT NOT NULL, favorite INTEGER NOT NULL DEFAULT 0, position INTEGER NOT NULL DEFAULT 0)');
 $db->exec('CREATE TABLE IF NOT EXISTS app_state (key TEXT PRIMARY KEY, value TEXT NOT NULL)');
+$columns = $db->query('PRAGMA table_info(stations)')->fetchAll(PDO::FETCH_COLUMN, 1);
+if (!in_array('icon_url', $columns, true)) $db->exec('ALTER TABLE stations ADD COLUMN icon_url TEXT');
 $method = $_SERVER['REQUEST_METHOD'];
 $action = $_GET['action'] ?? 'status';
 
@@ -48,7 +50,8 @@ try {
                 'country' => (string)($station['country'] ?? ''),
                 'language' => (string)($station['language'] ?? ''),
                 'codec' => (string)($station['codec'] ?? ''),
-                'bitrate' => (int)($station['bitrate'] ?? 0)
+                'bitrate' => (int)($station['bitrate'] ?? 0),
+                'icon_url' => (string)($station['favicon'] ?? '')
             ];
         }, $stations);
         out(['stations' => $stations]);
@@ -59,10 +62,11 @@ try {
     }
     if ($action === 'station' && $method === 'POST') {
         $in = json_decode(file_get_contents('php://input'), true) ?: [];
-        $name = trim((string)($in['name'] ?? '')); $url = trim((string)($in['url'] ?? ''));
+        $name = trim((string)($in['name'] ?? '')); $url = trim((string)($in['url'] ?? '')); $icon = trim((string)($in['icon_url'] ?? ''));
+        if ($icon !== '' && (!filter_var($icon, FILTER_VALIDATE_URL) || !in_array(strtolower((string)parse_url($icon, PHP_URL_SCHEME)), ['http', 'https'], true))) $icon = '';
         if ($name === '' || !filter_var($url, FILTER_VALIDATE_URL) || !in_array(strtolower((string)parse_url($url, PHP_URL_SCHEME)), ['http', 'https'], true)) out(['error'=>'Naam en geldige HTTP(S)-stream-URL zijn verplicht'], 422);
-        $q = $db->prepare('INSERT INTO stations(name,url,favorite,position) VALUES(?,?,?,COALESCE((SELECT MAX(position)+1 FROM stations),0))');
-        $q->execute([$name,$url,!empty($in['favorite']) ? 1 : 0]);
+        $q = $db->prepare('INSERT INTO stations(name,url,favorite,position,icon_url) VALUES(?,?,?,COALESCE((SELECT MAX(position)+1 FROM stations),0),?)');
+        $q->execute([$name,$url,!empty($in['favorite']) ? 1 : 0,$icon]);
         out(['ok'=>true,'id'=>(int)$db->lastInsertId()]);
     }
     if ($action === 'station' && $method === 'DELETE') {
@@ -73,7 +77,7 @@ try {
         $s=$mpd->command('status'); $c=$mpd->command('currentsong');
         $state=$db->query("SELECT value FROM app_state WHERE key='current_station_id'")->fetchColumn();
         $station=null;
-        if ($state !== false) { $q=$db->prepare('SELECT id,name,favorite FROM stations WHERE id=?'); $q->execute([(int)$state]); $station=$q->fetch(PDO::FETCH_ASSOC) ?: null; if($station) {$station['id']=(int)$station['id'];$station['favorite']=(bool)$station['favorite'];} }
+        if ($state !== false) { $q=$db->prepare('SELECT id,name,favorite,icon_url FROM stations WHERE id=?'); $q->execute([(int)$state]); $station=$q->fetch(PDO::FETCH_ASSOC) ?: null; if($station) {$station['id']=(int)$station['id'];$station['favorite']=(bool)$station['favorite'];} }
         out(['state'=>$s['state']??'stop','volume'=>(int)($s['volume']??0),'song'=>$c,'station'=>$station,'error'=>null]);
     }
     if ($action === 'play') {
