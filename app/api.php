@@ -68,7 +68,7 @@ try {
         $url = 'https://de1.api.radio-browser.info/json/stations/search?' . http_build_query($params, '', '&', PHP_QUERY_RFC3986);
         $context = stream_context_create(['http' => [
             'method' => 'GET', 'timeout' => 10,
-            'header' => "User-Agent: JEE-Pi-Radio/0.1.0\\r\\nAccept: application/json\\r\\n"
+            'header' => "User-Agent: JEE-Pi-Radio/0.1.0\r\nAccept: application/json\r\n"
         ], 'ssl' => ['verify_peer' => true, 'verify_peer_name' => true]]);
         $response = @file_get_contents($url, false, $context);
         if ($response === false) out(['ok' => true, 'icon_url' => '', 'found' => false]);
@@ -90,7 +90,7 @@ try {
             }
         }
         if ($icon !== '') {
-            $q = $db->prepare('UPDATE stations SET icon_url=? WHERE id=? AND (icon_url IS NULL OR icon_url=\\'\\')');
+            $q = $db->prepare('UPDATE stations SET icon_url=? WHERE id=? AND (icon_url IS NULL OR length(icon_url)=0)');
             $q->execute([$icon, $id]);
         }
         out(['ok' => true, 'icon_url' => $icon, 'found' => $icon !== '']);
