@@ -19,9 +19,9 @@ function out(array $data, int $code = 200): never {
     http_response_code($code); echo json_encode($data, JSON_UNESCAPED_UNICODE); exit;
 }
 
-function updaterRequest(string $path, string $method = 'GET'): array {
+function updaterRequest(string $path, string $method = 'GET', int $timeout = 8): array {
     $base = rtrim(getenv('UPDATE_SERVICE_URL') ?: 'http://updater:8090', '/');
-    $context = stream_context_create(['http' => ['method' => $method, 'timeout' => 8, 'ignore_errors' => true, 'header' => "Accept: application/json\r\n"]]);
+    $context = stream_context_create(['http' => ['method' => $method, 'timeout' => $timeout, 'ignore_errors' => true, 'header' => "Accept: application/json\r\n"]]);
     $response = @file_get_contents($base . $path, false, $context);
     if ($response === false) out(['error' => 'De updater is niet bereikbaar. Controleer of de updater-container actief is.'], 503);
     $data = json_decode($response, true);
@@ -100,8 +100,8 @@ function resolveRadioBrowserLogo(string $name, string $streamUrl, string $countr
 try {
     if ($action === 'version' && $method === 'GET') out(['version' => APP_VERSION]);
     if ($action === 'update-status' && $method === 'GET') out(updaterRequest('/status'));
-    if ($action === 'update-check' && $method === 'POST') out(['installed_version' => APP_VERSION] + updaterRequest('/check', 'POST'));
-    if ($action === 'update-install' && $method === 'POST') out(updaterRequest('/update', 'POST'));
+    if ($action === 'update-check' && $method === 'POST') out(['installed_version' => APP_VERSION] + updaterRequest('/check', 'POST', 150));
+    if ($action === 'update-install' && $method === 'POST') out(updaterRequest('/update', 'POST', 150));
     if ($action === 'directory-search' && $method === 'GET') {
         $params = [];
         foreach (['name', 'country', 'language', 'tag', 'codec'] as $field) {
