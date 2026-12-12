@@ -33,6 +33,16 @@ def version_from(text):
         raise RuntimeError("Versienummer niet gevonden in app/index.php")
     return match.group(1)
 
+def worker_alive(state):
+    try:
+        pid = int(state.get("worker_pid", 0))
+        if pid <= 1:
+            return False
+        os.kill(pid, 0)
+        return True
+    except (ValueError, TypeError, ProcessLookupError, PermissionError):
+        return False
+
 def check_update():
     git("fetch", "--quiet", "origin", "main", timeout=60)
     current_text = (PROJECT / "app/index.php").read_text(encoding="utf-8")
@@ -72,7 +82,10 @@ class Handler(BaseHTTPRequestHandler):
             with LOCK:
                 state = read_state()
                 if state.get("status") == "running":
-                    return self.send_json(409, {"error": "Er loopt al een update"})
+                    if worker_alive(state):
+                        return self.send_json(409, {"error": "Er loopt al een update"})
+                    write_state({"status": "error",
+                                 "message": "Een eerdere update is voortijdig gestopt. Je kunt opnieuw proberen."})
                 try:
                     result = check_update()
                     if not result["update_available"]:
@@ -93,5 +106,10 @@ class Handler(BaseHTTPRequestHandler):
     def log_message(self, fmt, *args):
         print(fmt % args, flush=True)
 
-write_state({"status": "idle"})
+initial_state = read_state()
+if initial_state.get("status") == "running" and not worker_alive(initial_state):
+    write_state({"status": "error",
+                 "message": "Updater herstart terwijl een update liep. Controleer de versie en probeer opnieuw."})
+elif not STATE.exists():
+    write_state({"status": "idle"})
 ThreadingHTTPServer(("0.0.0.0", 8090), Handler).serve_forever()
