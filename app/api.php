@@ -208,6 +208,30 @@ try {
     if ($action === 'station' && $method === 'DELETE') {
         $q=$db->prepare('DELETE FROM stations WHERE id=?'); $q->execute([(int)($_GET['id']??0)]); out(['ok'=>true]);
     }
+    if ($action === 'station-order' && $method === 'POST') {
+        $in = json_decode(file_get_contents('php://input'), true) ?: [];
+        $id = (int)($in['id'] ?? 0);
+        $direction = (string)($in['direction'] ?? '');
+        if ($id < 1 || !in_array($direction, ['up', 'down'], true)) out(['error' => 'Ongeldige zender of verplaatsrichting'], 422);
+        $db->beginTransaction();
+        try {
+            $rows = $db->query('SELECT id FROM stations ORDER BY position, name, id')->fetchAll(PDO::FETCH_COLUMN);
+            $ids = array_map('intval', $rows);
+            $index = array_search($id, $ids, true);
+            if ($index === false) { $db->rollBack(); out(['error' => 'Zender niet gevonden'], 404); }
+            $otherIndex = $index + ($direction === 'up' ? -1 : 1);
+            if (isset($ids[$otherIndex])) {
+                [$ids[$index], $ids[$otherIndex]] = [$ids[$otherIndex], $ids[$index]];
+                $update = $db->prepare('UPDATE stations SET position=? WHERE id=?');
+                foreach ($ids as $position => $stationId) $update->execute([$position, $stationId]);
+            }
+            $db->commit();
+        } catch (Throwable $e) {
+            if ($db->inTransaction()) $db->rollBack();
+            throw $e;
+        }
+        out(['ok' => true]);
+    }
     $mpd = new MpdClient();
     if ($action === 'status') {
         $s=$mpd->command('status'); $c=$mpd->command('currentsong');
