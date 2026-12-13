@@ -2,6 +2,7 @@
 declare(strict_types=1);
 require __DIR__ . '/mpd.php';
 require __DIR__ . '/version.php';
+require __DIR__ . '/logo_resolver.php';
 header('Content-Type: application/json; charset=utf-8');
 header('Cache-Control: no-store');
 
@@ -12,6 +13,9 @@ $db->exec('CREATE TABLE IF NOT EXISTS stations (id INTEGER PRIMARY KEY AUTOINCRE
 $db->exec('CREATE TABLE IF NOT EXISTS app_state (key TEXT PRIMARY KEY, value TEXT NOT NULL)');
 $columns = $db->query('PRAGMA table_info(stations)')->fetchAll(PDO::FETCH_COLUMN, 1);
 if (!in_array('icon_url', $columns, true)) $db->exec('ALTER TABLE stations ADD COLUMN icon_url TEXT');
+foreach (['stationuuid' => 'TEXT', 'homepage' => 'TEXT', 'countrycode' => 'TEXT', 'favicon' => 'TEXT', 'icon_checked_at' => 'TEXT'] as $column => $type) {
+    if (!in_array($column, $columns, true)) $db->exec("ALTER TABLE stations ADD COLUMN $column $type");
+}
 $method = $_SERVER['REQUEST_METHOD'];
 $action = $_GET['action'] ?? 'status';
 
@@ -127,46 +131,22 @@ try {
             $streamUrl = $station['url_resolved'] ?? $station['url'] ?? '';
             return is_array($station) && !empty($station['name']) && !empty($streamUrl) && (int)($station['lastcheckok'] ?? 0) === 1;
         }));
-        // Share logos only between normalized names in the same country.
-        $logosByName = [];
-        foreach ($stations as $station) {
-            $nameKey = normalizedStationName((string)$station['name']);
-            $countryKey = strtoupper((string)($station['countrycode'] ?? ''));
-            $icon = trim((string)($station['favicon'] ?? ''));
-            if ($nameKey !== '' && validLogoUrl($icon)) $logosByName[$countryKey . '|' . $nameKey] ??= $icon;
-        }
-        $lookupCache = [];
-        $lookupCount = 0;
-        foreach ($stations as &$station) {
-            $icon = trim((string)($station['favicon'] ?? ''));
-            if (validLogoUrl($icon)) continue;
-            $name = trim((string)$station['name']);
-            $countryCode = strtoupper((string)($station['countrycode'] ?? ''));
-            $nameKey = normalizedStationName($name);
-            if ($nameKey === '') continue;
-            $cacheKey = $countryCode . '|' . $nameKey;
-            if (isset($logosByName[$cacheKey])) { $station['favicon'] = $logosByName[$cacheKey]; continue; }
-            if (!array_key_exists($cacheKey, $lookupCache)) {
-                // Radio Browser results are vote-sorted. Enrich all missing entries;
-                // the shorter per-request timeout keeps the search responsive.
-                if ($lookupCount >= 40) continue;
-                $lookupCount++;
-                $lookupCache[$cacheKey] = resolveRadioBrowserLogo($name, (string)($station['url_resolved'] ?? $station['url'] ?? ''), $countryCode);
-                if ($lookupCache[$cacheKey] !== '') $logosByName[$cacheKey] = $lookupCache[$cacheKey];
-            }
-            if ($lookupCache[$cacheKey] !== '') $station['favicon'] = $lookupCache[$cacheKey];
-        }
-        unset($station);
-
+        // Preserve directory identity fields. Logo fetching is deferred until save/play
+        // and bounded background backfill, avoiding dozens of serial API lookups.
         $stations = array_map(static function ($station) {
+            $favicon = trim((string)($station['favicon'] ?? ''));
             return [
                 'name' => (string)$station['name'],
                 'url' => (string)($station['url_resolved'] ?? $station['url'] ?? ''),
                 'country' => (string)($station['country'] ?? ''),
+                'countrycode' => (string)($station['countrycode'] ?? ''),
                 'language' => (string)($station['language'] ?? ''),
                 'codec' => (string)($station['codec'] ?? ''),
                 'bitrate' => (int)($station['bitrate'] ?? 0),
-                'icon_url' => knownStationIcon((string)$station['name']) ?: (string)($station['favicon'] ?? '')
+                'stationuuid' => (string)($station['stationuuid'] ?? ''),
+                'homepage' => (string)($station['homepage'] ?? ''),
+                'favicon' => validLogoUrl($favicon) ? $favicon : '',
+                'icon_url' => validLogoUrl($favicon) ? $favicon : ''
             ];
         }, $stations);
         out(['stations' => $stations]);
@@ -178,19 +158,24 @@ try {
         $q->execute([$id]);
         $station = $q->fetch(PDO::FETCH_ASSOC);
         if (!$station) out(['error' => 'Zender niet gevonden'], 404);
-        $knownIcon = knownStationIcon((string)$station['name']);
-        if ($knownIcon !== '') {
-            $q = $db->prepare('UPDATE stations SET icon_url=? WHERE id=?');
-            $q->execute([$knownIcon, $id]);
-            out(['ok' => true, 'icon_url' => $knownIcon, 'found' => true]);
+        if (!empty($station['icon_url']) && str_starts_with((string)$station['icon_url'], 'data/station-logos/')) {
+            out(['ok' => true, 'icon_url' => $station['icon_url'], 'found' => true]);
         }
-        if (!empty($station['icon_url'])) out(['ok' => true, 'icon_url' => $station['icon_url'], 'found' => true]);
-        $icon = resolveRadioBrowserLogo((string)$station['name'], (string)$station['url']);
-        if ($icon !== '') {
-            $q = $db->prepare('UPDATE stations SET icon_url=? WHERE id=? AND (icon_url IS NULL OR length(icon_url)=0)');
-            $q->execute([$icon, $id]);
-        }
+        $icon = resolveAndCacheStationLogo($station);
+        $q = $db->prepare('UPDATE stations SET icon_url=?, icon_checked_at=? WHERE id=?');
+        $q->execute([$icon !== '' ? $icon : null, gmdate('c'), $id]);
         out(['ok' => true, 'icon_url' => $icon, 'found' => $icon !== '']);
+    }
+    if ($action === 'resolve-missing-icons' && $method === 'POST') {
+        $rows = $db->query("SELECT * FROM stations WHERE (icon_url IS NULL OR icon_url='') AND (icon_checked_at IS NULL OR icon_checked_at < datetime('now','-30 days')) ORDER BY position,id LIMIT 4")->fetchAll(PDO::FETCH_ASSOC);
+        $resolved = 0;
+        foreach ($rows as $row) {
+            $icon = resolveAndCacheStationLogo($row);
+            $q = $db->prepare('UPDATE stations SET icon_url=?, icon_checked_at=? WHERE id=?');
+            $q->execute([$icon !== '' ? $icon : null, gmdate('c'), (int)$row['id']]);
+            if ($icon !== '') $resolved++;
+        }
+        out(['ok' => true, 'checked' => count($rows), 'resolved' => $resolved]);
     }
     if ($action === 'stations' && $method === 'GET') {
         $rows = $GLOBALS['db']->query('SELECT * FROM stations ORDER BY position, name')->fetchAll(PDO::FETCH_ASSOC);
@@ -198,11 +183,12 @@ try {
     }
     if ($action === 'station' && $method === 'POST') {
         $in = json_decode(file_get_contents('php://input'), true) ?: [];
-        $name = trim((string)($in['name'] ?? '')); $url = trim((string)($in['url'] ?? '')); $icon = trim((string)($in['icon_url'] ?? ''));
-        if ($icon !== '' && (!filter_var($icon, FILTER_VALIDATE_URL) || !in_array(strtolower((string)parse_url($icon, PHP_URL_SCHEME)), ['http', 'https'], true))) $icon = '';
+        $name = trim((string)($in['name'] ?? '')); $url = trim((string)($in['url'] ?? ''));
         if ($name === '' || !filter_var($url, FILTER_VALIDATE_URL) || !in_array(strtolower((string)parse_url($url, PHP_URL_SCHEME)), ['http', 'https'], true)) out(['error'=>'Naam en geldige HTTP(S)-stream-URL zijn verplicht'], 422);
-        $q = $db->prepare('INSERT INTO stations(name,url,favorite,position,icon_url) VALUES(?,?,?,COALESCE((SELECT MAX(position)+1 FROM stations),0),?)');
-        $q->execute([$name,$url,!empty($in['favorite']) ? 1 : 0,$icon]);
+        $q = $db->prepare('INSERT INTO stations(name,url,favorite,position,icon_url,stationuuid,homepage,countrycode,favicon) VALUES(?,?,?,COALESCE((SELECT MAX(position)+1 FROM stations),0),NULL,?,?,?,?)');
+        $q->execute([$name,$url,!empty($in['favorite']) ? 1 : 0,
+            trim((string)($in['stationuuid'] ?? '')), trim((string)($in['homepage'] ?? '')),
+            strtoupper(trim((string)($in['countrycode'] ?? ''))), trim((string)($in['favicon'] ?? ''))]);
         out(['ok'=>true,'id'=>(int)$db->lastInsertId()]);
     }
     if ($action === 'station' && $method === 'DELETE') {
