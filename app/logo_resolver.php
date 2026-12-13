@@ -52,17 +52,56 @@ function logoResolveUrl(string $base, string $relative): string {
 }
 
 function logoHomepageCandidates(string $homepage): array {
-    $html = logoHttpGet($homepage, 4, 500000);
+    $html = logoHttpGet($homepage, 5, 800000);
     if ($html === false) return [];
     $found = [];
+    // Explicit icon declarations (including multi-token rel attributes).
     if (preg_match_all('~<link\\b[^>]*>~i', $html, $tags)) {
         foreach ($tags[0] as $tag) {
             if (!preg_match("~\\bhref\\s*=\\s*[\"']([^\"']+)[\"']~i", $tag, $href)) continue;
             $rel = '';
             if (preg_match("~\\brel\\s*=\\s*[\"']([^\"']+)[\"']~i", $tag, $r)) $rel = strtolower($r[1]);
-            if (str_contains($rel, 'icon') || str_contains($rel, 'apple-touch-icon')) {
+            if (preg_match('~(?:^|\\s)(?:icon|apple-touch-icon)(?:\\s|$)~i', $rel)) {
                 $candidate = logoResolveUrl($homepage, $href[1]);
                 if ($candidate !== '') $found[] = $candidate;
+            }
+        }
+    }
+    // A station's actual brand mark is often an image in the site header,
+    // not a favicon. Inspect header images and images explicitly labelled logo.
+    $sections = [];
+    if (preg_match_all('~<header\\b[^>]*>(.*?)</header>~is', $html, $headers)) {
+        $sections = $headers[1];
+    }
+    $sections[] = $html;
+    foreach ($sections as $sectionIndex => $section) {
+        if (!preg_match_all('~<img\\b[^>]*>~i', $section, $images)) continue;
+        foreach ($images[0] as $tag) {
+            $attrs = [];
+            if (preg_match_all('~([a-zA-Z_:][-a-zA-Z0-9_:]*)\\s*=\\s*(["\\'])(.*?)\\2~s', $tag, $matches, PREG_SET_ORDER)) {
+                foreach ($matches as $match) $attrs[strtolower($match[1])] = html_entity_decode($match[3], ENT_QUOTES | ENT_HTML5, 'UTF-8');
+            }
+            $src = trim((string)($attrs['src'] ?? ''));
+            if ($src === '' && !empty($attrs['data-src'])) $src = trim($attrs['data-src']);
+            $identity = strtolower(implode(' ', [$attrs['alt'] ?? '', $attrs['title'] ?? '', $attrs['class'] ?? '', $attrs['id'] ?? '', $src]));
+            $isHeaderImage = $sectionIndex < count($sections) - 1;
+            if (!$isHeaderImage && !preg_match('~logo|brand|station.?mark|wordmark~i', $identity)) continue;
+            if ($src !== '') $found[] = logoResolveUrl($homepage, $src);
+            if (!empty($attrs['srcset'])) {
+                $variants = explode(',', $attrs['srcset']);
+                foreach ($variants as $variant) {
+                    $parts = preg_split('/\\s+/', trim($variant));
+                    if (!empty($parts[0])) $found[] = logoResolveUrl($homepage, $parts[0]);
+                }
+            }
+        }
+    }
+    // Structured logo metadata is more specific than generic social preview images.
+    if (preg_match_all('~<meta\\b[^>]*>~i', $html, $metas)) {
+        foreach ($metas[0] as $tag) {
+            if (!preg_match("~\\bcontent\\s*=\\s*[\"']([^\"']+)[\"']~i", $tag, $content)) continue;
+            if (preg_match("~(?:property|name)\\s*=\\s*[\"'](?:og:logo|twitter:logo)[\"']~i", $tag)) {
+                $found[] = logoResolveUrl($homepage, $content[1]);
             }
         }
     }
@@ -145,20 +184,23 @@ function resolveAndCacheStationLogo(array $station): string {
     $key = (string)($station['stationuuid'] ?? '');
     if ($key === '') $key = logoNormalizeStream((string)($station['url'] ?? ''));
     if ($key === '') $key = strtolower((string)($station['name'] ?? ''));
-    $directory = (!empty($station['favicon']) && !empty($station['homepage'])) ? [] : logoFindRadioBrowserStation($station);
-    $favicon = trim((string)($station['favicon'] ?? ''));
-    if ($favicon === '' && $directory) $favicon = trim((string)($directory['favicon'] ?? ''));
-    if ($favicon !== '' && logoPublicHttpUrl($favicon)) {
-        $local = logoCacheImage($favicon, $key);
-        if ($local !== '') return $local;
-    }
+    // Always verify the Radio Browser identity; stored metadata may be incomplete
+    // or may point to a generic favicon rather than the station's brand mark.
+    $directory = logoFindRadioBrowserStation($station);
     $homepage = trim((string)($station['homepage'] ?? ''));
     if ($homepage === '' && $directory) $homepage = trim((string)($directory['homepage'] ?? ''));
+    // Prefer a logo explicitly found on the official homepage over a tiny favicon.
     if ($homepage !== '' && logoPublicHttpUrl($homepage)) {
         foreach (logoHomepageCandidates($homepage) as $candidate) {
             $local = logoCacheImage($candidate, $key);
             if ($local !== '') return $local;
         }
+    }
+    $favicon = trim((string)($station['favicon'] ?? ''));
+    if ($favicon === '' && $directory) $favicon = trim((string)($directory['favicon'] ?? ''));
+    if ($favicon !== '' && logoPublicHttpUrl($favicon)) {
+        $local = logoCacheImage($favicon, $key);
+        if ($local !== '') return $local;
     }
     return '';
 }
