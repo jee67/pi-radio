@@ -158,8 +158,9 @@ try {
         $q->execute([$id]);
         $station = $q->fetch(PDO::FETCH_ASSOC);
         if (!$station) out(['error' => 'Zender niet gevonden'], 404);
-        if (!empty($station['icon_url']) && str_starts_with((string)$station['icon_url'], 'data/station-logos/')) {
-            out(['ok' => true, 'icon_url' => $station['icon_url'], 'found' => true]);
+        $force = !empty($in['force']);
+        if (!$force && !empty($station['icon_url']) && str_starts_with((string)$station['icon_url'], 'data/station-logos/')) {
+            out(['ok' => true, 'icon_url' => $station['icon_url'], 'found' => true, 'cached' => true]);
         }
         $icon = resolveAndCacheStationLogo($station);
         $q = $db->prepare('UPDATE stations SET icon_url=?, icon_checked_at=? WHERE id=?');
