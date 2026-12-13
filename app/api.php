@@ -167,7 +167,7 @@ try {
         out(['ok' => true, 'icon_url' => $icon, 'found' => $icon !== '']);
     }
     if ($action === 'resolve-missing-icons' && $method === 'POST') {
-        $rows = $db->query("SELECT * FROM stations WHERE (icon_url IS NULL OR icon_url='') AND (icon_checked_at IS NULL OR icon_checked_at < datetime('now','-30 days')) ORDER BY position,id LIMIT 4")->fetchAll(PDO::FETCH_ASSOC);
+        $rows = $db->query("SELECT * FROM stations WHERE (icon_url IS NULL OR icon_url='' OR icon_url NOT LIKE 'data/station-logos/%') AND (icon_checked_at IS NULL OR icon_checked_at < datetime('now','-30 days')) ORDER BY position,id LIMIT 4")->fetchAll(PDO::FETCH_ASSOC);
         $resolved = 0;
         foreach ($rows as $row) {
             $icon = resolveAndCacheStationLogo($row);
