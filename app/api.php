@@ -163,7 +163,7 @@ try {
         }
         $icon = resolveAndCacheStationLogo($station);
         $q = $db->prepare('UPDATE stations SET icon_url=?, icon_checked_at=? WHERE id=?');
-        $q->execute([$icon !== '' ? $icon : null, gmdate('c'), $id]);
+        $q->execute([$icon !== '' ? $icon : null, gmdate('Y-m-d H:i:s'), $id]);
         out(['ok' => true, 'icon_url' => $icon, 'found' => $icon !== '']);
     }
     if ($action === 'resolve-missing-icons' && $method === 'POST') {
@@ -172,7 +172,7 @@ try {
         foreach ($rows as $row) {
             $icon = resolveAndCacheStationLogo($row);
             $q = $db->prepare('UPDATE stations SET icon_url=?, icon_checked_at=? WHERE id=?');
-            $q->execute([$icon !== '' ? $icon : null, gmdate('c'), (int)$row['id']]);
+            $q->execute([$icon !== '' ? $icon : null, gmdate('Y-m-d H:i:s'), (int)$row['id']]);
             if ($icon !== '') $resolved++;
         }
         out(['ok' => true, 'checked' => count($rows), 'resolved' => $resolved]);
