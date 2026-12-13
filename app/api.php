@@ -154,7 +154,7 @@ try {
     if ($action === 'resolve-icon' && $method === 'POST') {
         $in = json_decode(file_get_contents('php://input'), true) ?: [];
         $id = (int)($in['id'] ?? 0);
-        $q = $db->prepare('SELECT id,name,url,icon_url FROM stations WHERE id=?');
+        $q = $db->prepare('SELECT * FROM stations WHERE id=?');
         $q->execute([$id]);
         $station = $q->fetch(PDO::FETCH_ASSOC);
         if (!$station) out(['error' => 'Zender niet gevonden'], 404);
