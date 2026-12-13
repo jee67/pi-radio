@@ -78,7 +78,7 @@ function logoHomepageCandidates(string $homepage): array {
         if (!preg_match_all('~<img\\b[^>]*>~i', $section, $images)) continue;
         foreach ($images[0] as $tag) {
             $attrs = [];
-            if (preg_match_all('~([a-zA-Z_:][-a-zA-Z0-9_:]*)\\s*=\\s*(["\\'])(.*?)\\2~s', $tag, $matches, PREG_SET_ORDER)) {
+            if (preg_match_all("~([a-zA-Z_:][-a-zA-Z0-9_:]*)\\\\s*=\\\\s*([\"'])(.*?)\\\\2~s", $tag, $matches, PREG_SET_ORDER)) {
                 foreach ($matches as $match) $attrs[strtolower($match[1])] = html_entity_decode($match[3], ENT_QUOTES | ENT_HTML5, 'UTF-8');
             }
             $src = trim((string)($attrs['src'] ?? ''));
