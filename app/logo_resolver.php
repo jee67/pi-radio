@@ -57,9 +57,9 @@ function logoHomepageCandidates(string $homepage): array {
     $found = [];
     if (preg_match_all('~<link\\b[^>]*>~i', $html, $tags)) {
         foreach ($tags[0] as $tag) {
-            if (!preg_match('~\\bhref\\s*=\\s*["\\']([^"\\']+)["\\']~i', $tag, $href)) continue;
+            if (!preg_match("~\\bhref\\s*=\\s*[\"']([^\"']+)[\"']~i", $tag, $href)) continue;
             $rel = '';
-            if (preg_match('~\\brel\\s*=\\s*["\\']([^"\\']+)["\\']~i', $tag, $r)) $rel = strtolower($r[1]);
+            if (preg_match("~\\brel\\s*=\\s*[\"']([^\"']+)[\"']~i", $tag, $r)) $rel = strtolower($r[1]);
             if (str_contains($rel, 'icon') || str_contains($rel, 'apple-touch-icon')) {
                 $candidate = logoResolveUrl($homepage, $href[1]);
                 if ($candidate !== '') $found[] = $candidate;
