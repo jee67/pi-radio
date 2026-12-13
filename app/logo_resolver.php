@@ -127,11 +127,11 @@ function logoFindRadioBrowserStation(array $station): array {
     foreach ($candidates as $candidate) {
         if (!is_array($candidate)) continue;
         $uuidMatch = $uuid !== '' && hash_equals($uuid, (string)($candidate['stationuuid'] ?? ''));
-        $urlMatch = $targetUrl !== '' && $targetUrl === logoNormalizeStream((string)($candidate['url_resolved'] ?? $candidate['url'] ?? ''));
+        $urlMatch = $targetUrl !== '' && ($targetUrl === logoNormalizeStream((string)($candidate['url_resolved'] ?? '')) || $targetUrl === logoNormalizeStream((string)($candidate['url'] ?? '')));
         $candidateName = strtolower(preg_replace('/[^a-z0-9]+/i', '', (string)($candidate['name'] ?? '')) ?? '');
         $nameMatch = $targetName !== '' && $targetName === $candidateName;
         $countryMatch = $targetCountry !== '' && $targetCountry === strtoupper((string)($candidate['countrycode'] ?? ''));
-        $score = $uuidMatch ? 100 : ($urlMatch ? 95 : (($nameMatch && ($targetCountry === '' || $countryMatch)) ? 80 : 0));
+        $score = $uuidMatch ? 100 : ($urlMatch ? 95 : (($nameMatch && $targetCountry !== '' && $countryMatch) ? 80 : 0));
         if ($score > 0) $scored[] = ['score' => $score, 'station' => $candidate];
     }
     usort($scored, static fn($a, $b) => $b['score'] <=> $a['score']);
@@ -145,7 +145,7 @@ function resolveAndCacheStationLogo(array $station): string {
     $key = (string)($station['stationuuid'] ?? '');
     if ($key === '') $key = logoNormalizeStream((string)($station['url'] ?? ''));
     if ($key === '') $key = strtolower((string)($station['name'] ?? ''));
-    $directory = logoFindRadioBrowserStation($station);
+    $directory = (!empty($station['favicon']) && !empty($station['homepage'])) ? [] : logoFindRadioBrowserStation($station);
     $favicon = trim((string)($station['favicon'] ?? ''));
     if ($favicon === '' && $directory) $favicon = trim((string)($directory['favicon'] ?? ''));
     if ($favicon !== '' && logoPublicHttpUrl($favicon)) {
