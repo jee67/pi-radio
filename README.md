@@ -18,7 +18,7 @@ JEE Pi Radio wordt een zelfstandig project en blijft gescheiden van JEE Internet
 - Bediening: responsive webinterface, vormgeving geïnspireerd op de bestaande JEE/Pioneer-radio-interface.
 - Softwarematig volume en mute vanuit de webinterface.
 
-## Beoogde functionaliteit v0.1.0
+## Functionele basis 1.0.0
 
 - Internetradiozenders afspelen.
 - Zenders toevoegen, wijzigen en verwijderen.
@@ -51,7 +51,7 @@ JEE Pi Radio wordt een zelfstandig project en blijft gescheiden van JEE Internet
 
 ## Releasebeleid
 
-De eerste beoogde testrelease is v0.1.0. Deze wordt pas als testklaar aangemerkt nadat de installatie, audio-uitvoer en kernfuncties op de Raspberry Pi 3B zijn gecontroleerd.
+Release 1.0.0 markeert de eerste stabiele basisrelease. De software wordt handmatig beheerd via Linux op de Raspberry Pi.
 
 ## Status
 
@@ -67,7 +67,13 @@ Voer op de Raspberry Pi uit:
 ```bash
 cd /opt/jee-pi-radio
 git pull --ff-only
-docker compose up -d --build
+docker compose up -d --build --remove-orphans
+```
+
+De optie `--remove-orphans` verwijdert ook de bestaande updater- en updater-supervisorcontainers uit eerdere installaties. Verwijder daarna de niet meer gebruikte updaterstatus en logs:
+
+```bash
+rm -rf data/updater
 ```
 
 Controleer daarna de containerstatus met `docker compose ps` en open de webinterface opnieuw. De Git-toegang tot de private repository wordt door de Linux-gebruiker geregeld; er is geen Git-credentialbestand in de Docker-configuratie nodig.
