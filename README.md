@@ -58,10 +58,16 @@ De eerste beoogde testrelease is v0.1.0. Deze wordt pas als testklaar aangemerkt
 Project gestart. Hardware-inventarisatie en implementatie volgen.
 
 
-## Updates vanuit de webinterface
+## Softwarebeheer via Linux
 
-De webinterface biedt een knop om GitHub te controleren en een nieuwe versie te installeren. De updater draait als afzonderlijke container. Alleen deze container krijgt toegang tot de Docker-socket; de webapp zelf niet. De updater is uitsluitend intern bereikbaar via het Docker-netwerk.
+Updates worden uitsluitend handmatig op de Raspberry Pi uitgevoerd. De webinterface bevat geen updatefunctie en de applicatie heeft geen updatercontainers of toegang tot de Docker-socket nodig.
 
-Omdat deze repository privé is, moet de updater de bestaande HTTPS-PAT-credential van gebruiker `pi` kunnen lezen. Configureer in `.env` `GIT_CREDENTIALS_FILE` naar het bestaande Git credential-storebestand (standaard `/home/pi/.git-credentials`). Het bestand moet bestaan en de credential moet toegang hebben tot deze repository. Maak het bestand niet openbaar en commit het nooit.
+Voer op de Raspberry Pi uit:
 
-Na het bijwerken van `.env` en `compose.yaml` is eenmalig een normale deployment nodig: `docker compose up -d --build`. Daarna kan controleren en installeren vanuit de browser. De updater weigert een update wanneer de lokale Git-werkboom niet schoon is.
+```bash
+cd /opt/jee-pi-radio
+git pull --ff-only
+docker compose up -d --build
+```
+
+Controleer daarna de containerstatus met `docker compose ps` en open de webinterface opnieuw. De Git-toegang tot de private repository wordt door de Linux-gebruiker geregeld; er is geen Git-credentialbestand in de Docker-configuratie nodig.
