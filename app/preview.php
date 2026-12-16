@@ -110,7 +110,7 @@ for ($redirects = 0; $redirects <= 5; $redirects++) {
                 $location = trim(substr($line, 9));
             } elseif (stripos($line, 'Content-Type:') === 0) {
                 $candidate = trim(explode(';', substr($line, 13), 2)[0]);
-                if (preg_match('~^[a-z0-9!#preg_match('#^[a-z0-9!#$&^_.+-]+/[a-z0-9!#$&^_.+-]+$#i', $candidate)^_.+-]+/[a-z0-9!#preg_match('#^[a-z0-9!#$&^_.+-]+/[a-z0-9!#$&^_.+-]+$#i', $candidate)^_.+-]+$~i', $candidate)) {
+                if (preg_match('~^[a-z0-9!#$&^_.+-]+/[a-z0-9!#$&^_.+-]+$~i', $candidate)) {
                     $contentType = $candidate;
                 }
             }
