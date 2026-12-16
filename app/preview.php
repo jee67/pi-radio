@@ -79,6 +79,10 @@ for ($redirects = 0; $redirects <= 5; $redirects++) {
     $contentType = 'audio/mpeg';
     $ch = curl_init($url);
     curl_setopt_array($ch, [
+        // Shoutcast/Icecast legacy servers use the non-standard "ICY 200 OK"
+        // status line. libcurl rejects it unless it is explicitly registered
+        // as an HTTP 200 alias; without this, no audio reaches the write callback.
+        CURLOPT_HTTP200ALIASES => ['ICY 200 OK'],
         CURLOPT_FOLLOWLOCATION => false,
         CURLOPT_RETURNTRANSFER => false,
         CURLOPT_CONNECTTIMEOUT => 10,
