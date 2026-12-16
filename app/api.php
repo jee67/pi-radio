@@ -23,18 +23,6 @@ function out(array $data, int $code = 200): never {
     http_response_code($code); echo json_encode($data, JSON_UNESCAPED_UNICODE); exit;
 }
 
-function updaterRequest(string $path, string $method = 'GET', int $timeout = 8): array {
-    $base = rtrim(getenv('UPDATE_SERVICE_URL') ?: 'http://updater:8090', '/');
-    $context = stream_context_create(['http' => ['method' => $method, 'timeout' => $timeout, 'ignore_errors' => true, 'header' => "Accept: application/json\r\n"]]);
-    $response = @file_get_contents($base . $path, false, $context);
-    if ($response === false) out(['error' => 'De updater is niet bereikbaar. Controleer of de updater-container actief is.'], 503);
-    $data = json_decode($response, true);
-    if (!is_array($data)) out(['error' => 'Ongeldig antwoord van de updater'], 502);
-    $statusLine = $http_response_header[0] ?? '';
-    if (preg_match('/\\s([45]\\d\\d)\\s/', $statusLine, $m)) out($data, (int)$m[1]);
-    return $data;
-}
-
 function knownStationIcon(string $name): string {
     $normalized = strtolower(trim(preg_replace('/\\s+/', ' ', $name) ?? $name));
     $known = [
@@ -61,7 +49,7 @@ function resolveRadioBrowserLogo(string $name, string $streamUrl, string $countr
     $url = 'https://de1.api.radio-browser.info/json/stations/search?' . http_build_query($params, '', '&', PHP_QUERY_RFC3986);
     $context = stream_context_create(['http' => [
         'method' => 'GET', 'timeout' => 0.8,
-        'header' => "User-Agent: JEE-Pi-Radio/0.2.0\r\nAccept: application/json\r\n"
+        'header' => "User-Agent: JEE-Pi-Radio/1.0.0\r\nAccept: application/json\r\n"
     ], 'ssl' => ['verify_peer' => true, 'verify_peer_name' => true]]);
     $response = @file_get_contents($url, false, $context);
     $matches = $response !== false ? json_decode($response, true) : [];
@@ -103,9 +91,6 @@ function resolveRadioBrowserLogo(string $name, string $streamUrl, string $countr
 }
 try {
     if ($action === 'version' && $method === 'GET') out(['version' => APP_VERSION]);
-    if ($action === 'update-status' && $method === 'GET') out(updaterRequest('/status'));
-    if ($action === 'update-check' && $method === 'POST') out(['installed_version' => APP_VERSION] + updaterRequest('/check', 'POST', 150));
-    if ($action === 'update-install' && $method === 'POST') out(updaterRequest('/update', 'POST', 150));
     if ($action === 'directory-search' && $method === 'GET') {
         $params = [];
         foreach (['name', 'country', 'language', 'tag', 'codec'] as $field) {
@@ -121,7 +106,7 @@ try {
         $context = stream_context_create(['http' => [
             'method' => 'GET',
             'timeout' => 12,
-            'header' => "User-Agent: JEE-Pi-Radio/0.5.9\r\nAccept: application/json\r\n"
+            'header' => "User-Agent: JEE-Pi-Radio/1.0.0\r\nAccept: application/json\r\n"
         ], 'ssl' => ['verify_peer' => true, 'verify_peer_name' => true]]);
         $response = @file_get_contents($url, false, $context);
         if ($response === false) out(['error' => 'Radio Browser is momenteel niet bereikbaar'], 502);
