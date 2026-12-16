@@ -94,7 +94,7 @@ for ($redirects = 0; $redirects <= 5; $redirects++) {
         CURLOPT_USERAGENT => 'JEE-Pi-Radio/0.5.5',
         CURLOPT_HTTPHEADER => ['Icy-MetaData: 0'],
         CURLOPT_HEADERFUNCTION => static function ($handle, string $line) use (&$responseCode, &$location, &$contentType): int {
-            if (preg_match('#^HTTP/\S+\s+(\d{3})#i', $line, $match)) {
+            if (preg_match('#^(?:HTTP/\S+|ICY)\s+(\d{3})#i', $line, $match)) {
                 $responseCode = (int)$match[1];
                 $location = '';
                 $contentType = 'audio/mpeg';
