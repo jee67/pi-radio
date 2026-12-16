@@ -99,7 +99,7 @@ for ($redirects = 0; $redirects <= 5; $redirects++) {
         CURLOPT_SSL_VERIFYHOST => 2,
         CURLOPT_IPRESOLVE => CURL_IPRESOLVE_V4,
         CURLOPT_RESOLVE => $resolve,
-        CURLOPT_USERAGENT => 'JEE-Pi-Radio/0.5.5',
+        CURLOPT_USERAGENT => 'JEE-Pi-Radio/0.5.7',
         CURLOPT_HTTPHEADER => ['Icy-MetaData: 0', 'Accept: */*', 'Connection: close'],
         CURLOPT_HEADERFUNCTION => static function ($handle, string $line) use (&$responseCode, &$location, &$contentType): int {
             if (preg_match('#^(?:HTTP/\S+|ICY)\s+(\d{3})#i', $line, $match)) {
@@ -110,7 +110,7 @@ for ($redirects = 0; $redirects <= 5; $redirects++) {
                 $location = trim(substr($line, 9));
             } elseif (stripos($line, 'Content-Type:') === 0) {
                 $candidate = trim(explode(';', substr($line, 13), 2)[0]);
-                if (preg_match('#^[a-z0-9!#$&^_.+-]+/[a-z0-9!#$&^_.+-]+$#i', $candidate)) {
+                if (preg_match('~^[a-z0-9!#preg_match('#^[a-z0-9!#$&^_.+-]+/[a-z0-9!#$&^_.+-]+$#i', $candidate)^_.+-]+/[a-z0-9!#preg_match('#^[a-z0-9!#$&^_.+-]+/[a-z0-9!#$&^_.+-]+$#i', $candidate)^_.+-]+$~i', $candidate)) {
                     $contentType = $candidate;
                 }
             }
