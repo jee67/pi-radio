@@ -64,6 +64,8 @@ set_time_limit(0);
 ignore_user_abort(false);
 header('Cache-Control: no-store');
 header('X-Content-Type-Options: nosniff');
+// Disable NGINX proxy buffering: a live audio response must be streamed immediately.
+header('X-Accel-Buffering: no');
 
 for ($redirects = 0; $redirects <= 5; $redirects++) {
     $target = publicStreamTarget($url);
@@ -79,6 +81,10 @@ for ($redirects = 0; $redirects <= 5; $redirects++) {
     $contentType = 'audio/mpeg';
     $ch = curl_init($url);
     curl_setopt_array($ch, [
+        // Shoutcast/Icecast legacy servers use the non-standard "ICY 200 OK"
+        // status line. libcurl rejects it unless it is explicitly registered
+        // as an HTTP 200 alias; without this, no audio reaches the write callback.
+        CURLOPT_HTTP200ALIASES => ['ICY 200 OK'],
         CURLOPT_FOLLOWLOCATION => false,
         CURLOPT_RETURNTRANSFER => false,
         CURLOPT_CONNECTTIMEOUT => 10,
@@ -90,7 +96,7 @@ for ($redirects = 0; $redirects <= 5; $redirects++) {
         CURLOPT_USERAGENT => 'JEE-Pi-Radio/0.5.5',
         CURLOPT_HTTPHEADER => ['Icy-MetaData: 0'],
         CURLOPT_HEADERFUNCTION => static function ($handle, string $line) use (&$responseCode, &$location, &$contentType): int {
-            if (preg_match('#^HTTP/\S+\s+(\d{3})#i', $line, $match)) {
+            if (preg_match('#^(?:HTTP/\S+|ICY)\s+(\d{3})#i', $line, $match)) {
                 $responseCode = (int)$match[1];
                 $location = '';
                 $contentType = 'audio/mpeg';
