@@ -18,7 +18,7 @@ JEE Pi Radio wordt een zelfstandig project en blijft gescheiden van JEE Internet
 - Bediening: responsive webinterface, vormgeving geïnspireerd op de bestaande JEE/Pioneer-radio-interface.
 - Softwarematig volume en mute vanuit de webinterface.
 
-## Functionele basis 1.0.0
+## Functionele basis 1.1.0
 
 - Internetradiozenders afspelen.
 - Zenders toevoegen, wijzigen en verwijderen.
@@ -28,6 +28,8 @@ JEE Pi Radio wordt een zelfstandig project en blijft gescheiden van JEE Internet
 - Volume 0–100% en mute.
 - Weergave van huidige zender en afspeelstatus.
 - Laatst beluisterde zender en volume persistent bewaren.
+- Optioneel dezelfde geselecteerde zender rechtstreeks in de browser afspelen, onafhankelijk van MPD; browserafspelen is met een aparte knop in- en uit te schakelen.
+- Radio Browser-zoekfilters en sorteerinstellingen lokaal in de browser bewaren en na herladen herstellen.
 - Herstelgedrag na herstart en tijdelijke internetuitval.
 
 ## Technische aandachtspunten
@@ -51,7 +53,7 @@ JEE Pi Radio wordt een zelfstandig project en blijft gescheiden van JEE Internet
 
 ## Releasebeleid
 
-Release 1.0.0 markeert de eerste stabiele basisrelease. De software wordt handmatig beheerd via Linux op de Raspberry Pi.
+Release 1.0.0 markeert de eerste stabiele basisrelease. Release 1.1.0 voegt onafhankelijke browserweergave van de geselecteerde zender toe en bewaart de Radio Browser-filter- en sorteerinstellingen lokaal per browser. De software wordt handmatig beheerd via Linux op de Raspberry Pi.
 
 ## Status
 
