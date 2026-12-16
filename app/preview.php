@@ -64,6 +64,8 @@ set_time_limit(0);
 ignore_user_abort(false);
 header('Cache-Control: no-store');
 header('X-Content-Type-Options: nosniff');
+// Disable NGINX proxy buffering: a live audio response must be streamed immediately.
+header('X-Accel-Buffering: no');
 
 for ($redirects = 0; $redirects <= 5; $redirects++) {
     $target = publicStreamTarget($url);
