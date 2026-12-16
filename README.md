@@ -1,6 +1,6 @@
 # JEE Pi Radio
 
-Zelfstandige internetradio voor Raspberry Pi 3B, met een lichte webinterface en audio via de analoge 3,5mm-uitgang.
+Zelfstandige internetradio voor Raspberry Pi 3B, met een lichte webinterface en audio via een ALSA-uitgang.
 
 ## Doel
 
@@ -14,7 +14,7 @@ JEE Pi Radio wordt een zelfstandig project en blijft gescheiden van JEE Internet
 - Audio-engine: MPD.
 - Backend: PHP 8.3.
 - Opslag: SQLite.
-- Audio-uitgang: onboard analoge 3,5mm-jack.
+- Audio-uitgang: standaard HiFiBerry DAC+ RCA; onboard analoge 3,5mm-uitgang blijft als alternatief configureerbaar.
 - Bediening: responsive webinterface, vormgeving geïnspireerd op de bestaande JEE/Pioneer-radio-interface.
 - Softwarematig volume en mute vanuit de webinterface.
 
@@ -32,10 +32,49 @@ JEE Pi Radio wordt een zelfstandig project en blijft gescheiden van JEE Internet
 - Radio Browser-zoekfilters en sorteerinstellingen lokaal in de browser bewaren en na herladen herstellen.
 - Herstelgedrag na herstart en tijdelijke internetuitval.
 
+## Audio-uitgang configureren
+
+MPD gebruikt ALSA en selecteert de uitgang op basis van de ALSA-kaart-ID, niet op basis van een numeriek kaartnummer. Daardoor blijft de selectie stabiel als de volgorde van ALSA-kaarten verandert.
+
+Standaard staat `mpd/mpd.conf` ingesteld op:
+
+```ini
+audio_output {
+    type "alsa"
+    name "HiFiBerry DAC+ RCA"
+    device "hw:CARD=sndrpihifiberry,DEV=0"
+    mixer_type "software"
+}
+```
+
+De HiFiBerry DAC+ RCA moet op de Raspberry Pi geactiveerd zijn met de passende device-tree-overlay in `/boot/firmware/config.txt`:
+
+```ini
+dtoverlay=hifiberry-dacplus
+```
+
+Na een wijziging aan de overlay moet de Raspberry Pi opnieuw worden opgestart. Controleer daarna op de host met:
+
+```bash
+aplay -l
+aplay -L
+```
+
+De lijst moet een kaart met ID `sndrpihifiberry` tonen. De MPD-container krijgt via Compose toegang tot `/dev/snd`.
+
+Voor een Raspberry Pi zonder HiFiBerry kan de ingebouwde 3,5mm-uitgang worden gebruikt door in `mpd/mpd.conf` de device-regel te wijzigen naar de ALSA-kaart-ID die op dat apparaat door `aplay -L` wordt getoond. Op Raspberry Pi OS is dat doorgaans `hw:CARD=Headphones,DEV=0`. Pas ook de naam in `audio_output` aan. Gebruik bij voorkeur altijd de kaart-ID en niet `hw:0,0` of `hw:1,0`.
+
+Na een wijziging aan `mpd/mpd.conf`:
+
+```bash
+docker compose restart mpd
+docker compose logs --tail=50 mpd
+```
+
 ## Technische aandachtspunten
 
 - MPD moet in Docker toegang krijgen tot de ALSA-audioapparatuur van de Pi.
-- De juiste ALSA-uitgang en mixerregeling moeten op de doel-Pi worden vastgesteld.
+- De geselecteerde ALSA-uitgang moet op het doelapparaat aanwezig zijn.
 - Architectuur en container-images moeten compatibel zijn met de daadwerkelijke OS- en CPU-architectuur.
 - Audio-uitvoer en softwarevolume worden pas definitief vastgesteld na hardwarecontrole.
 
@@ -53,12 +92,11 @@ JEE Pi Radio wordt een zelfstandig project en blijft gescheiden van JEE Internet
 
 ## Releasebeleid
 
-Release 1.0.0 markeert de eerste stabiele basisrelease. Release 1.1.0 voegt onafhankelijke browserweergave van de geselecteerde zender toe en bewaart de Radio Browser-filter- en sorteerinstellingen lokaal per browser. De software wordt handmatig beheerd via Linux op de Raspberry Pi.
+Release 1.0.0 markeert de eerste stabiele basisrelease. Release 1.1.0 voegt onafhankelijke browserweergave van de geselecteerde zender toe en bewaart de Radio Browser-filter- en sorteerinstellingen lokaal per browser. Release 1.1.2 stelt de HiFiBerry DAC+ RCA in als standaard audio-uitgang en gebruikt daarvoor een stabiele ALSA-kaart-ID. De software wordt handmatig beheerd via Linux op de Raspberry Pi.
 
 ## Status
 
-Project gestart. Hardware-inventarisatie en implementatie volgen.
-
+Project in actief gebruik.
 
 ## Softwarebeheer via Linux
 
