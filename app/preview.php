@@ -72,7 +72,7 @@ for ($redirects = 0; $redirects <= 5; $redirects++) {
     }
     [$parts, $host, $ip, $port] = $target;
     $scheme = strtolower((string)$parts['scheme']);
-    $resolve = filter_var($host, FILTER_VALIDATE_IP, FILTER_VALIDATE_IP | FILTER_FLAG_IPV4)
+    $resolve = filter_var($host, FILTER_VALIDATE_IP, FILTER_FLAG_IPV4)
         ? [] : [$host . ':' . $port . ':' . $ip];
     $responseCode = 0;
     $location = '';
