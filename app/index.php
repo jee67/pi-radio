@@ -61,19 +61,33 @@ function stopDirectoryPreview(message='Preview gestopt.'){
  activePreviewButton=null;activePreviewUrl='';
  const status=document.getElementById('preview-status');if(status)status.textContent=message;
 }
+function previewErrorDetail(){
+ const mediaError=directoryPreview.error;
+ if(mediaError){
+  const labels={1:'afspelen afgebroken',2:'netwerkfout',3:'audiodecodering mislukt',4:'streamformaat of MIME-type niet ondersteund'};
+  return (labels[mediaError.code]||'onbekende mediafout')+' (MediaError '+mediaError.code+')';
+ }
+ return 'browser kon de stream niet starten';
+}
 async function toggleDirectoryPreview(station,button){
  if(activePreviewUrl===station.url){stopDirectoryPreview();return;}
  stopDirectoryPreview('Preview wordt gestart: '+station.name);
  const requestId=previewRequestId;
  activePreviewUrl=station.url;activePreviewButton=button;button.textContent='Laden…';button.disabled=false;
- directoryPreview.onerror=()=>{if(requestId===previewRequestId)stopDirectoryPreview('Preview niet beschikbaar voor '+station.name+'. De stream kan niet door de browser worden afgespeeld.');};
+ directoryPreview.onerror=()=>{if(requestId===previewRequestId){const detail=previewErrorDetail();stopDirectoryPreview('Preview mislukt voor '+station.name+': '+detail+'.');}};
+ directoryPreview.onplaying=()=>{if(requestId===previewRequestId){if(activePreviewButton===button){button.textContent='Ⅱ Stop';button.disabled=false;}document.getElementById('preview-status').textContent='Preview speelt: '+station.name;}};
  directoryPreview.src='preview.php?url='+encodeURIComponent(station.url);
  try{
   await directoryPreview.play();
   if(requestId!==previewRequestId)return;
   if(activePreviewButton===button){button.disabled=false;button.textContent='Ⅱ Stop';}
-  document.getElementById('preview-status').textContent='Preview: '+station.name;
- }catch(error){if(requestId===previewRequestId)stopDirectoryPreview('Preview starten mislukt voor '+station.name+'. Probeer een andere zender.');}
+  document.getElementById('preview-status').textContent='Preview gestart: '+station.name;
+ }catch(error){
+  if(requestId===previewRequestId){
+   const detail=(error&&error.name?error.name+': ':'')+(error&&error.message?error.message:previewErrorDetail());
+   stopDirectoryPreview('Preview starten mislukt voor '+station.name+': '+detail+'.');
+  }
+ }
 }
 
 function renderDirectoryStations(){const results=document.getElementById('search-results');results.innerHTML='';const sorted=[...directoryStations].sort((a,b)=>{const n=(a.name||'').localeCompare(b.name||'', 'nl',{sensitivity:'base'});const codec=(a.codec||'').localeCompare(b.codec||'', 'nl',{sensitivity:'base'});return (window.directorySortField==='codec'?codec*codecSort:n*nameSort)||n;});sorted.forEach(s=>{const row=document.createElement('div');row.className='result-row';const logoBox=document.createElement('div');logoBox.className='result-logo';if(s.icon_url){const logo=document.createElement('img');logo.src=s.icon_url;logo.alt='';logo.loading='lazy';logo.referrerPolicy='no-referrer';logo.onerror=()=>{logoBox.innerHTML='<span>♫</span>'};logoBox.append(logo)}else{logoBox.innerHTML='<span>♫</span>'}row.append(logoBox);const info=document.createElement('div');info.className='result-info';const title=document.createElement('div');title.className='result-name';title.textContent=s.name||'Naamloze zender';const meta=document.createElement('div');meta.className='meta';meta.textContent=[s.country,s.language,s.codec,s.bitrate?s.bitrate+' kbps':null].filter(Boolean).join(' · ');info.append(title,meta);const saved=savedStations.find(x=>x.url===s.url);const preview=document.createElement('button');preview.type='button';preview.className='button';preview.textContent=activePreviewUrl===s.url?'Ⅱ Stop':'▶ Preview';preview.title='Beluister '+(s.name||'deze zender')+' in de browser';preview.setAttribute('aria-label','Preview '+(s.name||'deze zender'));preview.onclick=()=>toggleDirectoryPreview(s,preview);if(activePreviewUrl===s.url)activePreviewButton=preview;const action=document.createElement('button');action.className='button '+(saved?'':'primary');action.textContent=saved?'Verwijderen':'Vastleggen';action.onclick=async()=>{action.disabled=true;try{if(saved){await request('station&id='+encodeURIComponent(saved.id),{method:'DELETE'});}else{await request('station',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({name:s.name,url:s.url,stationuuid:s.stationuuid||'',homepage:s.homepage||'',countrycode:s.countrycode||'',favicon:s.favicon||s.icon_url||''})});}await loadStations();renderDirectoryStations();}catch(err){action.disabled=false;alert(err.message)}};const controls=document.createElement('div');controls.className='directory-actions';controls.append(preview,action);row.append(info,controls);results.append(row)});}

@@ -85,16 +85,22 @@ for ($redirects = 0; $redirects <= 5; $redirects++) {
         // status line. libcurl rejects it unless it is explicitly registered
         // as an HTTP 200 alias; without this, no audio reaches the write callback.
         CURLOPT_HTTP200ALIASES => ['ICY 200 OK'],
+        // Radio servers are commonly implemented for HTTP/1.0 or HTTP/1.1;
+        // avoid HTTP/2 negotiation and keep the request compatible with ICY.
+        CURLOPT_HTTP_VERSION => CURL_HTTP_VERSION_1_1,
         CURLOPT_FOLLOWLOCATION => false,
         CURLOPT_RETURNTRANSFER => false,
-        CURLOPT_CONNECTTIMEOUT => 10,
+        CURLOPT_CONNECTTIMEOUT => 12,
         CURLOPT_TIMEOUT => 0,
+        CURLOPT_NOSIGNAL => true,
+        CURLOPT_FRESH_CONNECT => true,
+        CURLOPT_FORBID_REUSE => true,
         CURLOPT_SSL_VERIFYPEER => true,
         CURLOPT_SSL_VERIFYHOST => 2,
         CURLOPT_IPRESOLVE => CURL_IPRESOLVE_V4,
         CURLOPT_RESOLVE => $resolve,
         CURLOPT_USERAGENT => 'JEE-Pi-Radio/0.5.5',
-        CURLOPT_HTTPHEADER => ['Icy-MetaData: 0'],
+        CURLOPT_HTTPHEADER => ['Icy-MetaData: 0', 'Accept: */*', 'Connection: close'],
         CURLOPT_HEADERFUNCTION => static function ($handle, string $line) use (&$responseCode, &$location, &$contentType): int {
             if (preg_match('#^(?:HTTP/\S+|ICY)\s+(\d{3})#i', $line, $match)) {
                 $responseCode = (int)$match[1];
@@ -122,6 +128,7 @@ for ($redirects = 0; $redirects <= 5; $redirects++) {
     $ok = curl_exec($ch);
     $error = curl_error($ch);
     $code = (int)curl_getinfo($ch, CURLINFO_RESPONSE_CODE);
+    $curlErrno = curl_errno($ch);
     curl_close($ch);
 
     if (in_array($code, [301, 302, 303, 307, 308], true) && $location !== '') {
@@ -133,7 +140,10 @@ for ($redirects = 0; $redirects <= 5; $redirects++) {
     if ($code < 200 || $code >= 300 || $ok === false) {
         if (!connection_aborted()) {
             http_response_code(502);
-            if (!headers_sent()) exit('Radiostream niet bereikbaar: ' . ($error !== '' ? $error : 'HTTP ' . $code));
+            if (!headers_sent()) {
+                header('Content-Type: text/plain; charset=utf-8');
+                exit('Previewrelay-fout: HTTP ' . $code . '; cURL ' . $curlErrno . '; ' . ($error !== '' ? $error : 'geen audiogegevens ontvangen'));
+            }
         }
     }
     exit;
