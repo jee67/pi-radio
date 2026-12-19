@@ -71,7 +71,7 @@ docker compose restart mpd
 docker compose logs --tail=50 mpd
 ```
 
-## Technische aandachtspunten
+## Taalinstelling\n\nDe webinterface ondersteunt Nederlands en Engels. De taalkeuze staat rechtsboven onder het wereldbolpictogram en wordt lokaal in de browser bewaard. Alleen vaste teksten van JEE Pi Radio worden vertaald; namen, metadata en directorygegevens van radiostations blijven ongewijzigd. Vertalingen staan centraal in `app/i18n.js`, zodat extra talen later kunnen worden toegevoegd.\n\n## Technische aandachtspunten
 
 - MPD moet in Docker toegang krijgen tot de ALSA-audioapparatuur van de Pi.
 - De geselecteerde ALSA-uitgang moet op het doelapparaat aanwezig zijn.
@@ -92,7 +92,7 @@ docker compose logs --tail=50 mpd
 
 ## Releasebeleid
 
-Release 1.0.0 markeert de eerste stabiele basisrelease. Release 1.1.0 voegt onafhankelijke browserweergave van de geselecteerde zender toe en bewaart de Radio Browser-filter- en sorteerinstellingen lokaal per browser. Release 1.1.2 stelt de HiFiBerry DAC+ RCA in als standaard audio-uitgang en gebruikt daarvoor een stabiele ALSA-kaart-ID. De software wordt handmatig beheerd via Linux op de Raspberry Pi.
+Release 1.0.0 markeert de eerste stabiele basisrelease. Release 1.1.0 voegt onafhankelijke browserweergave van de geselecteerde zender toe en bewaart de Radio Browser-filter- en sorteerinstellingen lokaal per browser. Release 1.1.2 stelt de HiFiBerry DAC+ RCA in als standaard audio-uitgang en gebruikt daarvoor een stabiele ALSA-kaart-ID. Release 1.2.0 introduceert een taalkeuze voor de webinterface met Nederlands als standaardtaal en Engels als tweede taal. De taalkeuze wordt per browser bewaard; zendernamen, streammetadata en gegevens uit Radio Browser blijven in de oorspronkelijke taal. De software wordt handmatig beheerd via Linux op de Raspberry Pi.
 
 ## Status
 
