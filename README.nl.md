@@ -2,6 +2,10 @@
 
 Zelfstandige internetradio voor Raspberry Pi en andere Linux-computers, met een lichte webinterface en audio via ALSA.
 
+![Pi Radio-webinterface](docs/images/pi-radio-preview.jpg)
+
+*De Pi Radio-webinterface met de huidige zender, afspeelbediening, volumeregeling en opgeslagen zenders.*
+
 ## Ondersteunde hardware en platforms
 
 - **Raspberry Pi:** Raspberry Pi 3, 4 en 5.
