@@ -1,4 +1,27 @@
+# Application data
 /data/*
 !/data/.gitkeep
+
+# Environment and credentials
 .env
+.env.*
+!.env.example
+*.pem
+*.key
+*.p12
+*.pfx
+.git-credentials
+
+# Databases and backups
+*.sqlite
+*.sqlite3
+*.db
+*.sql
+*.bak
+*.backup
+
+# Logs and temporary files
+*.log
+*.tmp
+*.swp
 .DS_Store
