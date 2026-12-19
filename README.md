@@ -94,7 +94,7 @@ De webinterface en API hebben momenteel geen ingebouwde gebruikersauthenticatie.
 ## Projectstructuur
 
 ```
-/opt/jee-pi-radio/
+/opt/pi-radio/
 ├── compose.yaml
 ├── .env
 ├── app/
@@ -118,7 +118,7 @@ Updates worden uitsluitend handmatig op de Raspberry Pi uitgevoerd. De webinterf
 Voer op de Raspberry Pi uit:
 
 ```bash
-cd /opt/jee-pi-radio
+cd /opt/pi-radio
 git pull --ff-only
 docker compose up -d --build --remove-orphans
 ```
