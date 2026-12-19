@@ -5,37 +5,111 @@ declare(strict_types=1);
  * Resolve station logos conservatively and cache validated raster images locally.
  * No fuzzy cross-station logo assignment is permitted.
  */
-function logoHttpGet(string $url, int $timeout = 4, int $maxBytes = 1800000): string|false {
-    if (!logoPublicHttpUrl($url)) return false;
-    $context = stream_context_create([
-        'http' => ['timeout' => $timeout, 'follow_location' => 1, 'max_redirects' => 3,
-            'ignore_errors' => true, 'header' => "User-Agent: JEE-Pi-Radio/0.4.9\r\nAccept: */*\r\n"],
-        'ssl' => ['verify_peer' => true, 'verify_peer_name' => true]
-    ]);
-    $stream = @fopen($url, 'rb', false, $context);
-    if (!$stream) return false;
-    $data = '';
-    while (!feof($stream) && strlen($data) <= $maxBytes) {
-        $chunk = fread($stream, min(65536, $maxBytes + 1 - strlen($data)));
-        if ($chunk === false || $chunk === '') break;
-        $data .= $chunk;
+function logoPublicHttpTarget(string $url): ?array {
+    if (strlen($url) > 2048 || filter_var($url, FILTER_VALIDATE_URL) === false) return null;
+    $parts = parse_url($url);
+    if (!is_array($parts) || !in_array(strtolower((string)($parts['scheme'] ?? '')), ['http', 'https'], true)
+        || empty($parts['host']) || isset($parts['user']) || isset($parts['pass'])) return null;
+    $host = strtolower(trim((string)$parts['host'], '[]'));
+    if ($host === '' || $host === 'localhost' || str_ends_with($host, '.local')) return null;
+    if (filter_var($host, FILTER_VALIDATE_IP, FILTER_FLAG_IPV4)) {
+        $ip = $host;
+    } elseif (filter_var($host, FILTER_VALIDATE_IP)) {
+        // Match preview.php: reject IPv6 literals until they can be safely pinned.
+        return null;
+    } else {
+        $addresses = @gethostbynamel($host);
+        if (!$addresses) return null;
+        $ip = '';
+        foreach (array_unique($addresses) as $address) {
+            if (!filter_var($address, FILTER_VALIDATE_IP, FILTER_FLAG_IPV4)
+                || !filter_var($address, FILTER_VALIDATE_IP, FILTER_FLAG_NO_PRIV_RANGE | FILTER_FLAG_NO_RES_RANGE)) return null;
+            if ($ip === '') $ip = $address;
+        }
+        if ($ip === '') return null;
     }
-    fclose($stream);
-    return strlen($data) > 0 && strlen($data) <= $maxBytes ? $data : false;
+    if (!filter_var($ip, FILTER_VALIDATE_IP, FILTER_FLAG_IPV4 | FILTER_FLAG_NO_PRIV_RANGE | FILTER_FLAG_NO_RES_RANGE)) return null;
+    $port = (int)($parts['port'] ?? (strtolower((string)$parts['scheme']) === 'https' ? 443 : 80));
+    if ($port < 1 || $port > 65535) return null;
+    return [$parts, $host, $ip, $port];
 }
 
 function logoPublicHttpUrl(string $url): bool {
-    if (filter_var($url, FILTER_VALIDATE_URL) === false) return false;
-    $parts = parse_url($url);
-    if (!$parts || !in_array(strtolower((string)($parts['scheme'] ?? '')), ['http', 'https'], true)) return false;
-    $host = strtolower(trim((string)($parts['host'] ?? ''), '[]'));
-    if ($host === '' || $host === 'localhost' || str_ends_with($host, '.local')) return false;
-    if (filter_var($host, FILTER_VALIDATE_IP)) {
-        return filter_var($host, FILTER_VALIDATE_IP, FILTER_FLAG_NO_PRIV_RANGE | FILTER_FLAG_NO_RES_RANGE) !== false;
+    return logoPublicHttpTarget($url) !== null;
+}
+
+function logoResolveRedirect(string $base, string $location): ?string {
+    $location = trim($location);
+    if ($location === '') return null;
+    if (preg_match('#^https?://#i', $location)) return $location;
+    $parts = parse_url($base);
+    if (!is_array($parts) || empty($parts['scheme']) || empty($parts['host'])) return null;
+    $scheme = strtolower((string)$parts['scheme']);
+    $authority = $parts['host'] . (isset($parts['port']) ? ':' . $parts['port'] : '');
+    if (str_starts_with($location, '//')) return $scheme . ':' . $location;
+    if (str_starts_with($location, '/')) return $scheme . '://' . $authority . $location;
+    $path = (string)($parts['path'] ?? '/');
+    $directory = substr($path, 0, (int)strrpos($path, '/') + 1);
+    return $scheme . '://' . $authority . $directory . $location;
+}
+
+function logoHttpGet(string $url, int $timeout = 4, int $maxBytes = 1800000): string|false {
+    if (!function_exists('curl_init')) return false;
+    for ($redirects = 0; $redirects <= 5; $redirects++) {
+        $target = logoPublicHttpTarget($url);
+        if ($target === null) return false;
+        [$parts, $host, $ip, $port] = $target;
+        $resolve = filter_var($host, FILTER_VALIDATE_IP, FILTER_FLAG_IPV4) ? [] : [$host . ':' . $port . ':' . $ip];
+        $status = 0;
+        $location = '';
+        $body = '';
+        $tooLarge = false;
+        $ch = curl_init($url);
+        curl_setopt_array($ch, [
+            CURLOPT_FOLLOWLOCATION => false,
+            CURLOPT_RETURNTRANSFER => false,
+            CURLOPT_CONNECTTIMEOUT => min($timeout, 5),
+            CURLOPT_TIMEOUT => $timeout,
+            CURLOPT_NOSIGNAL => true,
+            CURLOPT_FRESH_CONNECT => true,
+            CURLOPT_FORBID_REUSE => true,
+            CURLOPT_SSL_VERIFYPEER => true,
+            CURLOPT_SSL_VERIFYHOST => 2,
+            CURLOPT_IPRESOLVE => CURL_IPRESOLVE_V4,
+            CURLOPT_RESOLVE => $resolve,
+            CURLOPT_PROTOCOLS => CURLPROTO_HTTP | CURLPROTO_HTTPS,
+            CURLOPT_USERAGENT => 'JEE-Pi-Radio/1.2.1',
+            CURLOPT_HTTPHEADER => ['Accept: */*', 'Connection: close'],
+            CURLOPT_HEADERFUNCTION => static function ($handle, string $line) use (&$status, &$location): int {
+                if (preg_match('#^HTTP/\S+\s+(\d{3})#i', $line, $match)) {
+                    $status = (int)$match[1];
+                    $location = '';
+                } elseif (stripos($line, 'Location:') === 0) {
+                    $location = trim(substr($line, 9));
+                }
+                return strlen($line);
+            },
+            CURLOPT_WRITEFUNCTION => static function ($handle, string $chunk) use (&$body, &$tooLarge, $maxBytes): int {
+                if (strlen($body) + strlen($chunk) > $maxBytes) {
+                    $tooLarge = true;
+                    return 0;
+                }
+                $body .= $chunk;
+                return strlen($chunk);
+            },
+        ]);
+        $ok = curl_exec($ch);
+        curl_close($ch);
+        if (in_array($status, [301, 302, 303, 307, 308], true) && $location !== '') {
+            $next = logoResolveRedirect($url, $location);
+            if ($next === null) return false;
+            $url = $next;
+            continue;
+        }
+        if ($ok === false || $tooLarge || $status < 200 || $status >= 300) return false;
+        return $body !== '' ? $body : false;
     }
-    $ip = gethostbyname($host);
-    if ($ip === $host) return false;
-    return filter_var($ip, FILTER_VALIDATE_IP, FILTER_FLAG_NO_PRIV_RANGE | FILTER_FLAG_NO_RES_RANGE) !== false;
+    return false;
 }
 
 function logoResolveUrl(string $base, string $relative): string {

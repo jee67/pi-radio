@@ -3,25 +3,15 @@ declare(strict_types=1);
 require __DIR__ . '/mpd.php';
 require __DIR__ . '/version.php';
 require __DIR__ . '/logo_resolver.php';
-header('Content-Type: application/json; charset=utf-8');
-header('Cache-Control: no-store');
-
-$dbPath = getenv('DB_PATH') ?: __DIR__ . '/data/radio.sqlite';
-$db = new PDO('sqlite:' . $dbPath);
-$db->setAttribute(PDO::ATTR_ERRMODE, PDO::ERRMODE_EXCEPTION);
-$db->exec('CREATE TABLE IF NOT EXISTS stations (id INTEGER PRIMARY KEY AUTOINCREMENT, name TEXT NOT NULL, url TEXT NOT NULL, position INTEGER NOT NULL DEFAULT 0)');
-$db->exec('CREATE TABLE IF NOT EXISTS app_state (key TEXT PRIMARY KEY, value TEXT NOT NULL)');
-$columns = $db->query('PRAGMA table_info(stations)')->fetchAll(PDO::FETCH_COLUMN, 1);
-if (!in_array('icon_url', $columns, true)) $db->exec('ALTER TABLE stations ADD COLUMN icon_url TEXT');
-foreach (['stationuuid' => 'TEXT', 'homepage' => 'TEXT', 'countrycode' => 'TEXT', 'favicon' => 'TEXT', 'icon_checked_at' => 'TEXT'] as $column => $type) {
-    if (!in_array($column, $columns, true)) $db->exec("ALTER TABLE stations ADD COLUMN $column $type");
-}
-$method = $_SERVER['REQUEST_METHOD'];
-$action = $_GET['action'] ?? 'status';
-
 function out(array $data, int $code = 200): never {
     http_response_code($code); echo json_encode($data, JSON_UNESCAPED_UNICODE); exit;
 }
+
+header('Content-Type: application/json; charset=utf-8');
+header('Cache-Control: no-store');
+
+$method = $_SERVER['REQUEST_METHOD'];
+$action = $_GET['action'] ?? 'status';
 
 function knownStationIcon(string $name): string {
     $normalized = strtolower(trim(preg_replace('/\\s+/', ' ', $name) ?? $name));
@@ -49,7 +39,7 @@ function resolveRadioBrowserLogo(string $name, string $streamUrl, string $countr
     $url = 'https://de1.api.radio-browser.info/json/stations/search?' . http_build_query($params, '', '&', PHP_QUERY_RFC3986);
     $context = stream_context_create(['http' => [
         'method' => 'GET', 'timeout' => 0.8,
-        'header' => "User-Agent: JEE-Pi-Radio/1.1.1\r\nAccept: application/json\r\n"
+        'header' => "User-Agent: JEE-Pi-Radio/1.2.1\r\nAccept: application/json\r\n"
     ], 'ssl' => ['verify_peer' => true, 'verify_peer_name' => true]]);
     $response = @file_get_contents($url, false, $context);
     $matches = $response !== false ? json_decode($response, true) : [];
@@ -90,6 +80,30 @@ function resolveRadioBrowserLogo(string $name, string $streamUrl, string $countr
     return '';
 }
 try {
+$dbPath = getenv('DB_PATH') ?: __DIR__ . '/data/radio.sqlite';
+$db = new PDO('sqlite:' . $dbPath);
+$db->setAttribute(PDO::ATTR_ERRMODE, PDO::ERRMODE_EXCEPTION);
+$db->exec('CREATE TABLE IF NOT EXISTS stations (id INTEGER PRIMARY KEY AUTOINCREMENT, name TEXT NOT NULL, url TEXT NOT NULL, position INTEGER NOT NULL DEFAULT 0)');
+$db->exec('CREATE TABLE IF NOT EXISTS app_state (key TEXT PRIMARY KEY, value TEXT NOT NULL)');
+$columns = $db->query('PRAGMA table_info(stations)')->fetchAll(PDO::FETCH_COLUMN, 1);
+if (!in_array('icon_url', $columns, true)) $db->exec('ALTER TABLE stations ADD COLUMN icon_url TEXT');
+foreach (['stationuuid' => 'TEXT', 'homepage' => 'TEXT', 'countrycode' => 'TEXT', 'favicon' => 'TEXT', 'icon_checked_at' => 'TEXT'] as $column => $type) {
+    if (!in_array($column, $columns, true)) $db->exec("ALTER TABLE stations ADD COLUMN $column $type");
+}
+
+    $allowedMethods = [
+        'version' => ['GET'], 'directory-search' => ['GET'], 'stations' => ['GET'], 'status' => ['GET'],
+        'resolve-icon' => ['POST'], 'resolve-missing-icons' => ['POST'],
+        'station' => ['POST', 'DELETE'], 'station-order' => ['POST'],
+        'play' => ['POST'], 'pause' => ['POST'], 'resume' => ['POST'], 'tune' => ['POST'],
+        'stop' => ['POST'], 'volume' => ['POST'], 'mute' => ['POST'],
+    ];
+    if (!isset($allowedMethods[$action])) out(['error' => 'Onbekende actie'], 404);
+    if (!in_array($method, $allowedMethods[$action], true)) {
+        header('Allow: ' . implode(', ', $allowedMethods[$action]));
+        out(['error' => 'HTTP-methode niet toegestaan voor deze actie'], 405);
+    }
+
     if ($action === 'version' && $method === 'GET') out(['version' => APP_VERSION]);
     if ($action === 'directory-search' && $method === 'GET') {
         $params = [];
@@ -106,7 +120,7 @@ try {
         $context = stream_context_create(['http' => [
             'method' => 'GET',
             'timeout' => 12,
-            'header' => "User-Agent: JEE-Pi-Radio/1.1.1\r\nAccept: application/json\r\n"
+            'header' => "User-Agent: JEE-Pi-Radio/1.2.1\r\nAccept: application/json\r\n"
         ], 'ssl' => ['verify_peer' => true, 'verify_peer_name' => true]]);
         $response = @file_get_contents($url, false, $context);
         if ($response === false) out(['error' => 'Radio Browser is momenteel niet bereikbaar'], 502);
@@ -231,4 +245,7 @@ try {
     }
     if ($action === 'mute') { $mpd->command('setvol 0'); out(['ok'=>true]); }
     out(['error'=>'Onbekende actie'],404);
-} catch (Throwable $e) { out(['error'=>$e->getMessage()],503); }
+} catch (Throwable $e) {
+    error_log('Pi Radio API error: ' . get_class($e) . ': ' . $e->getMessage());
+    out(['error' => 'Er is een interne fout opgetreden. Probeer het later opnieuw.'], 500);
+}
