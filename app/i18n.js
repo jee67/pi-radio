@@ -153,14 +153,32 @@
   function translate(value) {
     const dictionary = language === 'en' ? translations : reverse;
     if (Object.prototype.hasOwnProperty.call(dictionary, value)) return dictionary[value];
-    let playbackMatch = value.match(/^Voorbeluistering mislukt voor (.*)\. (.*)$/);
-    if (language === 'en' && playbackMatch) return 'Preview failed for ' + playbackMatch[1] + '. ' + (dictionary[playbackMatch[2]] || playbackMatch[2]);
-    playbackMatch = value.match(/^Preview failed for (.*)\. (.*)$/);
-    if (language === 'nl' && playbackMatch) return 'Voorbeluistering mislukt voor ' + playbackMatch[1] + '. ' + (dictionary[playbackMatch[2]] || playbackMatch[2]);
-    playbackMatch = value.match(/^Afspelen mislukt: (.*)$/);
-    if (language === 'en' && playbackMatch) return 'Playback failed: ' + (dictionary[playbackMatch[1]] || playbackMatch[1]);
-    playbackMatch = value.match(/^Playback failed: (.*)$/);
-    if (language === 'nl' && playbackMatch) return 'Afspelen mislukt: ' + (dictionary[playbackMatch[1]] || playbackMatch[1]);
+    // Normalize complete dynamic playback messages in either source language.
+    const previewPrefixes = ['Voorbeluistering mislukt voor ', 'Preview failed for '];
+    const playbackPrefixes = ['Afspelen mislukt: ', 'Playback failed: '];
+    for (const prefix of previewPrefixes) {
+      if (value.startsWith(prefix)) {
+        const rest = value.slice(prefix.length);
+        const separator = rest.indexOf('. ');
+        if (separator >= 0) {
+          const station = rest.slice(0, separator);
+          const detail = rest.slice(separator + 2);
+          const localizedDetail = language === 'en'
+            ? (translations[detail] || reverse[detail] || detail)
+            : (reverse[detail] || translations[detail] || detail);
+          return (language === 'en' ? 'Preview failed for ' : 'Voorbeluistering mislukt voor ') + station + '. ' + localizedDetail;
+        }
+      }
+    }
+    for (const prefix of playbackPrefixes) {
+      if (value.startsWith(prefix)) {
+        const detail = value.slice(prefix.length);
+        const localizedDetail = language === 'en'
+          ? (translations[detail] || reverse[detail] || detail)
+          : (reverse[detail] || translations[detail] || detail);
+        return (language === 'en' ? 'Playback failed: ' : 'Afspelen mislukt: ') + localizedDetail;
+      }
+    }
     if (language === 'en') {
       let match = value.match(/^Zender “(.*)” verwijderen\?$/);
       if (match) return 'Remove station “' + match[1] + '”?';
