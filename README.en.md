@@ -84,6 +84,8 @@ docker compose logs --tail=50 mpd
 
 The web interface and API do not currently provide built-in user authentication. Use Pi Radio only on a trusted, protected local network. Do not expose the application directly to the internet. Remote access requires a VPN or a reverse proxy configured with strong authentication and HTTPS. Also restrict network access to trusted devices.
 
+The API enforces the permitted HTTP method for each action. External station-logo fetching is restricted to publicly reachable IPv4 destinations and revalidates redirects to mitigate server-side request forgery (SSRF). Internal error details are not exposed in API error responses.
+
 ## Technical considerations
 
 - MPD must have access to the Pi's ALSA audio devices inside Docker.
@@ -105,7 +107,13 @@ The web interface and API do not currently provide built-in user authentication.
 
 ## Release policy
 
-Release 1.0.0 marks the first stable baseline. Release 1.1.0 adds independent browser playback of the selected station and stores Radio Browser filter and sorting preferences locally per browser. Release 1.1.2 sets the HiFiBerry DAC+ RCA as the default audio output and uses a stable ALSA card ID. Release 1.2.0 adds Dutch and English interface language selection. The language choice is stored per browser; station names, stream metadata and Radio Browser data remain in their original language. Software is managed manually from Linux on the Raspberry Pi.
+- **1.0.0** marks the first stable baseline.
+- **1.1.0** adds independent browser playback of the selected station and stores Radio Browser filter and sorting preferences locally per browser.
+- **1.1.2** sets the HiFiBerry DAC+ RCA as the default audio output and uses a stable ALSA card ID.
+- **1.2.0** adds Dutch and English interface language selection. The language choice is stored per browser; station names, stream metadata and Radio Browser data remain in their original language.
+- **1.2.1** hardens API security: actions enforce their permitted HTTP methods, logo fetching validates public network destinations and redirects, and API error responses no longer disclose internal error details.
+
+Software is managed manually from Linux on the Raspberry Pi. Version numbers in this document describe application versions; an official GitHub release is published separately.
 
 ## Status
 
