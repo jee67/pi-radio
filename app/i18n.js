@@ -103,6 +103,21 @@
   function translate(value) {
     const dictionary = language === 'en' ? translations : reverse;
     if (Object.prototype.hasOwnProperty.call(dictionary, value)) return dictionary[value];
+    if (language === 'en') {
+      let match = value.match(/^Speel (.*) af$/);
+      if (match) return 'Play ' + match[1];
+      match = value.match(/^Verwijder (.*)$/);
+      if (match) return 'Remove ' + match[1];
+      match = value.match(/^(\\d+) zenders gevonden$/);
+      if (match) return match[1] + ' stations found';
+    } else {
+      let match = value.match(/^Play (.*)$/);
+      if (match) return 'Speel ' + match[1] + ' af';
+      match = value.match(/^Remove (.*)$/);
+      if (match) return 'Verwijder ' + match[1];
+      match = value.match(/^(\\d+) stations found$/);
+      if (match) return match[1] + ' zenders gevonden';
+    }
     for (const [source, target] of Object.entries(dictionary)) {
       if (source && value.startsWith(source) && source.endsWith(' ')) return target + value.slice(source.length);
     }
