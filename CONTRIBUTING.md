@@ -18,7 +18,7 @@ Thank you for your interest in improving Pi Radio. Contributions are welcome, pr
 5. Open a pull request against `main`. Explain the problem, the solution, any relevant security implications and the checks you ran.
 6. Keep the pull request focused and respond to review feedback before it is merged.
 
-The repository protects `main) with a ruleset that requires pull requests. Maintainers are responsible for merging approved changes.
+The repository protects `main` with a ruleset that requires pull requests. Maintainers are responsible for merging approved changes.
 
 ## Checks
 
