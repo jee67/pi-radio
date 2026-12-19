@@ -1,10 +1,21 @@
 # Pi Radio
 
-Standalone internet radio for Raspberry Pi 3B, with a lightweight web interface and audio output through ALSA.
+Standalone internet radio for Raspberry Pi and other Linux computers, with a lightweight web interface and ALSA audio output.
+
+## Supported hardware and platforms
+
+Pi Radio is not limited to the Raspberry Pi 3B. In principle, it can run on Raspberry Pi models and other Linux computers that support Docker Engine and Docker Compose, provided that the CPU architecture is supported by the Docker base images used by this project and the host can expose ALSA audio devices to the MPD container.
+
+- **Raspberry Pi:** Raspberry Pi 3, 4 and 5 are suitable starting points. Other models may work if their processor architecture and operating system are compatible. Older ARMv6 models, such as Raspberry Pi 1 and Zero/Zero W, are generally not suitable for the modern container images used by this project.
+- **Other Linux computers:** x86-64/AMD64 and ARM64 systems may be suitable, including mini PCs and other single-board computers, provided Docker, Compose and ALSA are available.
+- **Operating system:** a current 64-bit Linux distribution with Docker Engine and the Docker Compose plugin is recommended.
+- **Audio:** the host must expose an ALSA audio device through `/dev/snd`. On a Raspberry Pi this could be onboard audio or a HiFiBerry DAC; on other computers, a compatible internal or USB sound card can be used.
+
+These platform references are compatibility guidelines, not a claim that every individual model has been tested. Actual operation depends on CPU architecture, available Docker images, the Linux kernel and audio drivers.
 
 ## Established design decisions
 
-- Target platform: Raspberry Pi 3B. Configure the local network address for your own environment.
+- Initially developed and brought into operation on a Raspberry Pi 3B; other compatible Raspberry Pi and Linux platforms may also be used. Configure the local network address for your own environment.
 - Operating system: Raspberry Pi OS Lite 64-bit (to be verified on the device).
 - Deployment: Docker Compose.
 - Audio engine: MPD.
