@@ -164,8 +164,8 @@
           const station = rest.slice(0, separator);
           const detail = rest.slice(separator + 2);
           const localizedDetail = language === 'en'
-            ? (translations[detail] || reverse[detail] || detail)
-            : (reverse[detail] || translations[detail] || detail);
+            ? (translations[detail] || detail)
+            : (reverse[detail] || detail);
           return (language === 'en' ? 'Preview failed for ' : 'Voorbeluistering mislukt voor ') + station + '. ' + localizedDetail;
         }
       }
