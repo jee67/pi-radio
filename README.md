@@ -1,10 +1,19 @@
 # Pi Radio
 
-Zelfstandige internetradio voor Raspberry Pi 3B, met een lichte webinterface en audio via een ALSA-uitgang.
+Zelfstandige internetradio voor Raspberry Pi en andere Linux-computers, met een lichte webinterface en audio via ALSA.
+
+## Ondersteunde hardware en platforms
+
+- **Raspberry Pi:** Raspberry Pi 3, 4 en 5.
+- **Andere Linux-computers:** x86-64/AMD64- en ARM64-systemen kunnen geschikt zijn, bijvoorbeeld een mini-pc of een single-board computer, mits Docker, Compose en ALSA beschikbaar zijn.
+- **Besturingssysteem:** een actuele 64-bits Linux-distributie met Docker Engine en de Docker Compose-plugin wordt aanbevolen.
+- **Audio:** de host moet een ALSA-audioapparaat beschikbaar stellen via `/dev/snd`. Op Raspberry Pi kan dat bijvoorbeeld de onboard audio of een HiFiBerry DAC zijn; op andere computers kan een geschikte interne of USB-geluidskaart worden gebruikt.
+
+De genoemde platformen zijn compatibiliteitsrichtlijnen, geen verklaring dat ieder model afzonderlijk is getest. De daadwerkelijke werking hangt af van de CPU-architectuur, de beschikbare Docker-images, de Linux-kernel en de audiostuurprogramma's.
 
 ## Vastgestelde uitgangspunten
 
-- Doelplatform: Raspberry Pi 3B, adres tijdens voorbereiding: `10.0.0.186`.
+- Ontwikkeld en in gebruik genomen op een Raspberry Pi 3B; andere geschikte Raspberry Pi- en Linux-platformen zijn mogelijk. Stel het lokale netwerkadres in volgens de eigen netwerkomgeving.
 - Besturingssysteem: Raspberry Pi OS Lite 64-bit (te verifiëren op het apparaat).
 - Deployment: Docker Compose.
 - Audio-engine: MPD.
@@ -70,6 +79,10 @@ docker compose logs --tail=50 mpd
 ## Taalinstelling
 
 De webinterface ondersteunt Nederlands en Engels. De taalkeuze staat rechtsboven onder het wereldbolpictogram en wordt lokaal in de browser bewaard. Alleen vaste teksten van Pi Radio worden vertaald; namen, metadata en directorygegevens van radiostations blijven ongewijzigd. Vertalingen staan centraal in `app/i18n.js`, zodat extra talen later kunnen worden toegevoegd.
+
+## Beveiliging en netwerktoegang
+
+De webinterface en API hebben momenteel geen ingebouwde gebruikersauthenticatie. Gebruik Pi Radio daarom uitsluitend op een vertrouwd, afgeschermd lokaal netwerk. Stel de applicatie niet rechtstreeks bloot aan het internet. Voor toegang van buiten het eigen netwerk is een VPN of een reverse proxy met sterke authenticatie en HTTPS vereist. Beperk daarnaast de netwerktoegang tot vertrouwde apparaten.
 
 ## Technische aandachtspunten
 

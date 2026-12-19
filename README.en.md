@@ -1,10 +1,19 @@
 # Pi Radio
 
-Standalone internet radio for Raspberry Pi 3B, with a lightweight web interface and audio output through ALSA.
+Standalone internet radio for Raspberry Pi and other Linux computers, with a lightweight web interface and ALSA audio output.
+
+## Supported hardware and platforms
+
+- **Raspberry Pi:** Raspberry Pi 3, 4 and 5.
+- **Other Linux computers:** x86-64/AMD64 and ARM64 systems may be suitable, including mini PCs and other single-board computers, provided Docker, Compose and ALSA are available.
+- **Operating system:** a current 64-bit Linux distribution with Docker Engine and the Docker Compose plugin is recommended.
+- **Audio:** the host must expose an ALSA audio device through `/dev/snd`. On a Raspberry Pi this could be onboard audio or a HiFiBerry DAC; on other computers, a compatible internal or USB sound card can be used.
+
+These platform references are compatibility guidelines, not a claim that every individual model has been tested. Actual operation depends on CPU architecture, available Docker images, the Linux kernel and audio drivers.
 
 ## Established design decisions
 
-- Target platform: Raspberry Pi 3B; preparation address: `10.0.0.186`.
+- Initially developed and brought into operation on a Raspberry Pi 3B; other compatible Raspberry Pi and Linux platforms may also be used. Configure the local network address for your own environment.
 - Operating system: Raspberry Pi OS Lite 64-bit (to be verified on the device).
 - Deployment: Docker Compose.
 - Audio engine: MPD.
@@ -70,6 +79,10 @@ After changing `mpd/mpd.conf`, run:
 docker compose restart mpd
 docker compose logs --tail=50 mpd
 ```
+
+## Security and network access
+
+The web interface and API do not currently provide built-in user authentication. Use Pi Radio only on a trusted, protected local network. Do not expose the application directly to the internet. Remote access requires a VPN or a reverse proxy configured with strong authentication and HTTPS. Also restrict network access to trusted devices.
 
 ## Technical considerations
 
