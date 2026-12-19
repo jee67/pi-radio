@@ -4,7 +4,7 @@ Zelfstandige internetradio voor Raspberry Pi 3B, met een lichte webinterface en 
 
 ## Vastgestelde uitgangspunten
 
-- Doelplatform: Raspberry Pi 3B, adres tijdens voorbereiding: `10.0.0.186`.
+- Doelplatform: Raspberry Pi 3B. Stel het lokale netwerkadres in volgens de eigen netwerkomgeving.
 - Besturingssysteem: Raspberry Pi OS Lite 64-bit (te verifiëren op het apparaat).
 - Deployment: Docker Compose.
 - Audio-engine: MPD.
@@ -70,6 +70,10 @@ docker compose logs --tail=50 mpd
 ## Taalinstelling
 
 De webinterface ondersteunt Nederlands en Engels. De taalkeuze staat rechtsboven onder het wereldbolpictogram en wordt lokaal in de browser bewaard. Alleen vaste teksten van Pi Radio worden vertaald; namen, metadata en directorygegevens van radiostations blijven ongewijzigd. Vertalingen staan centraal in `app/i18n.js`, zodat extra talen later kunnen worden toegevoegd.
+
+## Beveiliging en netwerktoegang
+
+De webinterface en API hebben momenteel geen ingebouwde gebruikersauthenticatie. Gebruik Pi Radio daarom uitsluitend op een vertrouwd, afgeschermd lokaal netwerk. Stel de applicatie niet rechtstreeks bloot aan het internet. Voor toegang van buiten het eigen netwerk is een VPN of een reverse proxy met sterke authenticatie en HTTPS vereist. Beperk daarnaast de netwerktoegang tot vertrouwde apparaten.
 
 ## Technische aandachtspunten
 
