@@ -85,6 +85,15 @@
     'Geen stream-URL beschikbaar voor de geselecteerde zender.': 'No stream URL is available for the selected station.',
     'Selecteer eerst een zender.': 'Select a station first.',
     'Fout': 'Error',
+    'Vul minimaal een zoekveld in': 'Enter at least one search field',
+    'Radio Browser is momenteel niet bereikbaar': 'Radio Browser is currently unavailable',
+    'Ongeldig antwoord van Radio Browser': 'Invalid response from Radio Browser',
+    'Zender niet gevonden': 'Station not found',
+    'Naam en geldige HTTP(S)-stream-URL zijn verplicht': 'A name and valid HTTP(S) stream URL are required',
+    'Ongeldige zender of verplaatsrichting': 'Invalid station or move direction',
+    'Ongeldige zenderkeuze': 'Invalid station selection',
+    'Er zijn geen zenders vastgelegd': 'No stations have been saved',
+    'Onbekende actie': 'Unknown action',
     'Preview gestart': 'Preview started',
     'Browserinstellingen konden niet worden bewaard:': 'Could not save browser settings:',
     'Browserinstellingen konden niet worden hersteld:': 'Could not restore browser settings:',
@@ -108,14 +117,18 @@
     const dictionary = language === 'en' ? translations : reverse;
     if (Object.prototype.hasOwnProperty.call(dictionary, value)) return dictionary[value];
     if (language === 'en') {
-      let match = value.match(/^Speel (.*) af$/);
+      let match = value.match(/^Zender “(.*)” verwijderen\\?$/);
+      if (match) return 'Remove station “' + match[1] + '”?';
+      match = value.match(/^Speel (.*) af$/);
       if (match) return 'Play ' + match[1];
       match = value.match(/^Verwijder (.*)$/);
       if (match) return 'Remove ' + match[1];
       match = value.match(/^(\\d+) zenders gevonden$/);
       if (match) return match[1] + ' stations found';
     } else {
-      let match = value.match(/^Play (.*)$/);
+      let match = value.match(/^Remove station “(.*)”\\?$/);
+      if (match) return 'Zender “' + match[1] + '” verwijderen?';
+      match = value.match(/^Play (.*)$/);
       if (match) return 'Speel ' + match[1] + ' af';
       match = value.match(/^Remove (.*)$/);
       if (match) return 'Verwijder ' + match[1];
@@ -188,6 +201,10 @@
 
   window.JEE_TRANSLATE = translate;
   window.JEE_LANGUAGE = () => language;
+  const nativeAlert = window.alert.bind(window);
+  window.alert = message => nativeAlert(translate(String(message)));
+  const nativeConfirm = window.confirm.bind(window);
+  window.confirm = message => nativeConfirm(translate(String(message)));
 
   const toggle = document.getElementById('language-toggle');
   const menu = document.getElementById('language-menu');
