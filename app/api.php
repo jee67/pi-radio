@@ -90,6 +90,19 @@ function resolveRadioBrowserLogo(string $name, string $streamUrl, string $countr
     return '';
 }
 try {
+    $allowedMethods = [
+        'version' => ['GET'], 'directory-search' => ['GET'], 'stations' => ['GET'], 'status' => ['GET'],
+        'resolve-icon' => ['POST'], 'resolve-missing-icons' => ['POST'],
+        'station' => ['POST', 'DELETE'], 'station-order' => ['POST'],
+        'play' => ['POST'], 'pause' => ['POST'], 'resume' => ['POST'], 'tune' => ['POST'],
+        'stop' => ['POST'], 'volume' => ['POST'], 'mute' => ['POST'],
+    ];
+    if (!isset($allowedMethods[$action])) out(['error' => 'Onbekende actie'], 404);
+    if (!in_array($method, $allowedMethods[$action], true)) {
+        header('Allow: ' . implode(', ', $allowedMethods[$action]));
+        out(['error' => 'HTTP-methode niet toegestaan voor deze actie'], 405);
+    }
+
     if ($action === 'version' && $method === 'GET') out(['version' => APP_VERSION]);
     if ($action === 'directory-search' && $method === 'GET') {
         $params = [];
@@ -231,4 +244,7 @@ try {
     }
     if ($action === 'mute') { $mpd->command('setvol 0'); out(['ok'=>true]); }
     out(['error'=>'Onbekende actie'],404);
-} catch (Throwable $e) { out(['error'=>$e->getMessage()],503); }
+} catch (Throwable $e) {
+    error_log('Pi Radio API error: ' . get_class($e) . ': ' . $e->getMessage());
+    out(['error' => 'Er is een interne fout opgetreden. Probeer het later opnieuw.'], 500);
+}
