@@ -153,6 +153,10 @@
   function translate(value) {
     const dictionary = language === 'en' ? translations : reverse;
     if (Object.prototype.hasOwnProperty.call(dictionary, value)) return dictionary[value];
+    let playbackMatch = value.match(/^Voorbeluistering mislukt voor (.*)\\. (.*)$/);
+    if (language === 'en' && playbackMatch) return 'Preview failed for ' + playbackMatch[1] + '. ' + (dictionary[playbackMatch[2]] || playbackMatch[2]);
+    playbackMatch = value.match(/^Afspelen mislukt: (.*)$/);
+    if (language === 'en' && playbackMatch) return 'Playback failed: ' + (dictionary[playbackMatch[1]] || playbackMatch[1]);
     if (language === 'en') {
       let match = value.match(/^Zender “(.*)” verwijderen\?$/);
       if (match) return 'Remove station “' + match[1] + '”?';
