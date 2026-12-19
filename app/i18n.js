@@ -4,6 +4,8 @@
   const translations = {
     'Internet radio · Raspberry Pi': 'Internet radio · Raspberry Pi',
     'Hoofdmenu': 'Main menu',
+    '1. Afspelen': '1. Play',
+    '2. Zenders zoeken': '2. Find stations',
     'Verbinden…': 'Connecting…',
     'Verbonden': 'Connected',
     'Niet verbonden': 'Not connected',
