@@ -2,6 +2,8 @@
 
 Standalone internet radio for Raspberry Pi and other Linux computers, with a lightweight web interface and ALSA audio output.
 
+see README.nl.md voor een Nederlandse toelichting.
+
 ## Supported hardware and platforms
 
 - **Raspberry Pi:** Raspberry Pi 3, 4 and 5.
