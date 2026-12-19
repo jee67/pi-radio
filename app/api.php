@@ -244,7 +244,7 @@ foreach (['stationuuid' => 'TEXT', 'homepage' => 'TEXT', 'countrycode' => 'TEXT'
         $state=$db->query("SELECT value FROM app_state WHERE key='current_station_id'")->fetchColumn();
         $station=null;
         if ($state !== false) { $q=$db->prepare('SELECT id,name,icon_url,url FROM stations WHERE id=?'); $q->execute([(int)$state]); $station=$q->fetch(PDO::FETCH_ASSOC) ?: null; if($station) {$station['id']=(int)$station['id'];} }
-        out(['state'=>$s['state']??'stop','volume'=>(int)($s['volume']??0),'song'=>$c,'station'=>$station,'error'=>null]);
+        out(['state'=>$s['state']??'stop','volume'=>(int)($s['volume']??0),'song'=>$c,'station'=>$station,'error'=>$s['error']??null]);
     }
     if ($action === 'play') {
         $id=(int)($_POST['id']??0);
@@ -267,5 +267,9 @@ foreach (['stationuuid' => 'TEXT', 'homepage' => 'TEXT', 'countrycode' => 'TEXT'
     out(['error'=>'Onbekende actie'],404);
 } catch (Throwable $e) {
     error_log('Pi Radio API error: ' . get_class($e) . ': ' . $e->getMessage());
-    out(['error' => 'Er is een interne fout opgetreden. Probeer het later opnieuw.'], 500);
+    $message = $e->getMessage();
+    if (str_contains($message, 'MPD niet bereikbaar')) out(['error' => 'De radioafspeelmodule is niet bereikbaar. Controleer of de MPD-service actief is.'], 503);
+    if (str_starts_with($message, 'ACK')) out(['error' => 'De radioafspeelmodule kan deze stream niet afspelen. Controleer de stream-URL of probeer een andere stream.'], 502);
+    if (str_contains($message, 'Onvolledig antwoord van MPD')) out(['error' => 'De radioafspeelmodule reageert niet goed. Probeer het opnieuw.'], 502);
+    out(['error' => 'Er is een onverwachte fout opgetreden bij het bedienen van de radio. Probeer het later opnieuw.'], 500);
 }
