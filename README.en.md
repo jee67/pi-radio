@@ -94,7 +94,7 @@ The web interface and API do not currently provide built-in user authentication.
 ## Project structure
 
 ```
-/opt/jee-pi-radio/
+/opt/pi-radio/
 ├── compose.yaml
 ├── .env
 ├── app/
@@ -118,7 +118,7 @@ Updates are performed manually on the Raspberry Pi. The web interface does not i
 Run on the Raspberry Pi:
 
 ```bash
-cd /opt/jee-pi-radio
+cd /opt/pi-radio
 git pull --ff-only
 docker compose up -d --build --remove-orphans
 ```
