@@ -1,47 +1,53 @@
 # Pi Radio
 
-Zelfstandige internetradio voor Raspberry Pi en andere Linux-computers, met een lichte webinterface en audio via ALSA.
+Standalone internet radio for Raspberry Pi and other Linux computers, with a lightweight web interface and ALSA audio output.
 
-## Ondersteunde hardware en platforms
+Zie README.nl.md voor een Nederlandse toelichting.
 
-- **Raspberry Pi:** Raspberry Pi 3, 4 en 5.
-- **Andere Linux-computers:** x86-64/AMD64- en ARM64-systemen kunnen geschikt zijn, bijvoorbeeld een mini-pc of een single-board computer, mits Docker, Compose en ALSA beschikbaar zijn.
-- **Besturingssysteem:** een actuele 64-bits Linux-distributie met Docker Engine en de Docker Compose-plugin wordt aanbevolen.
-- **Audio:** de host moet een ALSA-audioapparaat beschikbaar stellen via `/dev/snd`. Op Raspberry Pi kan dat bijvoorbeeld de onboard audio of een HiFiBerry DAC zijn; op andere computers kan een geschikte interne of USB-geluidskaart worden gebruikt.
+## Supported hardware and platforms
 
-De genoemde platformen zijn compatibiliteitsrichtlijnen, geen verklaring dat ieder model afzonderlijk is getest. De daadwerkelijke werking hangt af van de CPU-architectuur, de beschikbare Docker-images, de Linux-kernel en de audiostuurprogramma's.
+- **Raspberry Pi:** Raspberry Pi 3, 4 and 5.
+- **Other Linux computers:** x86-64/AMD64 and ARM64 systems may be suitable, including mini PCs and other single-board computers, provided Docker, Compose and ALSA are available.
+- **Operating system:** a current 64-bit Linux distribution with Docker Engine and the Docker Compose plugin is recommended.
+- **Audio:** the host must expose an ALSA audio device through `/dev/snd`. On a Raspberry Pi this could be onboard audio or a HiFiBerry DAC; on other computers, a compatible internal or USB sound card can be used.
 
-## Vastgestelde uitgangspunten
+These platform references are compatibility guidelines, not a claim that every individual model has been tested. Actual operation depends on CPU architecture, available Docker images, the Linux kernel and audio drivers.
 
-- Ontwikkeld en in gebruik genomen op een Raspberry Pi 3B; andere geschikte Raspberry Pi- en Linux-platformen zijn mogelijk. Stel het lokale netwerkadres in volgens de eigen netwerkomgeving.
-- Besturingssysteem: Raspberry Pi OS Lite 64-bit (te verifiëren op het apparaat).
+## Established design decisions
+
+- Initially developed and brought into operation on a Raspberry Pi 3B; other compatible Raspberry Pi and Linux platforms may also be used. Configure the local network address for your own environment.
+- Operating system: Raspberry Pi OS Lite 64-bit (to be verified on the device).
 - Deployment: Docker Compose.
-- Audio-engine: MPD.
+- Audio engine: MPD.
 - Backend: PHP 8.3.
-- Opslag: SQLite.
-- Audio-uitgang: standaard HiFiBerry DAC+ RCA; onboard analoge 3,5mm-uitgang blijft als alternatief configureerbaar.
-- Bediening: responsive webinterface, vormgeving geïnspireerd op de bestaande JEE/Pioneer-radio-interface.
-- Softwarematig volume en mute vanuit de webinterface.
+- Storage: SQLite.
+- Audio output: HiFiBerry DAC+ RCA by default; the onboard analogue 3.5 mm output can also be configured.
+- Controls: responsive web interface, with a design inspired by the existing JEE/Pioneer radio interface.
+- Software volume control and mute from the web interface.
 
-## Functionele basis 1.1.0
+## Core functionality 1.1.0
 
-- Internetradiozenders afspelen.
-- Zenders toevoegen, wijzigen en verwijderen.
-- Favorieten beheren.
-- Play, pause en stop.
-- Vorige en volgende zender.
-- Volume 0–100% en mute.
-- Weergave van huidige zender en afspeelstatus.
-- Laatst beluisterde zender en volume persistent bewaren.
-- Optioneel dezelfde geselecteerde zender rechtstreeks in de browser afspelen, onafhankelijk van MPD; browserafspelen is met een aparte knop in- en uit te schakelen.
-- Radio Browser-zoekfilters en sorteerinstellingen lokaal in de browser bewaren en na herladen herstellen.
-- Herstelgedrag na herstart en tijdelijke internetuitval.
+- Play internet radio stations.
+- Add, edit and remove stations.
+- Manage favourites.
+- Play, pause and stop.
+- Previous and next station.
+- Volume control from 0–100% and mute.
+- Display the current station and playback status.
+- Persist the last-played station and volume.
+- Optionally play the selected station directly in the browser, independently of MPD; browser playback can be enabled or disabled with a separate button.
+- Store Radio Browser search filters and sorting preferences locally in the browser and restore them after reload.
+- Recovery behaviour after restart and temporary internet outages.
 
-## Audio-uitgang configureren
+## Language selection
 
-MPD gebruikt ALSA en selecteert de uitgang op basis van de ALSA-kaart-ID, niet op basis van een numeriek kaartnummer. Daardoor blijft de selectie stabiel als de volgorde van ALSA-kaarten verandert.
+The web interface supports Dutch and English. Use the globe icon in the top-right corner to select a language. The selection is stored locally in the browser. Only fixed Pi Radio interface text is translated; station names, metadata and directory information remain in their original language. Translations are centralised in `app/i18n.js`, allowing additional languages to be added later.
 
-Standaard staat `mpd/mpd.conf` ingesteld op:
+## Configure the audio output
+
+MPD uses ALSA and selects the output by ALSA card ID rather than by a numeric card number. This keeps the selection stable if the order of ALSA cards changes.
+
+By default, `mpd/mpd.conf` is configured as follows:
 
 ```ini
 audio_output {
@@ -52,48 +58,44 @@ audio_output {
 }
 ```
 
-De HiFiBerry DAC+ RCA moet op de Raspberry Pi geactiveerd zijn met de passende device-tree-overlay in `/boot/firmware/config.txt`:
+The HiFiBerry DAC+ RCA must be enabled on the Raspberry Pi with the appropriate device-tree overlay in `/boot/firmware/config.txt`:
 
 ```ini
 dtoverlay=hifiberry-dacplus
 ```
 
-Na een wijziging aan de overlay moet de Raspberry Pi opnieuw worden opgestart. Controleer daarna op de host met:
+After changing the overlay, reboot the Raspberry Pi. Then check on the host:
 
 ```bash
 aplay -l
 aplay -L
 ```
 
-De lijst moet een kaart met ID `sndrpihifiberry` tonen. De MPD-container krijgt via Compose toegang tot `/dev/snd`.
+The list should show a card with ID `sndrpihifiberry`. The MPD container is given access to `/dev/snd` through Compose.
 
-Voor een Raspberry Pi zonder HiFiBerry kan de ingebouwde 3,5mm-uitgang worden gebruikt door in `mpd/mpd.conf` de device-regel te wijzigen naar de ALSA-kaart-ID die op dat apparaat door `aplay -L` wordt getoond. Op Raspberry Pi OS is dat doorgaans `hw:CARD=Headphones,DEV=0`. Pas ook de naam in `audio_output` aan. Gebruik bij voorkeur altijd de kaart-ID en niet `hw:0,0` of `hw:1,0`.
+On a Raspberry Pi without a HiFiBerry, the onboard 3.5 mm output can be used by changing the device line in `mpd/mpd.conf` to the ALSA card ID reported on that device by `aplay -L`. On Raspberry Pi OS this is usually `hw:CARD=Headphones,DEV=0`. Also update the name in `audio_output`. Prefer the card ID rather than `hw:0,0` or `hw:1,0`.
 
-Na een wijziging aan `mpd/mpd.conf`:
+After changing `mpd/mpd.conf`, run:
 
 ```bash
 docker compose restart mpd
 docker compose logs --tail=50 mpd
 ```
 
-## Taalinstelling
+## Security and network access
 
-De webinterface ondersteunt Nederlands en Engels. De taalkeuze staat rechtsboven onder het wereldbolpictogram en wordt lokaal in de browser bewaard. Alleen vaste teksten van Pi Radio worden vertaald; namen, metadata en directorygegevens van radiostations blijven ongewijzigd. Vertalingen staan centraal in `app/i18n.js`, zodat extra talen later kunnen worden toegevoegd.
+The web interface and API do not currently provide built-in user authentication. Use Pi Radio only on a trusted, protected local network. Do not expose the application directly to the internet. Remote access requires a VPN or a reverse proxy configured with strong authentication and HTTPS. Also restrict network access to trusted devices.
 
-## Beveiliging en netwerktoegang
+The API enforces the permitted HTTP method for each action. External station-logo fetching is restricted to publicly reachable IPv4 destinations and revalidates redirects to mitigate server-side request forgery (SSRF). Internal error details are not exposed in API error responses.
 
-De webinterface en API hebben momenteel geen ingebouwde gebruikersauthenticatie. Gebruik Pi Radio daarom uitsluitend op een vertrouwd, afgeschermd lokaal netwerk. Stel de applicatie niet rechtstreeks bloot aan het internet. Voor toegang van buiten het eigen netwerk is een VPN of een reverse proxy met sterke authenticatie en HTTPS vereist. Beperk daarnaast de netwerktoegang tot vertrouwde apparaten.
+## Technical considerations
 
-De API controleert de HTTP-methode per actie. Het ophalen van externe stationlogo's is beperkt tot publiek bereikbare IPv4-doelen en valideert redirects opnieuw om misbruik als server-side request forgery (SSRF) tegen te gaan. Interne foutdetails worden niet als API-foutmelding aan de client teruggegeven.
+- MPD must have access to the Pi's ALSA audio devices inside Docker.
+- The selected ALSA output must be present on the target device.
+- The architecture and container images must be compatible with the actual operating-system and CPU architecture.
+- Audio output and software volume are confirmed after hardware testing.
 
-## Technische aandachtspunten
-
-- MPD moet in Docker toegang krijgen tot de ALSA-audioapparatuur van de Pi.
-- De geselecteerde ALSA-uitgang moet op het doelapparaat aanwezig zijn.
-- Architectuur en container-images moeten compatibel zijn met de daadwerkelijke OS- en CPU-architectuur.
-- Audio-uitvoer en softwarevolume worden pas definitief vastgesteld na hardwarecontrole.
-
-## Projectstructuur
+## Project structure
 
 ```
 /opt/pi-radio/
@@ -105,25 +107,25 @@ De API controleert de HTTP-methode per actie. Het ophalen van externe stationlog
 └── README.md
 ```
 
-## Releasebeleid
+## Release policy
 
-- **1.0.0** markeert de eerste stabiele basisrelease.
-- **1.1.0** voegt onafhankelijke browserweergave van de geselecteerde zender toe en bewaart de Radio Browser-filter- en sorteerinstellingen lokaal per browser.
-- **1.1.2** stelt de HiFiBerry DAC+ RCA in als standaard audio-uitgang en gebruikt daarvoor een stabiele ALSA-kaart-ID.
-- **1.2.0** introduceert een taalkeuze voor de webinterface met Nederlands als standaardtaal en Engels als tweede taal. De taalkeuze wordt per browser bewaard; zendernamen, streammetadata en gegevens uit Radio Browser blijven in de oorspronkelijke taal.
-- **1.2.1** verbetert de API-beveiliging: acties controleren de toegestane HTTP-methode, het ophalen van logo's valideert publieke netwerkbestemmingen en redirects, en API-foutmeldingen geven geen interne foutdetails meer prijs.
+- **1.0.0** marks the first stable baseline.
+- **1.1.0** adds independent browser playback of the selected station and stores Radio Browser filter and sorting preferences locally per browser.
+- **1.1.2** sets the HiFiBerry DAC+ RCA as the default audio output and uses a stable ALSA card ID.
+- **1.2.0** adds Dutch and English interface language selection. The language choice is stored per browser; station names, stream metadata and Radio Browser data remain in their original language.
+- **1.2.1** hardens API security: actions enforce their permitted HTTP methods, logo fetching validates public network destinations and redirects, and API error responses no longer disclose internal error details.
 
-Software wordt handmatig beheerd via Linux op de Raspberry Pi. De versienummers in deze documentatie beschrijven de applicatieversies; een officiële GitHub-release wordt afzonderlijk gepubliceerd.
+Software is managed manually from Linux on the Raspberry Pi. Version numbers in this document describe application versions; an official GitHub release is published separately.
 
 ## Status
 
-Project in actief gebruik.
+Project in active use.
 
-## Softwarebeheer via Linux
+## Software maintenance on Linux
 
-Updates worden uitsluitend handmatig op de Raspberry Pi uitgevoerd. De webinterface bevat geen updatefunctie en de applicatie heeft geen updatercontainers of toegang tot de Docker-socket nodig.
+Updates are performed manually on the Raspberry Pi. The web interface does not include an update function, and the application does not require updater containers or access to the Docker socket.
 
-Voer op de Raspberry Pi uit:
+Run on the Raspberry Pi:
 
 ```bash
 cd /opt/pi-radio
@@ -131,10 +133,10 @@ git pull --ff-only
 docker compose up -d --build --remove-orphans
 ```
 
-De optie `--remove-orphans` verwijdert ook de bestaande updater- en updater-supervisorcontainers uit eerdere installaties. Verwijder daarna de niet meer gebruikte updaterstatus en logs:
+The `--remove-orphans` option also removes existing updater and updater-supervisor containers from earlier installations. Then remove the no-longer-used updater state and logs:
 
 ```bash
 rm -rf data/updater
 ```
 
-Controleer daarna de containerstatus met `docker compose ps` en open de webinterface opnieuw. De Git-toegang tot de private repository wordt door de Linux-gebruiker geregeld; er is geen Git-credentialbestand in de Docker-configuratie nodig.
+Check the container status with `docker compose ps` and reopen the web interface. Git access to the private repository is managed by the Linux user; no Git credential file is required in the Docker configuration.
