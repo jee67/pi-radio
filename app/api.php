@@ -3,6 +3,18 @@ declare(strict_types=1);
 require __DIR__ . '/mpd.php';
 require __DIR__ . '/version.php';
 require __DIR__ . '/logo_resolver.php';
+function classifyMpdStreamError(string $message): string {
+    if (preg_match('/(certificate|certificat|SSL peer|TLS handshake|certificate verify|subject name|hostname mismatch)/i', $message)) {
+        if (preg_match('/(does not match|subject name|hostname mismatch)/i', $message)) return 'Het beveiligingscertificaat hoort niet bij het gebruikte serveradres. Controleer de stream-URL.';
+        return 'De beveiligde verbinding met deze radiozender kan niet worden gecontroleerd.';
+    }
+    if (preg_match('/(resolve|name or service not known|no such host|unknown host|getaddrinfo)/i', $message)) return 'De servernaam van deze radiozender kan niet worden gevonden.';
+    if (preg_match('/(timed out|timeout)/i', $message)) return 'De radiozender reageert niet binnen de verwachte tijd.';
+    if (preg_match('/(connection refused|failed to connect|network is unreachable|connection reset)/i', $message)) return 'Er kan geen verbinding met deze radiozender worden gemaakt.';
+    if (preg_match('/(unsupported format|decoder|codec|input format)/i', $message)) return 'De ontvangen stream gebruikt een audioformaat dat de afspeelmodule niet kan verwerken.';
+    return 'De radioafspeelmodule kon de stream niet openen. Controleer de stream-URL of probeer het later opnieuw.';
+}
+
 function out(array $data, int $code = 200): never {
     http_response_code($code); echo json_encode($data, JSON_UNESCAPED_UNICODE); exit;
 }
@@ -241,10 +253,12 @@ foreach (['stationuuid' => 'TEXT', 'homepage' => 'TEXT', 'countrycode' => 'TEXT'
     $mpd = new MpdClient();
     if ($action === 'status') {
         $s=$mpd->command('status'); $c=$mpd->command('currentsong');
+        $mpdError = trim((string)($s['error'] ?? ''));
+        $friendlyMpdError = $mpdError !== '' ? classifyMpdStreamError($mpdError) : null;
         $state=$db->query("SELECT value FROM app_state WHERE key='current_station_id'")->fetchColumn();
         $station=null;
         if ($state !== false) { $q=$db->prepare('SELECT id,name,icon_url,url FROM stations WHERE id=?'); $q->execute([(int)$state]); $station=$q->fetch(PDO::FETCH_ASSOC) ?: null; if($station) {$station['id']=(int)$station['id'];} }
-        out(['state'=>$s['state']??'stop','volume'=>(int)($s['volume']??0),'song'=>$c,'station'=>$station,'error'=>$s['error']??null]);
+        out(['state'=>$s['state']??'stop','volume'=>(int)($s['volume']??0),'song'=>$c,'station'=>$station,'error'=>$friendlyMpdError]);
     }
     if ($action === 'play') {
         $id=(int)($_POST['id']??0);
@@ -269,7 +283,7 @@ foreach (['stationuuid' => 'TEXT', 'homepage' => 'TEXT', 'countrycode' => 'TEXT'
     error_log('Pi Radio API error: ' . get_class($e) . ': ' . $e->getMessage());
     $message = $e->getMessage();
     if (str_contains($message, 'MPD niet bereikbaar')) out(['error' => 'De radioafspeelmodule is niet bereikbaar. Controleer of de MPD-service actief is.'], 503);
-    if (str_starts_with($message, 'ACK')) out(['error' => 'De radioafspeelmodule kan deze stream niet afspelen. Controleer de stream-URL of probeer een andere stream.'], 502);
+    if (str_starts_with($message, 'ACK')) out(['error' => classifyMpdStreamError($message)], 502);
     if (str_contains($message, 'Onvolledig antwoord van MPD')) out(['error' => 'De radioafspeelmodule reageert niet goed. Probeer het opnieuw.'], 502);
     out(['error' => 'Er is een onverwachte fout opgetreden bij het bedienen van de radio. Probeer het later opnieuw.'], 500);
 }
