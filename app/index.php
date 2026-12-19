@@ -34,12 +34,24 @@ require __DIR__ . '/version.php';
 const api='api.php';
 async function request(action,opts={}){const r=await fetch(api+'?action='+action,opts);const j=await r.json();if(!r.ok||j.error){const message=j.error||'Fout';throw Error(window.JEE_TRANSLATE?window.JEE_TRANSLATE(message):message)}return j}
 function showPage(page){document.querySelectorAll('.page').forEach(el=>el.hidden=el.id!=='page-'+page);document.querySelectorAll('.nav button').forEach(el=>el.classList.toggle('active',el.dataset.page===page));if(page==='play')loadStations().catch(e=>console.error(e));}
+function playbackErrorMessage(error,mediaError=null){
+ const name=error?.name||'';const code=mediaError?.code||0;
+ if(code===4||name==='NotSupportedError')return 'Dit audioformaat wordt niet ondersteund door de browser. Probeer de zender via de hoofdafspeler.';
+ if(code===3)return 'De audiostream kan niet worden verwerkt. De stream kan beschadigd zijn of een niet-ondersteund formaat gebruiken.';
+ if(code===2||name==='NetworkError')return 'De verbinding met de radiozender is verbroken of de stream is niet bereikbaar. Controleer de verbinding en probeer het opnieuw.';
+ if(code===1||name==='AbortError')return 'Het afspelen is onderbroken voordat de stream kon starten. Probeer het opnieuw.';
+ if(name==='NotAllowedError')return 'De browser heeft het afspelen geblokkeerd. Start het afspelen opnieuw met de afspeelknop.';
+ if(name==='SecurityError')return 'De browser heeft de verbinding om veiligheidsredenen geblokkeerd.';
+ if(name==='TimeoutError')return 'De radiozender reageert niet op tijd. Probeer het later opnieuw.';
+ return 'De stream kon niet worden afgespeeld. Controleer de stream-URL of probeer het later opnieuw.';
+}
 const browserPlayer=document.getElementById('browser-player');let browserPlaybackEnabled=false;
+browserPlayer.addEventListener('error',()=>{if(browserPlaybackEnabled){const message=playbackErrorMessage(null,browserPlayer.error);stopBrowserPlayback();document.getElementById('state').textContent=message;}});
 function updateBrowserButton(){const button=document.getElementById('browser-play-button');if(!button)return;button.textContent=browserPlaybackEnabled?'Ⅱ Browser uit':'▶ Browser aan';button.setAttribute('aria-pressed',browserPlaybackEnabled?'true':'false');}
 function stopBrowserPlayback(){browserPlaybackEnabled=false;browserPlayer.pause();browserPlayer.removeAttribute('src');browserPlayer.dataset.stationUrl='';browserPlayer.load();updateBrowserButton();}
-async function startBrowserPlayback(station){if(!station?.url)throw new Error('Geen stream-URL beschikbaar voor de geselecteerde zender.');browserPlaybackEnabled=true;browserPlayer.dataset.stationUrl=station.url;updateBrowserButton();browserPlayer.src='preview.php?url='+encodeURIComponent(station.url);try{await browserPlayer.play();}catch(error){stopBrowserPlayback();throw new Error('Browser kan deze stream niet afspelen: '+(error.message||error.name));}}
+async function startBrowserPlayback(station){if(!station?.url)throw new Error('Geen stream-URL beschikbaar voor de geselecteerde zender.');browserPlaybackEnabled=true;browserPlayer.dataset.stationUrl=station.url;updateBrowserButton();browserPlayer.src='preview.php?url='+encodeURIComponent(station.url);try{await browserPlayer.play();}catch(error){stopBrowserPlayback();throw new Error(playbackErrorMessage(error,browserPlayer.error));}}
 async function toggleBrowserPlayback(){try{if(browserPlaybackEnabled){stopBrowserPlayback();return;}if(!playerStatus?.station?.url)await refresh();if(!playerStatus?.station?.url)throw new Error('Selecteer eerst een zender.');await startBrowserPlayback(playerStatus.station);}catch(error){alert(error.message);}}
-let playerStatus=null;async function refresh(){try{const s=await request('status');playerStatus=s;document.getElementById('connection').textContent='Verbonden';document.getElementById('state').textContent=s.state==='play'?'Speelt':s.state==='pause'?'Gepauzeerd':'Gestopt';document.getElementById('current').textContent=s.station?.name||s.song.Title||s.song.Name||'Geen zender geselecteerd';setStationIcon(s.station?.icon_url||'');if(browserPlaybackEnabled&&s.station?.url&&browserPlayer.dataset.stationUrl!==s.station.url){startBrowserPlayback(s.station).catch(e=>console.warn(e));}const track=[s.song.Artist,s.song.Title,s.song.Album].filter(Boolean).join(' — ');document.getElementById('track-info').textContent=track||'Internet radio';document.getElementById('play-button').textContent=s.state==='play'?'Ⅱ Pauze':'▶ Afspelen';document.getElementById('volume').value=s.volume;document.getElementById('voltext').textContent=s.volume+'%';document.getElementById('mute-button').textContent=s.volume===0?'Mute (0%)':'Mute';}catch(e){document.getElementById('connection').textContent='Niet verbonden';document.getElementById('state').textContent=e.message}}
+let playerStatus=null;async function refresh(){try{const s=await request('status');playerStatus=s;document.getElementById('connection').textContent='Verbonden';document.getElementById('state').textContent=s.error?('Afspelen mislukt: '+s.error):(s.state==='play'?'Speelt':s.state==='pause'?'Gepauzeerd':'Gestopt');document.getElementById('current').textContent=s.station?.name||s.song.Title||s.song.Name||'Geen zender geselecteerd';setStationIcon(s.station?.icon_url||'');if(browserPlaybackEnabled&&s.station?.url&&browserPlayer.dataset.stationUrl!==s.station.url){startBrowserPlayback(s.station).catch(e=>console.warn(e));}const track=[s.song.Artist,s.song.Title,s.song.Album].filter(Boolean).join(' — ');document.getElementById('track-info').textContent=track||'Internet radio';document.getElementById('play-button').textContent=s.state==='play'?'Ⅱ Pauze':'▶ Afspelen';document.getElementById('volume').value=s.volume;document.getElementById('voltext').textContent=s.volume+'%';document.getElementById('mute-button').textContent=s.volume===0?'Mute (0%)':'Mute';}catch(e){document.getElementById('connection').textContent='Niet verbonden';document.getElementById('state').textContent=e.message}}
 let savedStations=[];
 let logoBackfillRunning=false;
 async function backfillMissingStationLogos(){
@@ -105,31 +117,24 @@ function stopDirectoryPreview(message='Preview gestopt.'){
  activePreviewButton=null;activePreviewUrl='';
  const status=document.getElementById('preview-status');if(status)status.textContent=message;
 }
-function previewErrorDetail(){
- const mediaError=directoryPreview.error;
- if(mediaError){
-  const labels={1:'afspelen afgebroken',2:'netwerkfout',3:'audiodecodering mislukt',4:'streamformaat of MIME-type niet ondersteund'};
-  return (labels[mediaError.code]||'onbekende mediafout')+' (MediaError '+mediaError.code+')';
- }
- return 'browser kon de stream niet starten';
-}
+function previewErrorDetail(error=null){return playbackErrorMessage(error,directoryPreview.error);}
 async function toggleDirectoryPreview(station,button){
  if(activePreviewUrl===station.url){stopDirectoryPreview();return;}
  stopDirectoryPreview('Preview wordt gestart: '+station.name);
  const requestId=previewRequestId;
  activePreviewUrl=station.url;activePreviewButton=button;button.textContent='Laden…';button.disabled=false;
- directoryPreview.onerror=()=>{if(requestId===previewRequestId){const detail=previewErrorDetail();stopDirectoryPreview('Preview mislukt voor '+station.name+': '+detail+'.');}};
- directoryPreview.onplaying=()=>{if(requestId===previewRequestId){if(activePreviewButton===button){button.textContent='Ⅱ Stop';button.disabled=false;}document.getElementById('preview-status').textContent='Preview speelt: '+station.name;}};
+ directoryPreview.onerror=()=>{if(requestId===previewRequestId){const detail=previewErrorDetail();stopDirectoryPreview('Voorbeluistering mislukt voor '+station.name+'. '+detail);}};
+ directoryPreview.onplaying=()=>{if(requestId===previewRequestId){if(activePreviewButton===button){button.textContent='Ⅱ Stop';button.disabled=false;}document.getElementById('preview-status').textContent='Voorbeluistering speelt: '+station.name;}};
  directoryPreview.src='preview.php?url='+encodeURIComponent(station.url);
  try{
   await directoryPreview.play();
   if(requestId!==previewRequestId)return;
   if(activePreviewButton===button){button.disabled=false;button.textContent='Ⅱ Stop';}
-  document.getElementById('preview-status').textContent='Preview gestart: '+station.name;
+  document.getElementById('preview-status').textContent='Voorbeluistering gestart: '+station.name;
  }catch(error){
   if(requestId===previewRequestId){
-   const detail=(error&&error.name?error.name+': ':'')+(error&&error.message?error.message:previewErrorDetail());
-   stopDirectoryPreview('Preview starten mislukt voor '+station.name+': '+detail+'.');
+   const detail=previewErrorDetail(error);
+   stopDirectoryPreview('Voorbeluistering mislukt voor '+station.name+'. '+detail);
   }
  }
 }
