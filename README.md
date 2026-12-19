@@ -4,9 +4,7 @@ Zelfstandige internetradio voor Raspberry Pi en andere Linux-computers, met een 
 
 ## Ondersteunde hardware en platforms
 
-Pi Radio is niet gebonden aan de Raspberry Pi 3B. Het kan in principe draaien op Raspberry Pi-modellen en andere Linux-computers waarop Docker Engine en Docker Compose beschikbaar zijn, mits de CPU-architectuur door de gebruikte Docker-basisimages wordt ondersteund en het systeem ALSA-audioapparatuur aan de MPD-container kan aanbieden.
-
-- **Raspberry Pi:** Raspberry Pi 3, 4 en 5 zijn geschikte uitgangspunten. Andere modellen kunnen werken als hun processorarchitectuur en besturingssysteem compatibel zijn. Oudere modellen met ARMv6, zoals Raspberry Pi 1 en Zero/Zero W, zijn doorgaans niet geschikt voor de moderne containerimages die dit project gebruikt.
+- **Raspberry Pi:** Raspberry Pi 3, 4 en 5.
 - **Andere Linux-computers:** x86-64/AMD64- en ARM64-systemen kunnen geschikt zijn, bijvoorbeeld een mini-pc of een single-board computer, mits Docker, Compose en ALSA beschikbaar zijn.
 - **Besturingssysteem:** een actuele 64-bits Linux-distributie met Docker Engine en de Docker Compose-plugin wordt aanbevolen.
 - **Audio:** de host moet een ALSA-audioapparaat beschikbaar stellen via `/dev/snd`. Op Raspberry Pi kan dat bijvoorbeeld de onboard audio of een HiFiBerry DAC zijn; op andere computers kan een geschikte interne of USB-geluidskaart worden gebruikt.
