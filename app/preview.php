@@ -80,7 +80,7 @@ if (($_GET['diagnose'] ?? '') === '1') {
         CURLOPT_RESOLVE => $resolve,
         CURLOPT_FRESH_CONNECT => true,
         CURLOPT_FORBID_REUSE => true,
-        CURLOPT_USERAGENT => 'JEE-Pi-Radio/1.5.0'
+        CURLOPT_USERAGENT => 'JEE-Pi-Radio/1.5.1'
     ]);
     $connected = curl_exec($probe);
     $errno = curl_errno($probe);
@@ -160,7 +160,7 @@ for ($redirects = 0; $redirects <= 5; $redirects++) {
         CURLOPT_SSL_VERIFYHOST => 2,
         CURLOPT_IPRESOLVE => CURL_IPRESOLVE_V4,
         CURLOPT_RESOLVE => $resolve,
-        CURLOPT_USERAGENT => 'JEE-Pi-Radio/1.4.0',
+        CURLOPT_USERAGENT => 'JEE-Pi-Radio/1.5.1',
         CURLOPT_HTTPHEADER => ['Icy-MetaData: 0', 'Accept: */*', 'Connection: close'],
         CURLOPT_HEADERFUNCTION => static function ($handle, string $line) use (&$responseCode, &$location, &$contentType): int {
             if (preg_match('#^(?:HTTP/\S+|ICY)\s+(\d{3})#i', $line, $match)) {
