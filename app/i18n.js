@@ -1,0 +1,206 @@
+(function () {
+  'use strict';
+
+  const translations = {
+    'Internet radio · Raspberry Pi': 'Internet radio · Raspberry Pi',
+    'Hoofdmenu': 'Main menu',
+    'Verbinden…': 'Connecting…',
+    'Verbonden': 'Connected',
+    'Niet verbonden': 'Not connected',
+    'NU AAN HET SPELEN': 'NOW PLAYING',
+    'Geen zender geselecteerd': 'No station selected',
+    'Selecteer een zender': 'Select a station',
+    'Gestopt': 'Stopped',
+    'Speelt': 'Playing',
+    'Gepauzeerd': 'Paused',
+    'Vorige zender': 'Previous station',
+    'Volgende zender': 'Next station',
+    'Afspelen': 'Play',
+    'Pauze': 'Pause',
+    'Browser aan': 'Browser audio on',
+    'Browser uit': 'Browser audio off',
+    'Volume': 'Volume',
+    'Mute': 'Mute',
+    'Mute (0%)': 'Muted (0%)',
+    'Mijn zenders': 'My stations',
+    'Zenders laden…': 'Loading stations…',
+    'Nog geen zenders vastgelegd.': 'No stations saved yet.',
+    'Zenderbeheer': 'Station management',
+    'Opgeslagen zenders': 'Saved stations',
+    'Beheer de volgorde of verwijder een zender. Tik op logo of naam om af te spelen.': 'Change the order or remove a station. Tap its logo or name to play it.',
+    'Online zenderdirectory': 'Online station directory',
+    'Zoek in Radio Browser op zendernaam, land of genre. Kies daarna ‘Vastleggen’ om de zender aan Mijn zenders toe te voegen.': 'Search Radio Browser by station name, country or genre. Then select “Save” to add the station to My stations.',
+    'Naam of zoekterm': 'Name or search term',
+    'Bijvoorbeeld NPO of Radio 2': 'For example NPO or Radio 2',
+    'Land': 'Country',
+    'Bijvoorbeeld Netherlands': 'For example Netherlands',
+    'Taal': 'Language',
+    'Bijvoorbeeld Dutch': 'For example Dutch',
+    'Genre / tag': 'Genre / tag',
+    'Bijvoorbeeld jazz': 'For example jazz',
+    'Codec': 'Codec',
+    'Alle codecs': 'All codecs',
+    'Zoek stations': 'Search stations',
+    'Filters wissen': 'Clear filters',
+    'Geen preview actief.': 'No preview active.',
+    'Applicatie actief': 'Application active',
+    'Sorteren:': 'Sort by:',
+    'Zendernaam ↑': 'Station name ↑',
+    'Zendernaam ↓': 'Station name ↓',
+    'Compressie ↑': 'Codec ↑',
+    'Compressie ↓': 'Codec ↓',
+    'Preview': 'Preview',
+    'Ⅱ Stop': 'Ⅱ Stop',
+    'Laden…': 'Loading…',
+    'Verwijderen': 'Remove',
+    'Vastleggen': 'Save',
+    'Naamloze zender': 'Unnamed station',
+    'Preview gestopt.': 'Preview stopped.',
+    'Preview wordt gestart: ': 'Starting preview: ',
+    'Preview speelt: ': 'Preview playing: ',
+    'Preview gestart: ': 'Preview started: ',
+    'Preview mislukt voor ': 'Preview failed for ',
+    'Preview starten mislukt voor ': 'Could not start preview for ',
+    'Zoeken gestopt de vorige preview.': 'Searching stopped the previous preview.',
+    'Vul minimaal een zoekveld in.': 'Enter at least one search field.',
+    'Zoeken in Radio Browser…': 'Searching Radio Browser…',
+    'Geen zenders gevonden. Probeer een andere zoekterm.': 'No stations found. Try another search term.',
+    'zenders gevonden': 'stations found',
+    'Zoeken mislukt: ': 'Search failed: ',
+    'Volgorde wijzigen mislukt: ': 'Could not change order: ',
+    'Zender “': 'Station “',
+    '” verwijderen?': '” — remove?',
+    'Verwijder': 'Remove',
+    'Verplaats omhoog': 'Move up',
+    'Verplaats omlaag': 'Move down',
+    'Speel ': 'Play ',
+    ' af': ' (play)',
+    'Beluister ': 'Listen to ',
+    ' in de browser': ' in the browser',
+    'Browser kan deze stream niet afspelen: ': 'The browser cannot play this stream: ',
+    'Geen stream-URL beschikbaar voor de geselecteerde zender.': 'No stream URL is available for the selected station.',
+    'Selecteer eerst een zender.': 'Select a station first.',
+    'Fout': 'Error',
+    'Preview gestart': 'Preview started',
+    'Browserinstellingen konden niet worden bewaard:': 'Could not save browser settings:',
+    'Browserinstellingen konden niet worden hersteld:': 'Could not restore browser settings:',
+    'afspelen afgebroken': 'playback aborted',
+    'netwerkfout': 'network error',
+    'audiodecodering mislukt': 'audio decoding failed',
+    'streamformaat of MIME-type niet ondersteund': 'stream format or MIME type not supported',
+    'onbekende mediafout': 'unknown media error',
+    'browser kon de stream niet starten': 'browser could not start the stream',
+    'Zendernaam': 'Station name',
+    'Compressie': 'Codec',
+    'Preview starten mislukt': 'Could not start preview',
+    'Zoek stations': 'Search stations'
+  };
+
+  const reverse = Object.fromEntries(Object.entries(translations).map(([nl, en]) => [en, nl]));
+  const storageKey = 'jeePiRadio.language.v1';
+  let language = localStorage.getItem(storageKey) === 'en' ? 'en' : 'nl';
+
+  function translate(value) {
+    const dictionary = language === 'en' ? translations : reverse;
+    if (Object.prototype.hasOwnProperty.call(dictionary, value)) return dictionary[value];
+    for (const [source, target] of Object.entries(dictionary)) {
+      if (source && value.startsWith(source) && source.endsWith(' ')) return target + value.slice(source.length);
+    }
+    const countMatch = value.match(/^Applicatie actief · (\d+) opgeslagen zenders\.$/);
+    if (countMatch) return language === 'en' ? 'Application active · ' + countMatch[1] + ' saved stations.' : 'Applicatie actief · ' + countMatch[1] + ' opgeslagen zenders.';
+    return value;
+  }
+
+  function isExternalContent(node) {
+    const parent = node.parentElement;
+    return !!(parent && parent.closest('#current, #track-info, .station-label, .manager-name, .result-name, .meta'));
+  }
+
+  function translateTextNodes(root) {
+    const walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT);
+    const nodes = [];
+    while (walker.nextNode()) nodes.push(walker.currentNode);
+    nodes.forEach(node => {
+      if (isExternalContent(node)) return;
+      const original = node.nodeValue;
+      const leading = (original.match(/^\s*/) || [''])[0];
+      const trailing = (original.match(/\s*$/) || [''])[0];
+      const core = original.slice(leading.length, original.length - trailing.length);
+      if (!core) return;
+      const result = translate(core);
+      if (result !== core) node.nodeValue = leading + result + trailing;
+    });
+  }
+
+  function translateAttributes(root) {
+    const attributeNames = ['placeholder', 'title', 'aria-label'];
+    const elements = [root, ...root.querySelectorAll('*')];
+    elements.forEach(element => {
+      if (!element || !element.getAttribute) return;
+      if (element.closest && element.closest('#current, #track-info, .station-label, .manager-name, .result-name, .meta')) return;
+      attributeNames.forEach(name => {
+        const value = element.getAttribute(name);
+        if (value) {
+          const result = translate(value);
+          if (result !== value) element.setAttribute(name, result);
+        }
+      });
+    });
+  }
+
+  function applyLanguage() {
+    document.documentElement.lang = language;
+    translateTextNodes(document.body);
+    translateAttributes(document.body);
+    document.querySelectorAll('[data-language]').forEach(button => {
+      button.setAttribute('aria-pressed', button.dataset.language === language ? 'true' : 'false');
+    });
+    const toggle = document.getElementById('language-toggle');
+    if (toggle) {
+      toggle.title = language === 'en' ? 'Choose language' : 'Taal kiezen';
+      toggle.setAttribute('aria-label', toggle.title);
+    }
+  }
+
+  window.JEE_TRANSLATE = translate;
+  window.JEE_LANGUAGE = () => language;
+
+  const toggle = document.getElementById('language-toggle');
+  const menu = document.getElementById('language-menu');
+  if (toggle && menu) {
+    toggle.addEventListener('click', () => { menu.hidden = !menu.hidden; });
+    menu.querySelectorAll('[data-language]').forEach(button => {
+      button.addEventListener('click', () => {
+        language = button.dataset.language === 'en' ? 'en' : 'nl';
+        localStorage.setItem(storageKey, language);
+        menu.hidden = true;
+        applyLanguage();
+      });
+    });
+    document.addEventListener('click', event => {
+      if (!event.target.closest('.language')) menu.hidden = true;
+    });
+  }
+
+  applyLanguage();
+  const observer = new MutationObserver(records => {
+    records.forEach(record => {
+      record.addedNodes.forEach(node => {
+        if (node.nodeType === Node.TEXT_NODE) {
+          if (!isExternalContent(node)) {
+            const result = translate(node.nodeValue);
+            if (result !== node.nodeValue) node.nodeValue = result;
+          }
+        } else if (node.nodeType === Node.ELEMENT_NODE) {
+          translateTextNodes(node);
+          translateAttributes(node);
+        }
+      });
+      if (record.type === 'characterData' && !isExternalContent(record.target)) {
+        const result = translate(record.target.nodeValue);
+        if (result !== record.target.nodeValue) record.target.nodeValue = result;
+      }
+    });
+  });
+  observer.observe(document.body, { childList: true, subtree: true, characterData: true });
+})();
