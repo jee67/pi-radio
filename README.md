@@ -4,6 +4,10 @@ Standalone internet radio for Raspberry Pi and other Linux computers, with a lig
 
 Zie README.nl.md voor een Nederlandse toelichting.
 
+![Pi Radio playback interface](docs/images/pi-radio-preview.jpg)
+
+*Pi Radio web interface showing the currently playing station, playback controls, volume and saved stations.*
+
 ## Supported hardware and platforms
 
 - **Raspberry Pi:** Raspberry Pi 3, 4 and 5.
