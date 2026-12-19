@@ -3,25 +3,15 @@ declare(strict_types=1);
 require __DIR__ . '/mpd.php';
 require __DIR__ . '/version.php';
 require __DIR__ . '/logo_resolver.php';
-header('Content-Type: application/json; charset=utf-8');
-header('Cache-Control: no-store');
-
-$dbPath = getenv('DB_PATH') ?: __DIR__ . '/data/radio.sqlite';
-$db = new PDO('sqlite:' . $dbPath);
-$db->setAttribute(PDO::ATTR_ERRMODE, PDO::ERRMODE_EXCEPTION);
-$db->exec('CREATE TABLE IF NOT EXISTS stations (id INTEGER PRIMARY KEY AUTOINCREMENT, name TEXT NOT NULL, url TEXT NOT NULL, position INTEGER NOT NULL DEFAULT 0)');
-$db->exec('CREATE TABLE IF NOT EXISTS app_state (key TEXT PRIMARY KEY, value TEXT NOT NULL)');
-$columns = $db->query('PRAGMA table_info(stations)')->fetchAll(PDO::FETCH_COLUMN, 1);
-if (!in_array('icon_url', $columns, true)) $db->exec('ALTER TABLE stations ADD COLUMN icon_url TEXT');
-foreach (['stationuuid' => 'TEXT', 'homepage' => 'TEXT', 'countrycode' => 'TEXT', 'favicon' => 'TEXT', 'icon_checked_at' => 'TEXT'] as $column => $type) {
-    if (!in_array($column, $columns, true)) $db->exec("ALTER TABLE stations ADD COLUMN $column $type");
-}
-$method = $_SERVER['REQUEST_METHOD'];
-$action = $_GET['action'] ?? 'status';
-
 function out(array $data, int $code = 200): never {
     http_response_code($code); echo json_encode($data, JSON_UNESCAPED_UNICODE); exit;
 }
+
+header('Content-Type: application/json; charset=utf-8');
+header('Cache-Control: no-store');
+
+$method = $_SERVER['REQUEST_METHOD'];
+$action = $_GET['action'] ?? 'status';
 
 function knownStationIcon(string $name): string {
     $normalized = strtolower(trim(preg_replace('/\\s+/', ' ', $name) ?? $name));
@@ -90,6 +80,17 @@ function resolveRadioBrowserLogo(string $name, string $streamUrl, string $countr
     return '';
 }
 try {
+$dbPath = getenv('DB_PATH') ?: __DIR__ . '/data/radio.sqlite';
+$db = new PDO('sqlite:' . $dbPath);
+$db->setAttribute(PDO::ATTR_ERRMODE, PDO::ERRMODE_EXCEPTION);
+$db->exec('CREATE TABLE IF NOT EXISTS stations (id INTEGER PRIMARY KEY AUTOINCREMENT, name TEXT NOT NULL, url TEXT NOT NULL, position INTEGER NOT NULL DEFAULT 0)');
+$db->exec('CREATE TABLE IF NOT EXISTS app_state (key TEXT PRIMARY KEY, value TEXT NOT NULL)');
+$columns = $db->query('PRAGMA table_info(stations)')->fetchAll(PDO::FETCH_COLUMN, 1);
+if (!in_array('icon_url', $columns, true)) $db->exec('ALTER TABLE stations ADD COLUMN icon_url TEXT');
+foreach (['stationuuid' => 'TEXT', 'homepage' => 'TEXT', 'countrycode' => 'TEXT', 'favicon' => 'TEXT', 'icon_checked_at' => 'TEXT'] as $column => $type) {
+    if (!in_array($column, $columns, true)) $db->exec("ALTER TABLE stations ADD COLUMN $column $type");
+}
+
     $allowedMethods = [
         'version' => ['GET'], 'directory-search' => ['GET'], 'stations' => ['GET'], 'status' => ['GET'],
         'resolve-icon' => ['POST'], 'resolve-missing-icons' => ['POST'],
