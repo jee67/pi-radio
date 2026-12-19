@@ -118,12 +118,13 @@ function stopDirectoryPreview(message='Preview gestopt.'){
  const status=document.getElementById('preview-status');if(status)status.textContent=message;
 }
 function previewErrorDetail(error=null){return playbackErrorMessage(error,directoryPreview.error);}
+async function diagnosePreview(url){try{const r=await fetch('preview.php?diagnose=1&url='+encodeURIComponent(url),{cache:'no-store'});const j=await r.json();if(j&&j.message)return j.message;}catch(e){}return null;}
 async function toggleDirectoryPreview(station,button){
  if(activePreviewUrl===station.url){stopDirectoryPreview();return;}
  stopDirectoryPreview('Preview wordt gestart: '+station.name);
  const requestId=previewRequestId;
  activePreviewUrl=station.url;activePreviewButton=button;button.textContent='Laden…';button.disabled=false;
- directoryPreview.onerror=()=>{if(requestId===previewRequestId){const detail=previewErrorDetail();stopDirectoryPreview('Voorbeluistering mislukt voor '+station.name+'. '+detail);}};
+ directoryPreview.onerror=async()=>{if(requestId===previewRequestId){const detail=await diagnosePreview(station.url)||previewErrorDetail();if(requestId===previewRequestId)stopDirectoryPreview('Voorbeluistering mislukt voor '+station.name+'. '+detail);}};
  directoryPreview.onplaying=()=>{if(requestId===previewRequestId){if(activePreviewButton===button){button.textContent='Ⅱ Stop';button.disabled=false;}document.getElementById('preview-status').textContent='Voorbeluistering speelt: '+station.name;}};
  directoryPreview.src='preview.php?url='+encodeURIComponent(station.url);
  try{
@@ -133,7 +134,7 @@ async function toggleDirectoryPreview(station,button){
   document.getElementById('preview-status').textContent='Voorbeluistering gestart: '+station.name;
  }catch(error){
   if(requestId===previewRequestId){
-   const detail=previewErrorDetail(error);
+   const detail=await diagnosePreview(station.url)||previewErrorDetail(error);
    stopDirectoryPreview('Voorbeluistering mislukt voor '+station.name+'. '+detail);
   }
  }
