@@ -57,6 +57,67 @@ if (!function_exists('curl_init')) {
     http_response_code(503); exit('Previewcomponent niet beschikbaar');
 }
 $url = trim((string)($_GET['url'] ?? ''));
+if (($_GET['diagnose'] ?? '') === '1') {
+    $target = publicStreamTarget($url);
+    if ($target === null) {
+        header('Content-Type: application/json; charset=utf-8');
+        http_response_code(403);
+        echo json_encode(['category' => 'invalid_target', 'message' => 'Deze stream gebruikt een ongeldig of niet-toegestaan serveradres.']);
+        exit;
+    }
+    [$parts, $host, $ip, $port] = $target;
+    $scheme = strtolower((string)$parts['scheme']);
+    $resolve = filter_var($host, FILTER_VALIDATE_IP, FILTER_FLAG_IPV4) ? [] : [$host . ':' . $port . ':' . $ip];
+    $probe = curl_init($url);
+    curl_setopt_array($probe, [
+        CURLOPT_CONNECT_ONLY => true,
+        CURLOPT_CONNECTTIMEOUT => 8,
+        CURLOPT_TIMEOUT => 10,
+        CURLOPT_NOSIGNAL => true,
+        CURLOPT_SSL_VERIFYPEER => true,
+        CURLOPT_SSL_VERIFYHOST => 2,
+        CURLOPT_IPRESOLVE => CURL_IPRESOLVE_V4,
+        CURLOPT_RESOLVE => $resolve,
+        CURLOPT_FRESH_CONNECT => true,
+        CURLOPT_FORBID_REUSE => true,
+        CURLOPT_USERAGENT => 'JEE-Pi-Radio/1.5.0'
+    ]);
+    $connected = curl_exec($probe);
+    $errno = curl_errno($probe);
+    $detail = curl_error($probe);
+    curl_close($probe);
+    $category = 'unclassified';
+    $message = 'De verbinding met deze radiozender kon niet worden gecontroleerd.';
+    if ($connected !== false) {
+        $category = 'connection_ok';
+        $message = 'De serververbinding en beveiligingscontrole zijn in orde. De browser kan de ontvangen audio mogelijk niet verwerken.';
+    } elseif (in_array($errno, [51, 60, 77], true)) {
+        $category = 'tls_certificate';
+        if (preg_match('/(does not match|no alternative certificate subject name|subject name.*match|hostname.*match)/i', $detail)) {
+            $category = 'tls_hostname_mismatch';
+            $message = 'Het beveiligingscertificaat hoort niet bij het gebruikte serveradres. Controleer de stream-URL.';
+        } else {
+            $message = 'Het beveiligingscertificaat van deze radiozender kan niet worden gecontroleerd.';
+        }
+    } elseif ($errno === 6) {
+        $category = 'dns';
+        $message = 'De servernaam van deze radiozender kan niet worden gevonden.';
+    } elseif ($errno === 7) {
+        $category = 'connection';
+        $message = 'Er kan geen verbinding met deze radiozender worden gemaakt.';
+    } elseif ($errno === 28) {
+        $category = 'timeout';
+        $message = 'De radiozender reageert niet binnen de verwachte tijd.';
+    } elseif (in_array($errno, [35, 91], true)) {
+        $category = 'tls';
+        $message = 'De beveiligde verbinding met deze radiozender kan niet tot stand worden gebracht.';
+    }
+    header('Content-Type: application/json; charset=utf-8');
+    header('Cache-Control: no-store');
+    http_response_code($connected !== false ? 200 : 502);
+    echo json_encode(['category' => $category, 'message' => $message]);
+    exit;
+}
 if ($url === '' || strlen($url) > 2048) {
     http_response_code(400); exit('Ongeldige stream-URL');
 }

@@ -76,6 +76,17 @@
     'De radiozender reageert niet op tijd. Probeer het later opnieuw.': 'The station is not responding in time. Try again later.',
     'De stream kon niet worden afgespeeld. Controleer de stream-URL of probeer het later opnieuw.': 'The stream could not be played. Check the stream URL or try again later.',
     'Afspelen mislukt: ': 'Playback failed: ',
+    'Het beveiligingscertificaat hoort niet bij het gebruikte serveradres. Controleer de stream-URL.': 'The security certificate does not match the server address being used. Check the stream URL.',
+    'Het beveiligingscertificaat van deze radiozender kan niet worden gecontroleerd.': 'The security certificate of this station cannot be verified.',
+    'De beveiligde verbinding met deze radiozender kan niet tot stand worden gebracht.': 'A secure connection to this station cannot be established.',
+    'De servernaam van deze radiozender kan niet worden gevonden.': 'The server name of this station could not be found.',
+    'Er kan geen verbinding met deze radiozender worden gemaakt.': 'A connection to this station could not be established.',
+    'De radiozender reageert niet binnen de verwachte tijd.': 'The station did not respond within the expected time.',
+    'De verbinding met deze radiozender kon niet worden gecontroleerd.': 'The connection to this station could not be verified.',
+    'De serververbinding en beveiligingscontrole zijn in orde. De browser kan de ontvangen audio mogelijk niet verwerken.': 'The server connection and security check are successful. The browser may not be able to process the received audio.',
+    'Deze stream gebruikt een ongeldig of niet-toegestaan serveradres.': 'This stream uses an invalid or disallowed server address.',
+    'De ontvangen stream gebruikt een audioformaat dat de afspeelmodule niet kan verwerken.': 'The received stream uses an audio format that the playback service cannot process.',
+    'De radioafspeelmodule kon de stream niet openen. Controleer de stream-URL of probeer het later opnieuw.': 'The radio playback service could not open the stream. Check the stream URL or try again later.',
     'De radioafspeelmodule is niet bereikbaar. Controleer of de MPD-service actief is.': 'The radio playback service is unavailable. Check whether the MPD service is running.',
     'De radioafspeelmodule kan deze stream niet afspelen. Controleer de stream-URL of probeer een andere stream.': 'The radio playback service cannot play this stream. Check the stream URL or try another stream.',
     'De radioafspeelmodule reageert niet goed. Probeer het opnieuw.': 'The radio playback service is not responding correctly. Try again.',
@@ -142,6 +153,14 @@
   function translate(value) {
     const dictionary = language === 'en' ? translations : reverse;
     if (Object.prototype.hasOwnProperty.call(dictionary, value)) return dictionary[value];
+    let playbackMatch = value.match(/^Voorbeluistering mislukt voor (.*)\. (.*)$/);
+    if (language === 'en' && playbackMatch) return 'Preview failed for ' + playbackMatch[1] + '. ' + (dictionary[playbackMatch[2]] || playbackMatch[2]);
+    playbackMatch = value.match(/^Preview failed for (.*)\. (.*)$/);
+    if (language === 'nl' && playbackMatch) return 'Voorbeluistering mislukt voor ' + playbackMatch[1] + '. ' + (dictionary[playbackMatch[2]] || playbackMatch[2]);
+    playbackMatch = value.match(/^Afspelen mislukt: (.*)$/);
+    if (language === 'en' && playbackMatch) return 'Playback failed: ' + (dictionary[playbackMatch[1]] || playbackMatch[1]);
+    playbackMatch = value.match(/^Playback failed: (.*)$/);
+    if (language === 'nl' && playbackMatch) return 'Afspelen mislukt: ' + (dictionary[playbackMatch[1]] || playbackMatch[1]);
     if (language === 'en') {
       let match = value.match(/^Zender “(.*)” verwijderen\?$/);
       if (match) return 'Remove station “' + match[1] + '”?';
