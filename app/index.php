@@ -18,7 +18,7 @@ require __DIR__ . '/version.php';
 </div>
 </main><script>
 const api='api.php';
-async function request(action,opts={}){const r=await fetch(api+'?action='+action,opts);const j=await r.json();if(!r.ok||j.error)throw Error(j.error||'Fout');return j}
+async function request(action,opts={}){const r=await fetch(api+'?action='+action,opts);const j=await r.json();if(!r.ok||j.error){const message=j.error||'Fout';throw Error(window.JEE_TRANSLATE?window.JEE_TRANSLATE(message):message)}return j}
 function showPage(page){document.querySelectorAll('.page').forEach(el=>el.hidden=el.id!=='page-'+page);document.querySelectorAll('.nav button').forEach(el=>el.classList.toggle('active',el.dataset.page===page));if(page==='play')loadStations().catch(e=>console.error(e));}
 const browserPlayer=document.getElementById('browser-player');let browserPlaybackEnabled=false;
 function updateBrowserButton(){const button=document.getElementById('browser-play-button');if(!button)return;button.textContent=browserPlaybackEnabled?'Ⅱ Browser uit':'▶ Browser aan';button.setAttribute('aria-pressed',browserPlaybackEnabled?'true':'false');}
