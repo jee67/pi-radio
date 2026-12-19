@@ -1,10 +1,6 @@
-# JEE Pi Radio
+# Pi Radio
 
 Zelfstandige internetradio voor Raspberry Pi 3B, met een lichte webinterface en audio via een ALSA-uitgang.
-
-## Doel
-
-JEE Pi Radio wordt een zelfstandig project en blijft gescheiden van JEE Internet Radio en Retuner.
 
 ## Vastgestelde uitgangspunten
 
@@ -71,7 +67,11 @@ docker compose restart mpd
 docker compose logs --tail=50 mpd
 ```
 
-## Taalinstelling\n\nDe webinterface ondersteunt Nederlands en Engels. De taalkeuze staat rechtsboven onder het wereldbolpictogram en wordt lokaal in de browser bewaard. Alleen vaste teksten van JEE Pi Radio worden vertaald; namen, metadata en directorygegevens van radiostations blijven ongewijzigd. Vertalingen staan centraal in `app/i18n.js`, zodat extra talen later kunnen worden toegevoegd.\n\n## Technische aandachtspunten
+## Taalinstelling
+
+De webinterface ondersteunt Nederlands en Engels. De taalkeuze staat rechtsboven onder het wereldbolpictogram en wordt lokaal in de browser bewaard. Alleen vaste teksten van Pi Radio worden vertaald; namen, metadata en directorygegevens van radiostations blijven ongewijzigd. Vertalingen staan centraal in `app/i18n.js`, zodat extra talen later kunnen worden toegevoegd.
+
+## Technische aandachtspunten
 
 - MPD moet in Docker toegang krijgen tot de ALSA-audioapparatuur van de Pi.
 - De geselecteerde ALSA-uitgang moet op het doelapparaat aanwezig zijn.
