@@ -16,6 +16,10 @@
     'Vorige zender': 'Previous station',
     'Volgende zender': 'Next station',
     'Afspelen': 'Play',
+    '▶ Afspelen': '▶ Play',
+    'Ⅱ Pauze': 'Ⅱ Pause',
+    '▶ Browser aan': '▶ Browser audio on',
+    'Ⅱ Browser uit': 'Ⅱ Browser audio off',
     'Pauze': 'Pause',
     'Browser aan': 'Browser audio on',
     'Browser uit': 'Browser audio off',
@@ -128,7 +132,12 @@
 
   function isExternalContent(node) {
     const parent = node.parentElement;
-    return !!(parent && parent.closest('#current, #track-info, .station-label, .manager-name, .result-name, .meta'));
+    if (!parent) return false;
+    const current = parent.closest('#current');
+    if (current && node.nodeValue.trim() !== 'Geen zender geselecteerd') return true;
+    const track = parent.closest('#track-info');
+    if (track && node.nodeValue.trim() !== 'Selecteer een zender') return true;
+    return !!parent.closest('.station-label, .manager-name, .result-name, .meta');
   }
 
   function translateTextNodes(root) {
