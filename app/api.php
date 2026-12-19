@@ -94,7 +94,7 @@ foreach (['stationuuid' => 'TEXT', 'homepage' => 'TEXT', 'countrycode' => 'TEXT'
     $allowedMethods = [
         'version' => ['GET'], 'directory-search' => ['GET'], 'stations' => ['GET'], 'status' => ['GET'],
         'resolve-icon' => ['POST'], 'resolve-missing-icons' => ['POST'],
-        'station' => ['POST', 'DELETE'], 'station-order' => ['POST'],
+        'station' => ['POST', 'PUT', 'DELETE'], 'station-order' => ['POST'],
         'play' => ['POST'], 'pause' => ['POST'], 'resume' => ['POST'], 'tune' => ['POST'],
         'stop' => ['POST'], 'volume' => ['POST'], 'mute' => ['POST'],
     ];
@@ -190,6 +190,26 @@ foreach (['stationuuid' => 'TEXT', 'homepage' => 'TEXT', 'countrycode' => 'TEXT'
             trim((string)($in['stationuuid'] ?? '')), trim((string)($in['homepage'] ?? '')),
             strtoupper(trim((string)($in['countrycode'] ?? ''))), trim((string)($in['favicon'] ?? ''))]);
         out(['ok'=>true,'id'=>(int)$db->lastInsertId()]);
+    }
+    if ($action === 'station' && $method === 'PUT') {
+        $in = json_decode(file_get_contents('php://input'), true);
+        if (!is_array($in)) out(['error' => 'Ongeldige invoer'], 400);
+        $id = (int)($in['id'] ?? 0);
+        $name = trim((string)($in['name'] ?? ''));
+        $url = trim((string)($in['url'] ?? ''));
+        if ($id < 1) out(['error' => 'Ongeldige zender'], 422);
+        if ($name === '' || strlen($name) > 160 || strlen($url) > 2048
+            || !filter_var($url, FILTER_VALIDATE_URL)
+            || !in_array(strtolower((string)parse_url($url, PHP_URL_SCHEME)), ['http', 'https'], true)
+            || !parse_url($url, PHP_URL_HOST)) {
+            out(['error' => 'Vul een zendernaam en een geldige HTTP(S)-stream-URL in'], 422);
+        }
+        $check = $db->prepare('SELECT id FROM stations WHERE id=?');
+        $check->execute([$id]);
+        if (!$check->fetchColumn()) out(['error' => 'Zender niet gevonden'], 404);
+        $update = $db->prepare('UPDATE stations SET name=?, url=? WHERE id=?');
+        $update->execute([$name, $url, $id]);
+        out(['ok' => true, 'id' => $id]);
     }
     if ($action === 'station' && $method === 'DELETE') {
         $q=$db->prepare('DELETE FROM stations WHERE id=?'); $q->execute([(int)($_GET['id']??0)]); out(['ok'=>true]);
