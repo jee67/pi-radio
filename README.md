@@ -84,6 +84,8 @@ De webinterface ondersteunt Nederlands en Engels. De taalkeuze staat rechtsboven
 
 De webinterface en API hebben momenteel geen ingebouwde gebruikersauthenticatie. Gebruik Pi Radio daarom uitsluitend op een vertrouwd, afgeschermd lokaal netwerk. Stel de applicatie niet rechtstreeks bloot aan het internet. Voor toegang van buiten het eigen netwerk is een VPN of een reverse proxy met sterke authenticatie en HTTPS vereist. Beperk daarnaast de netwerktoegang tot vertrouwde apparaten.
 
+De API controleert de HTTP-methode per actie. Het ophalen van externe stationlogo's is beperkt tot publiek bereikbare IPv4-doelen en valideert redirects opnieuw om misbruik als server-side request forgery (SSRF) tegen te gaan. Interne foutdetails worden niet als API-foutmelding aan de client teruggegeven.
+
 ## Technische aandachtspunten
 
 - MPD moet in Docker toegang krijgen tot de ALSA-audioapparatuur van de Pi.
@@ -105,7 +107,13 @@ De webinterface en API hebben momenteel geen ingebouwde gebruikersauthenticatie.
 
 ## Releasebeleid
 
-Release 1.0.0 markeert de eerste stabiele basisrelease. Release 1.1.0 voegt onafhankelijke browserweergave van de geselecteerde zender toe en bewaart de Radio Browser-filter- en sorteerinstellingen lokaal per browser. Release 1.1.2 stelt de HiFiBerry DAC+ RCA in als standaard audio-uitgang en gebruikt daarvoor een stabiele ALSA-kaart-ID. Release 1.2.0 introduceert een taalkeuze voor de webinterface met Nederlands als standaardtaal en Engels als tweede taal. De taalkeuze wordt per browser bewaard; zendernamen, streammetadata en gegevens uit Radio Browser blijven in de oorspronkelijke taal. De software wordt handmatig beheerd via Linux op de Raspberry Pi.
+- **1.0.0** markeert de eerste stabiele basisrelease.
+- **1.1.0** voegt onafhankelijke browserweergave van de geselecteerde zender toe en bewaart de Radio Browser-filter- en sorteerinstellingen lokaal per browser.
+- **1.1.2** stelt de HiFiBerry DAC+ RCA in als standaard audio-uitgang en gebruikt daarvoor een stabiele ALSA-kaart-ID.
+- **1.2.0** introduceert een taalkeuze voor de webinterface met Nederlands als standaardtaal en Engels als tweede taal. De taalkeuze wordt per browser bewaard; zendernamen, streammetadata en gegevens uit Radio Browser blijven in de oorspronkelijke taal.
+- **1.2.1** verbetert de API-beveiliging: acties controleren de toegestane HTTP-methode, het ophalen van logo's valideert publieke netwerkbestemmingen en redirects, en API-foutmeldingen geven geen interne foutdetails meer prijs.
+
+Software wordt handmatig beheerd via Linux op de Raspberry Pi. De versienummers in deze documentatie beschrijven de applicatieversies; een officiële GitHub-release wordt afzonderlijk gepubliceerd.
 
 ## Status
 
