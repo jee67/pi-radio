@@ -4,7 +4,7 @@ Standalone internet radio for Raspberry Pi 3B, with a lightweight web interface 
 
 ## Established design decisions
 
-- Target platform: Raspberry Pi 3B; preparation address: `10.0.0.186`.
+- Target platform: Raspberry Pi 3B. Configure the local network address for your own environment.
 - Operating system: Raspberry Pi OS Lite 64-bit (to be verified on the device).
 - Deployment: Docker Compose.
 - Audio engine: MPD.
@@ -70,6 +70,10 @@ After changing `mpd/mpd.conf`, run:
 docker compose restart mpd
 docker compose logs --tail=50 mpd
 ```
+
+## Security and network access
+
+The web interface and API do not currently provide built-in user authentication. Use Pi Radio only on a trusted, protected local network. Do not expose the application directly to the internet. Remote access requires a VPN or a reverse proxy configured with strong authentication and HTTPS. Also restrict network access to trusted devices.
 
 ## Technical considerations
 
