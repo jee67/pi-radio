@@ -108,7 +108,7 @@ if (!in_array('category_id', $columns, true)) $db->exec('ALTER TABLE stations AD
     $allowedMethods = [
         'version' => ['GET'], 'directory-search' => ['GET'], 'stations' => ['GET'], 'categories' => ['GET', 'POST', 'PUT', 'DELETE'], 'status' => ['GET'],
         'resolve-icon' => ['POST'], 'resolve-missing-icons' => ['POST'],
-        'station' => ['POST', 'PUT', 'DELETE'], 'station-order' => ['POST'],
+        'station' => ['POST', 'PUT', 'DELETE'], 'station-category' => ['POST'], 'station-order' => ['POST'],
         'play' => ['POST'], 'pause' => ['POST'], 'resume' => ['POST'], 'tune' => ['POST'],
         'stop' => ['POST'], 'volume' => ['POST'], 'mute' => ['POST'],
     ];
