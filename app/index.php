@@ -132,12 +132,12 @@ document.getElementById('edit-category-form').addEventListener('submit',async ev
 document.getElementById('category-add-form').addEventListener('submit',async event=>{
  event.preventDefault();const input=document.getElementById('category-new-name');const name=input.value.trim();if(!name)return;
  const button=event.submitter;button.disabled=true;
- try{await request('categories',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({name})});input.value='';await loadCategories();}
+ try{await request('categories',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({name})});input.value='';await loadStations();}
  catch(error){alert(error.message)}finally{button.disabled=false;}
 });
 async function updateStationCategory(stationId,categoryId,select){
  select.disabled=true;
- try{await request('station-category',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({station_id:stationId,category_id:categoryId||null})});const station=savedStations.find(item=>String(item.id)===String(stationId));if(station){station.category_id=categoryId||null;station.category_name=categories.find(c=>String(c.id)===String(categoryId))?.name||null;}}
+ try{await request('station-category',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({station_id:stationId,category_id:categoryId||null})});const station=savedStations.find(item=>String(item.id)===String(stationId));if(station){station.category_id=categoryId||null;station.category_name=categories.find(c=>String(c.id)===String(categoryId))?.name||null;}renderStationTiles();}
  catch(error){alert(error.message);select.value=savedStations.find(item=>String(item.id)===String(stationId))?.category_id||'';}
  finally{select.disabled=false;}
 }
