@@ -198,7 +198,7 @@ if (!in_array('category_id', $columns, true)) $db->exec('ALTER TABLE stations AD
     if ($action === 'categories' && $method === 'POST') {
         $in = json_decode(file_get_contents('php://input'), true) ?: [];
         $name = trim((string)($in['name'] ?? ''));
-        if ($name === '' || strlen($name) > 120) out(['error' => 'Vul een categorienaam van maximaal 40 tekens in'], 422);
+        if ($name === '' || strlen($name) > 160) out(['error' => 'Vul een categorienaam van maximaal 40 tekens in'], 422);
         try {
             $q = $db->prepare('INSERT INTO categories(name) VALUES(?)');
             $q->execute([$name]);
