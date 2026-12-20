@@ -106,9 +106,9 @@ $db->exec('CREATE TABLE IF NOT EXISTS categories (id INTEGER PRIMARY KEY AUTOINC
 if (!in_array('category_id', $columns, true)) $db->exec('ALTER TABLE stations ADD COLUMN category_id INTEGER NULL');
 
     $allowedMethods = [
-        'version' => ['GET'], 'directory-search' => ['GET'], 'stations' => ['GET'], 'categories' => ['GET', 'POST', 'PUT', 'DELETE'], 'station-category' => ['POST'], 'status' => ['GET'],
+        'version' => ['GET'], 'directory-search' => ['GET'], 'stations' => ['GET'], 'categories' => ['GET', 'POST', 'PUT', 'DELETE'], 'status' => ['GET'],
         'resolve-icon' => ['POST'], 'resolve-missing-icons' => ['POST'],
-        'station' => ['POST', 'PUT', 'DELETE'], 'station-category' => ['POST'], 'categories' => ['GET', 'POST', 'PUT', 'DELETE'], 'station-order' => ['POST'],
+        'station' => ['POST', 'PUT', 'DELETE'], 'station-order' => ['POST'],
         'play' => ['POST'], 'pause' => ['POST'], 'resume' => ['POST'], 'tune' => ['POST'],
         'stop' => ['POST'], 'volume' => ['POST'], 'mute' => ['POST'],
     ];
@@ -198,7 +198,7 @@ if (!in_array('category_id', $columns, true)) $db->exec('ALTER TABLE stations AD
     if ($action === 'categories' && $method === 'POST') {
         $in = json_decode(file_get_contents('php://input'), true) ?: [];
         $name = trim((string)($in['name'] ?? ''));
-        if ($name === '' || mb_strlen($name) > 40) out(['error' => 'Vul een categorienaam van maximaal 40 tekens in'], 422);
+        if ($name === '' || strlen($name) > 120) out(['error' => 'Vul een categorienaam van maximaal 40 tekens in'], 422);
         try {
             $q = $db->prepare('INSERT INTO categories(name) VALUES(?)');
             $q->execute([$name]);
