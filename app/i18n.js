@@ -31,6 +31,25 @@
     'Mijn zenders': 'My stations',
     'Zenders laden…': 'Loading stations…',
     'Nog geen zenders vastgelegd.': 'No stations saved yet.',
+    'Categorieën': 'Categories',
+    'Categoriebeheer': 'Category management',
+    'Alle zenders': 'All stations',
+    'Geen categorie': 'No category',
+    'Geen zenders in deze categorie.': 'No stations in this category.',
+    'Nog geen categorieën aangemaakt.': 'No categories created yet.',
+    'Nieuwe categorie': 'New category',
+    'Toevoegen': 'Add',
+    'Categorie wijzigen': 'Edit category',
+    'Categorienaam': 'Category name',
+    'Categorie verwijderen': 'Delete category',
+    'Categorie voor ': 'Category for ',
+    'Deze categorienaam bestaat al': 'This category name already exists',
+    'Vul een categorienaam van maximaal 40 tekens in': 'Enter a category name of up to 40 characters',
+    'Categorie niet gevonden': 'Category not found',
+    'Ongeldige categorie': 'Invalid category',
+    'Ongeldige zender of categorie': 'Invalid station or category',
+    'Categorie “': 'Category “',
+    '” verwijderen? De zenders blijven behouden en worden niet gecategoriseerd.': '” — delete? Stations will be kept and become uncategorized.',
     'Zenderbeheer': 'Station management',
     'Zender bewerken': 'Edit station',
     'Bewerk ': 'Edit ',
@@ -180,7 +199,9 @@
       }
     }
     if (language === 'en') {
-      let match = value.match(/^Zender “(.*)” verwijderen\?$/);
+      let match = value.match(/^Categorie “(.*)” verwijderen\? De zenders blijven behouden en worden niet gecategoriseerd\.$/);
+      if (match) return 'Delete category “' + match[1] + '”? Stations will be kept and become uncategorized.';
+      match = value.match(/^Zender “(.*)” verwijderen\?$/);
       if (match) return 'Remove station “' + match[1] + '”?';
       match = value.match(/^Speel (.*) af$/);
       if (match) return 'Play ' + match[1];
