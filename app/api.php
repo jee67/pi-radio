@@ -102,11 +102,13 @@ if (!in_array('icon_url', $columns, true)) $db->exec('ALTER TABLE stations ADD C
 foreach (['stationuuid' => 'TEXT', 'homepage' => 'TEXT', 'countrycode' => 'TEXT', 'favicon' => 'TEXT', 'icon_checked_at' => 'TEXT'] as $column => $type) {
     if (!in_array($column, $columns, true)) $db->exec("ALTER TABLE stations ADD COLUMN $column $type");
 }
+$db->exec('CREATE TABLE IF NOT EXISTS categories (id INTEGER PRIMARY KEY AUTOINCREMENT, name TEXT NOT NULL COLLATE NOCASE UNIQUE)');
+if (!in_array('category_id', $columns, true)) $db->exec('ALTER TABLE stations ADD COLUMN category_id INTEGER NULL');
 
     $allowedMethods = [
-        'version' => ['GET'], 'directory-search' => ['GET'], 'stations' => ['GET'], 'status' => ['GET'],
+        'version' => ['GET'], 'directory-search' => ['GET'], 'stations' => ['GET'], 'categories' => ['GET', 'POST', 'PUT', 'DELETE'], 'station-category' => ['POST'], 'status' => ['GET'],
         'resolve-icon' => ['POST'], 'resolve-missing-icons' => ['POST'],
-        'station' => ['POST', 'PUT', 'DELETE'], 'station-order' => ['POST'],
+        'station' => ['POST', 'PUT', 'DELETE'], 'station-category' => ['POST'], 'categories' => ['GET', 'POST', 'PUT', 'DELETE'], 'station-order' => ['POST'],
         'play' => ['POST'], 'pause' => ['POST'], 'resume' => ['POST'], 'tune' => ['POST'],
         'stop' => ['POST'], 'volume' => ['POST'], 'mute' => ['POST'],
     ];
@@ -189,8 +191,74 @@ foreach (['stationuuid' => 'TEXT', 'homepage' => 'TEXT', 'countrycode' => 'TEXT'
         }
         out(['ok' => true, 'checked' => count($rows), 'resolved' => $resolved]);
     }
+    if ($action === 'categories' && $method === 'GET') {
+        $rows = $db->query('SELECT id, name FROM categories ORDER BY name COLLATE NOCASE, id')->fetchAll(PDO::FETCH_ASSOC);
+        out(['categories' => $rows]);
+    }
+    if ($action === 'categories' && $method === 'POST') {
+        $in = json_decode(file_get_contents('php://input'), true) ?: [];
+        $name = trim((string)($in['name'] ?? ''));
+        if ($name === '' || mb_strlen($name) > 40) out(['error' => 'Vul een categorienaam van maximaal 40 tekens in'], 422);
+        try {
+            $q = $db->prepare('INSERT INTO categories(name) VALUES(?)');
+            $q->execute([$name]);
+        } catch (PDOException $e) {
+            if (str_contains(strtolower($e->getMessage()), 'unique')) out(['error' => 'Deze categorienaam bestaat al'], 409);
+            throw $e;
+        }
+        out(['ok' => true, 'id' => (int)$db->lastInsertId()]);
+    }
+    if ($action === 'categories' && $method === 'PUT') {
+        $in = json_decode(file_get_contents('php://input'), true) ?: [];
+        $id = (int)($in['id'] ?? 0);
+        $name = trim((string)($in['name'] ?? ''));
+        if ($id < 1 || $name === '' || mb_strlen($name) > 40) out(['error' => 'Vul een categorienaam van maximaal 40 tekens in'], 422);
+        try {
+            $q = $db->prepare('UPDATE categories SET name=? WHERE id=?');
+            $q->execute([$name, $id]);
+        } catch (PDOException $e) {
+            if (str_contains(strtolower($e->getMessage()), 'unique')) out(['error' => 'Deze categorienaam bestaat al'], 409);
+            throw $e;
+        }
+        if ($q->rowCount() === 0 && !$db->query('SELECT 1 FROM categories WHERE id=' . $id)->fetchColumn()) out(['error' => 'Categorie niet gevonden'], 404);
+        out(['ok' => true]);
+    }
+    if ($action === 'categories' && $method === 'DELETE') {
+        $id = (int)($_GET['id'] ?? 0);
+        if ($id < 1) out(['error' => 'Ongeldige categorie'], 422);
+        $db->beginTransaction();
+        try {
+            $q = $db->prepare('UPDATE stations SET category_id=NULL WHERE category_id=?');
+            $q->execute([$id]);
+            $q = $db->prepare('DELETE FROM categories WHERE id=?');
+            $q->execute([$id]);
+            if ($q->rowCount() === 0) { $db->rollBack(); out(['error' => 'Categorie niet gevonden'], 404); }
+            $db->commit();
+        } catch (Throwable $e) {
+            if ($db->inTransaction()) $db->rollBack();
+            throw $e;
+        }
+        out(['ok' => true]);
+    }
+    if ($action === 'station-category' && $method === 'POST') {
+        $in = json_decode(file_get_contents('php://input'), true) ?: [];
+        $stationId = (int)($in['station_id'] ?? 0);
+        $categoryId = array_key_exists('category_id', $in) && $in['category_id'] !== null && $in['category_id'] !== '' ? (int)$in['category_id'] : null;
+        if ($stationId < 1 || ($categoryId !== null && $categoryId < 1)) out(['error' => 'Ongeldige zender of categorie'], 422);
+        $q = $db->prepare('SELECT id FROM stations WHERE id=?');
+        $q->execute([$stationId]);
+        if (!$q->fetchColumn()) out(['error' => 'Zender niet gevonden'], 404);
+        if ($categoryId !== null) {
+            $q = $db->prepare('SELECT id FROM categories WHERE id=?');
+            $q->execute([$categoryId]);
+            if (!$q->fetchColumn()) out(['error' => 'Categorie niet gevonden'], 404);
+        }
+        $q = $db->prepare('UPDATE stations SET category_id=? WHERE id=?');
+        $q->execute([$categoryId, $stationId]);
+        out(['ok' => true]);
+    }
     if ($action === 'stations' && $method === 'GET') {
-        $rows = $GLOBALS['db']->query('SELECT * FROM stations ORDER BY position, name')->fetchAll(PDO::FETCH_ASSOC);
+        $rows = $db->query('SELECT s.*, c.name AS category_name FROM stations s LEFT JOIN categories c ON c.id=s.category_id ORDER BY s.position, s.name')->fetchAll(PDO::FETCH_ASSOC);
         out(['stations' => $rows]);
     }
     if ($action === 'station' && $method === 'POST') {
