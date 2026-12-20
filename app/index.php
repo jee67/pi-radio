@@ -4,11 +4,14 @@ require __DIR__ . '/version.php';
 <html lang="nl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#111827"><link rel="icon" type="image/svg+xml" href="favicon.svg" sizes="any"><link rel="icon" href="favicon.ico" sizes="16x16 32x32 48x48"><link rel="apple-touch-icon" href="apple-touch-icon.png"><title>Pi Radio</title>
 <style>
 :root{color-scheme:dark;font-family:Arial,sans-serif;background:#101722;color:#f4f6fa}*{box-sizing:border-box}[hidden]{display:none!important}body{margin:0}.wrap{max-width:820px;margin:auto;padding:22px}.top{display:flex;align-items:center;justify-content:space-between;gap:14px}.top>.nav{flex:1;min-width:0;justify-content:center;flex-wrap:nowrap;margin-top:0;border-bottom:0;padding-bottom:0}.top>.nav button{white-space:nowrap;padding:10px 12px}.brand-line{display:flex;align-items:baseline;gap:9px;flex-wrap:wrap}.brand{font-size:22px;font-weight:700;letter-spacing:.4px}.version{font-size:12px;font-weight:600;color:#9ba9bb;letter-spacing:.3px}.sub{color:#9ba9bb;font-size:13px;margin-top:5px}.language{position:relative;flex:0 0 auto}.language-toggle{border:1px solid #43536a;border-radius:9px;background:#263b53;color:#fff;padding:8px 10px;font-size:16px;cursor:pointer}.language-menu{position:absolute;right:0;top:calc(100% + 6px);z-index:20;min-width:145px;padding:6px;background:#1b2736;border:1px solid #43536a;border-radius:10px;box-shadow:0 8px 24px #0008}.language-menu button{display:block;width:100%;padding:9px 10px;border:0;border-radius:7px;background:transparent;color:#f4f6fa;text-align:left;cursor:pointer}.language-menu button:hover{background:#30445d}.nav{display:flex;gap:8px;margin-top:20px;border-bottom:1px solid #304052;padding-bottom:10px}.nav button{border:0;border-radius:9px;background:transparent;color:#aab8c9;padding:11px 15px;font-size:15px;cursor:pointer}.nav button.active{background:#263b53;color:white}.panel{background:#1b2736;border:1px solid #2b3a4d;border-radius:16px;padding:20px;margin-top:18px}.now{width:100%;padding:16px 20px 14px;min-height:0;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;background:linear-gradient(145deg,#1d2b3d,#172333)}.player-kicker{font-size:11px;letter-spacing:1.6px;color:#aab8c9;text-transform:uppercase}.station-display{display:flex;align-items:center;justify-content:center;gap:14px;margin-top:9px;max-width:100%;width:100%}.station-icon{width:58px;height:58px;flex:0 0 58px;border-radius:10px;background:#263b53;display:flex;align-items:center;justify-content:center;overflow:hidden;color:#c5cfdb;font-size:28px}.station-icon img{width:100%;height:100%;object-fit:contain}.station{font-size:clamp(22px,3vw,30px);font-weight:700;line-height:1.15;margin:0;max-width:100%;min-width:0;overflow-wrap:anywhere;text-align:left}.track{font-size:15px;color:#c5cfdb;margin-top:7px;min-height:0}.state{color:#9ba9bb;margin-top:5px}.player-actions{display:flex;justify-content:center;align-items:center;gap:8px;flex-wrap:wrap;max-width:100%;margin-top:13px}.player-controls{display:flex;justify-content:center;align-items:center;gap:8px;margin-top:0;flex-wrap:wrap;width:auto}.player-controls .button{min-width:48px;min-height:42px;padding:9px 12px;font-size:15px}.player-controls .primary{min-width:112px;font-weight:700}.player-tools{display:flex;justify-content:center;gap:8px;margin-top:0;flex-wrap:nowrap}.player-tools .button{background:#263b53;padding:8px 12px}.station-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(135px,1fr));gap:9px}.manager-summary{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:12px 14px;margin-bottom:12px;border:1px solid #304052;border-radius:9px;background:#111b28}.manager-count{font-size:25px;font-weight:700}.manager-caption{font-size:11px;letter-spacing:1.5px;text-transform:uppercase;color:#9ba9bb}.manager-row{display:flex;align-items:center;gap:12px;padding:10px 0;border-top:1px solid #304052}.manager-play{display:flex;align-items:center;gap:12px;min-width:0;flex:1;background:transparent;border:0;color:#f4f6fa;padding:2px;text-align:left;cursor:pointer}.manager-play .saved-logo{width:42px;height:42px;flex:0 0 42px}.manager-name{font-weight:700;overflow-wrap:anywhere}dialog{width:min(440px,calc(100% - 32px));border:1px solid #43536a;border-radius:14px;background:#1b2736;color:#f4f6fa;padding:22px;box-shadow:0 18px 55px #000b}dialog::backdrop{background:#0009}.edit-station-form label{display:block;font-size:13px;color:#c5cfdb}.edit-station-form input{display:block}.edit-station-actions{display:flex;justify-content:flex-end;gap:8px;margin-top:12px}.manager-controls{display:flex;align-items:center;gap:6px}.manager-controls .button{min-width:38px;padding:8px 10px;font-size:15px}.manager-controls .button:disabled{opacity:.3}.station-tile{width:100%;min-width:0;min-height:64px;display:flex;align-items:center;gap:8px;text-align:left;padding:8px 10px}.station-tile .saved-logo{width:38px;height:38px;flex:0 0 38px}.station-tile .station-label{min-width:0;flex:1;font-size:13px;font-weight:600;line-height:1.25;overflow-wrap:anywhere}.button{border:0;border-radius:10px;background:#30445d;color:white;padding:11px 15px;font-size:14px;cursor:pointer}.button:disabled{opacity:.5;cursor:default}.primary{background:#1677d2}.volume{display:flex;align-items:center;gap:14px}.volume input{flex:1}.heading{font-size:17px;font-weight:700;margin-bottom:12px}.station-row,.result-row{display:flex;align-items:center;gap:10px;padding:12px 0;border-top:1px solid #304052}.station-row button,.result-row button{margin-left:auto;white-space:nowrap}.saved-logo{width:44px;height:44px;flex:0 0 44px;display:flex;align-items:center;justify-content:center;overflow:hidden;border-radius:7px;background:#263b53;color:#c5cfdb;font-size:25px}.saved-logo img{width:100%;height:100%;object-fit:contain;background:#fff;padding:3px}.muted{color:#9ba9bb;font-size:13px}input{accent-color:#2388e8}input[type=text],input[type=url],select{width:100%;padding:11px;border:1px solid #43536a;border-radius:8px;background:#111b28;color:white;margin:5px 0 10px}.formrow{display:grid;grid-template-columns:1fr 1fr;gap:10px}.searchfilters{display:grid;grid-template-columns:2fr 1fr 1fr 1fr;gap:10px}.directory-name{margin-bottom:2px}.directory-actions{display:flex;gap:10px;flex-wrap:wrap;margin-top:2px}.directory-app-status{margin-top:16px}.page[hidden]{display:none}.meta{font-size:12px;color:#9ba9bb;margin-top:4px}.result-logo{width:44px;height:44px;flex:0 0 44px;display:flex;align-items:center;justify-content:center;overflow:hidden;border-radius:7px;background:#263b53;color:#c5cfdb;font-size:25px}.result-logo img{width:100%;height:100%;object-fit:contain;border-radius:7px;background:#fff;padding:3px}.result-info{min-width:0;flex:1}.result-name{font-weight:700}.result-row{align-items:center}.result-row>.directory-actions{margin-left:auto;margin-top:0;flex-wrap:nowrap}.status{font-size:12px;color:#9ba9bb;margin:8px 0}.empty{padding:14px 0;color:#9ba9bb}.sort-controls{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin:12px 0}.sort-controls .button{padding:8px 11px}.sort-controls[hidden]{display:none}@media(max-width:760px){.top{flex-wrap:wrap}.top>.nav{order:3;flex:0 0 100%;justify-content:flex-start;overflow-x:auto}.top>.nav button{flex:0 0 auto}}@media(max-width:600px){.wrap{padding:14px}.formrow,.searchfilters{grid-template-columns:1fr}.result-row{flex-wrap:wrap}.result-row button{margin-left:0}.nav button{flex:1;padding:10px 6px}.now{padding:14px 12px}.player-controls{gap:6px}.player-controls .button{min-width:42px;padding:8px 9px}.player-controls .primary{min-width:100px}.station-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.manager-row{gap:7px}.manager-controls{gap:4px}.manager-controls .button{min-width:34px;padding:8px 8px}.manager-play{gap:8px}.manager-play .saved-logo{width:36px;height:36px;flex-basis:36px}}
+
+.category-filters{display:flex;gap:8px;flex-wrap:wrap}.category-filters .button{padding:9px 14px}.category-filters .button.active{background:#1677d2}.category-add-row{display:flex;align-items:center;gap:10px}.category-add-row input{flex:1;min-width:0}.category-manager-row{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:10px 0;border-top:1px solid #304052}.category-manager-name{font-weight:600;min-width:0;overflow-wrap:anywhere}.manager-category-select{width:125px;max-width:28vw;margin:0;padding:8px;font-size:12px}.category-add-form label{display:block;color:#c5cfdb;font-size:13px}@media(max-width:600px){.manager-category-select{width:105px;max-width:24vw}.category-add-row{align-items:flex-start}.category-add-row button{white-space:nowrap}}
 </style></head><body><main class="wrap">
 <header class="top"><div><div class="brand-line"><div class="brand">Pi Radio</div><span class="version">v<?= htmlspecialchars(APP_VERSION, ENT_QUOTES, 'UTF-8') ?></span></div><div class="sub">Internet radio · Raspberry Pi</div></div><nav class="nav" aria-label="Hoofdmenu"><button class="active" data-page="play" onclick="showPage('play')">1. Afspelen</button><button data-page="search" onclick="showPage('search')">2. Zenders zoeken</button></nav><div class="muted" id="connection">Verbinden…</div><div class="language"><button class="language-toggle" id="language-toggle" type="button" aria-label="Taal kiezen" title="Taal kiezen">🌐</button><div class="language-menu" id="language-menu" hidden><button type="button" data-language="nl">🇳🇱 Nederlands</button><button type="button" data-language="en">🇬🇧 English</button></div></div></header>
 <div id="page-play" class="page">
 <section class="panel now"><div class="player-kicker">NU AAN HET SPELEN</div><div class="station-display"><div class="station-icon" id="station-icon"><span>♫</span></div><div class="station" id="current">Geen zender geselecteerd</div></div><div class="track" id="track-info">Selecteer een zender</div><div class="state" id="state">Gestopt</div><div class="player-actions"><div class="player-controls"><button class="button" aria-label="Vorige zender" title="Vorige zender" onclick="changeStation('previous')">|◀</button><button class="button primary" id="play-button" onclick="togglePlay()">▶ Afspelen</button><button class="button" aria-label="Volgende zender" title="Volgende zender" onclick="changeStation('next')">▶|</button><button class="button" onclick="control('stop')">■</button><button class="button" id="browser-play-button" onclick="toggleBrowserPlayback()" aria-pressed="false">▶ Browser aan</button></div></div><audio id="browser-player" preload="none"></audio></section>
 <section class="panel"><div class="heading">Volume</div><div class="volume"><span>−</span><input id="volume" type="range" min="0" max="100" value="50" oninput="setVolume(this.value)"><strong id="voltext">50%</strong><button class="button" id="mute-button" onclick="control('mute')">Mute</button></div></section>
+<section class="panel"><div class="heading">Categorieën</div><div id="category-filters" class="category-filters"><button type="button" class="button active" data-category-filter="all">Alle zenders</button></div></section>
 <section class="panel"><div class="heading">Mijn zenders</div><div id="stations" class="station-grid"><div class="muted">Zenders laden…</div></div></section>
 </div>
 <div id="page-search" class="page" hidden>
@@ -29,6 +32,8 @@ require __DIR__ . '/version.php';
 </dialog>
 <section class="panel"><div class="heading">Online zenderdirectory</div><div class="muted">Zoek in Radio Browser op zendernaam, land of genre. Kies daarna ‘Vastleggen’ om de zender aan Mijn zenders toe te voegen.</div>
 <form id="search-form"><div class="directory-name"><label>Naam of zoekterm<input name="name" type="text" placeholder="Bijvoorbeeld NPO of Radio 2"></label></div><div class="formrow"><label>Land<input name="country" type="text" placeholder="Bijvoorbeeld Netherlands"></label><label>Taal<input name="language" type="text" placeholder="Bijvoorbeeld Dutch"></label></div><div class="formrow"><label>Genre / tag<input name="tag" type="text" placeholder="Bijvoorbeeld jazz"></label><label>Codec<select name="codec"><option value="">Alle codecs</option><option value="AAC">AAC</option><option value="MP3">MP3</option><option value="OGG">OGG</option><option value="FLAC">FLAC</option><option value="OPUS">OPUS</option><option value="WMA">WMA</option></select></label></div><div class="directory-actions"><button class="button primary" id="search-button">Zoek stations</button><button type="button" class="button" id="clear-search">Filters wissen</button></div></form><div id="search-status" class="status" aria-live="polite"></div><div id="preview-status" class="status" aria-live="polite">Geen preview actief.</div><audio id="directory-preview" preload="none"></audio><div class="muted directory-app-status" id="directory-app-status">Applicatie actief</div><div id="sort-controls" class="sort-controls" hidden><span class="muted">Sorteren:</span><button type="button" class="button" id="sort-name">Zendernaam ↑</button><button type="button" class="button" id="sort-codec">Compressie ↑</button></div><div id="search-results"></div></section>
+<section class="panel"><div class="heading">Categoriebeheer</div><form id="category-add-form" class="category-add-form"><label for="category-new-name">Nieuwe categorie</label><div class="category-add-row"><input id="category-new-name" type="text" maxlength="40" required><button type="submit" class="button primary">Toevoegen</button></div></form><div id="category-list"><div class="muted">Categorieën laden…</div></div></section>
+<dialog id="edit-category-dialog" aria-labelledby="edit-category-title"><form id="edit-category-form" class="edit-station-form"><div class="heading" id="edit-category-title">Categorie wijzigen</div><input type="hidden" id="edit-category-id"><label for="edit-category-name">Categorienaam</label><input id="edit-category-name" type="text" maxlength="40" required><div class="edit-station-actions"><button type="button" class="button" id="edit-category-cancel">Annuleren</button><button type="submit" class="button primary" id="edit-category-save">Opslaan</button></div></form></dialog>
 </div>
 </main><script>
 const api='api.php';
@@ -68,7 +73,121 @@ async function backfillMissingStationLogos(){
  }catch(e){console.warn('Logo-aanvulling niet voltooid:',e.message)}
  finally{logoBackfillRunning=false}
 }
-async function loadStations(){const j=await request('stations');savedStations=j.stations||[];const count=document.getElementById('directory-app-status');if(count)count.textContent='Applicatie actief · '+savedStations.length+' opgeslagen zenders.';const countEl=document.getElementById('station-count');if(countEl)countEl.textContent=String(savedStations.length);const grid=document.getElementById('stations');if(grid){grid.innerHTML='';grid.className='station-grid';if(!savedStations.length){grid.className='muted';grid.textContent='Nog geen zenders vastgelegd.';}else{savedStations.forEach(s=>{const tile=document.createElement('button');tile.type='button';tile.className='button station-tile';tile.title='Speel '+s.name+' af';tile.onclick=()=>selectStation(s.id);const logoBox=document.createElement('div');logoBox.className='saved-logo';if(s.icon_url){const img=document.createElement('img');img.src=s.icon_url;img.alt='';img.loading='lazy';img.referrerPolicy='no-referrer';img.onerror=()=>{logoBox.innerHTML='<span>♫</span>'};logoBox.append(img)}else{logoBox.innerHTML='<span>♫</span>'}const name=document.createElement('span');name.className='station-label';name.textContent=s.name;tile.append(logoBox,name);grid.append(tile)});}}const manager=document.getElementById('managed-stations');if(manager){manager.innerHTML='';if(!savedStations.length){manager.className='muted';manager.textContent='Nog geen zenders vastgelegd.';}else{manager.className='';savedStations.forEach((s,index)=>{const row=document.createElement('div');row.className='manager-row';const play=document.createElement('button');play.type='button';play.className='manager-play';play.title='Speel '+s.name+' af';play.onclick=()=>selectStation(s.id);const logoBox=document.createElement('div');logoBox.className='saved-logo';if(s.icon_url){const img=document.createElement('img');img.src=s.icon_url;img.alt='';img.loading='lazy';img.referrerPolicy='no-referrer';img.onerror=()=>{logoBox.innerHTML='<span>♫</span>'};logoBox.append(img)}else{logoBox.innerHTML='<span>♫</span>'}const name=document.createElement('span');name.className='manager-name';name.textContent=s.name;play.append(logoBox,name);const controls=document.createElement('div');controls.className='manager-controls';const edit=document.createElement('button');edit.type='button';edit.className='button';edit.textContent='✎';edit.title='Bewerk '+s.name;edit.setAttribute('aria-label','Bewerk '+s.name);edit.onclick=()=>openStationEditor(s);const remove=document.createElement('button');remove.type='button';remove.className='button';remove.textContent='×';remove.title='Verwijder '+s.name;remove.setAttribute('aria-label','Verwijder '+s.name);remove.onclick=async()=>{if(!confirm('Zender “'+s.name+'” verwijderen?'))return;remove.disabled=true;try{await request('station&id='+encodeURIComponent(s.id),{method:'DELETE'});await loadStations();}catch(e){remove.disabled=false;alert(e.message)}};const up=document.createElement('button');up.type='button';up.className='button';up.textContent='↑';up.title='Verplaats omhoog';up.disabled=index===0;up.onclick=()=>moveStation(s.id,'up');const down=document.createElement('button');down.type='button';down.className='button';down.textContent='↓';down.title='Verplaats omlaag';down.disabled=index===savedStations.length-1;down.onclick=()=>moveStation(s.id,'down');controls.append(edit,remove,up,down);row.append(play,controls);manager.append(row)});}}if(directoryStations.length)renderDirectoryStations();if(!logoBackfillRunning)backfillMissingStationLogos();}
+let categories=[];
+let selectedCategoryId='all';
+async function loadCategories(){
+ const result=await request('categories');
+ categories=(result.categories||[]).sort((a,b)=>a.name.localeCompare(b.name,'nl',{sensitivity:'base'}));
+ renderCategoryFilters();
+ renderCategoryManager();
+}
+function renderCategoryFilters(){
+ const host=document.getElementById('category-filters');
+ if(!host)return;
+ host.innerHTML='';
+ const all=document.createElement('button');
+ all.type='button';all.className='button'+(selectedCategoryId==='all'?' active':'');
+ all.textContent='Alle zenders';all.onclick=()=>selectCategory('all');host.append(all);
+ categories.forEach(category=>{
+  const button=document.createElement('button');
+  button.type='button';button.className='button'+(String(selectedCategoryId)===String(category.id)?' active':'');
+  button.textContent=category.name;button.onclick=()=>selectCategory(String(category.id));host.append(button);
+ });
+}
+function selectCategory(id){selectedCategoryId=id;renderCategoryFilters();renderStationTiles();}
+function renderCategoryManager(){
+ const host=document.getElementById('category-list');if(!host)return;
+ host.innerHTML='';
+ if(!categories.length){host.className='muted';host.textContent='Nog geen categorieën aangemaakt.';return;}
+ host.className='';
+ categories.forEach(category=>{
+  const row=document.createElement('div');row.className='category-manager-row';
+  const name=document.createElement('span');name.className='category-manager-name';name.textContent=category.name;
+  const actions=document.createElement('div');actions.className='manager-controls';
+  const edit=document.createElement('button');edit.type='button';edit.className='button';edit.textContent='✎';edit.title='Categorie wijzigen';edit.onclick=()=>openCategoryEditor(category);
+  const remove=document.createElement('button');remove.type='button';remove.className='button';remove.textContent='×';remove.title='Categorie verwijderen';remove.onclick=async()=>{
+   if(!confirm('Categorie “'+category.name+'” verwijderen? De zenders blijven behouden en worden niet gecategoriseerd.'))return;
+   remove.disabled=true;
+   try{await request('categories&id='+encodeURIComponent(category.id),{method:'DELETE'});if(String(selectedCategoryId)===String(category.id))selectedCategoryId='all';await loadCategories();await loadStations();}
+   catch(error){remove.disabled=false;alert(error.message);}
+  };
+  actions.append(edit,remove);row.append(name,actions);host.append(row);
+ });
+}
+const editCategoryDialog=document.getElementById('edit-category-dialog');
+function openCategoryEditor(category){
+ document.getElementById('edit-category-id').value=String(category.id);
+ document.getElementById('edit-category-name').value=category.name;
+ editCategoryDialog.showModal();document.getElementById('edit-category-name').focus();
+}
+document.getElementById('edit-category-cancel').addEventListener('click',()=>editCategoryDialog.close());
+document.getElementById('edit-category-form').addEventListener('submit',async event=>{
+ event.preventDefault();const save=document.getElementById('edit-category-save');
+ const id=Number(document.getElementById('edit-category-id').value);
+ const name=document.getElementById('edit-category-name').value.trim();if(!id||!name)return;
+ save.disabled=true;
+ try{await request('categories',{method:'PUT',headers:{'Content-Type':'application/json'},body:JSON.stringify({id,name})});editCategoryDialog.close();await loadCategories();await loadStations();}
+ catch(error){alert(error.message)}finally{save.disabled=false;}
+});
+document.getElementById('category-add-form').addEventListener('submit',async event=>{
+ event.preventDefault();const input=document.getElementById('category-new-name');const name=input.value.trim();if(!name)return;
+ const button=event.submitter;button.disabled=true;
+ try{await request('categories',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({name})});input.value='';await loadCategories();}
+ catch(error){alert(error.message)}finally{button.disabled=false;}
+});
+async function updateStationCategory(stationId,categoryId,select){
+ select.disabled=true;
+ try{await request('station-category',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({station_id:stationId,category_id:categoryId||null})});const station=savedStations.find(item=>String(item.id)===String(stationId));if(station){station.category_id=categoryId||null;station.category_name=categories.find(c=>String(c.id)===String(categoryId))?.name||null;}}
+ catch(error){alert(error.message);select.value=savedStations.find(item=>String(item.id)===String(stationId))?.category_id||'';}
+ finally{select.disabled=false;}
+}
+async function loadStations(){
+ await loadCategories();
+ const j=await request('stations');savedStations=j.stations||[];
+ const count=document.getElementById('directory-app-status');if(count)count.textContent='Applicatie actief · '+savedStations.length+' opgeslagen zenders.';
+ const countEl=document.getElementById('station-count');if(countEl)countEl.textContent=String(savedStations.length);
+ renderStationTiles();
+ const manager=document.getElementById('managed-stations');
+ if(manager){
+  manager.innerHTML='';
+  if(!savedStations.length){manager.className='muted';manager.textContent='Nog geen zenders vastgelegd.';}
+  else{
+   manager.className='';
+   savedStations.forEach((station,index)=>{
+    const row=document.createElement('div');row.className='manager-row';
+    const play=document.createElement('button');play.type='button';play.className='manager-play';play.title='Speel '+station.name+' af';play.onclick=()=>selectStation(station.id);
+    const logoBox=document.createElement('div');logoBox.className='saved-logo';
+    if(station.icon_url){const img=document.createElement('img');img.src=station.icon_url;img.alt='';img.loading='lazy';img.referrerPolicy='no-referrer';img.onerror=()=>{logoBox.innerHTML='<span>♫</span>'};logoBox.append(img);}else logoBox.innerHTML='<span>♫</span>';
+    const name=document.createElement('span');name.className='manager-name';name.textContent=station.name;play.append(logoBox,name);
+    const controls=document.createElement('div');controls.className='manager-controls';
+    const categorySelect=document.createElement('select');categorySelect.className='manager-category-select';categorySelect.setAttribute('aria-label','Categorie voor '+station.name);
+    const none=document.createElement('option');none.value='';none.textContent='Geen categorie';categorySelect.append(none);
+    categories.forEach(category=>{const option=document.createElement('option');option.value=String(category.id);option.textContent=category.name;categorySelect.append(option);});
+    categorySelect.value=station.category_id?String(station.category_id):'';categorySelect.onchange=()=>updateStationCategory(station.id,categorySelect.value,categorySelect);
+    const edit=document.createElement('button');edit.type='button';edit.className='button';edit.textContent='✎';edit.title='Bewerk '+station.name;edit.setAttribute('aria-label','Bewerk '+station.name);edit.onclick=()=>openStationEditor(station);
+    const remove=document.createElement('button');remove.type='button';remove.className='button';remove.textContent='×';remove.title='Verwijder '+station.name;remove.setAttribute('aria-label','Verwijder '+station.name);remove.onclick=async()=>{if(!confirm('Zender “'+station.name+'” verwijderen?'))return;remove.disabled=true;try{await request('station&id='+encodeURIComponent(station.id),{method:'DELETE'});await loadStations();}catch(error){remove.disabled=false;alert(error.message)}};
+    const up=document.createElement('button');up.type='button';up.className='button';up.textContent='↑';up.title='Verplaats omhoog';up.disabled=index===0;up.onclick=()=>moveStation(station.id,'up');
+    const down=document.createElement('button');down.type='button';down.className='button';down.textContent='↓';down.title='Verplaats omlaag';down.disabled=index===savedStations.length-1;down.onclick=()=>moveStation(station.id,'down');
+    controls.append(categorySelect,edit,remove,up,down);row.append(play,controls);manager.append(row);
+   });
+  }
+ }
+ if(directoryStations.length)renderDirectoryStations();
+ if(!logoBackfillRunning)backfillMissingStationLogos();
+}
+function renderStationTiles(){
+ const grid=document.getElementById('stations');if(!grid)return;
+ const visible=savedStations.filter(station=>selectedCategoryId==='all'||String(station.category_id||'')===String(selectedCategoryId));
+ grid.innerHTML='';grid.className='station-grid';
+ if(!visible.length){grid.className='muted';grid.textContent=savedStations.length?'Geen zenders in deze categorie.':'Nog geen zenders vastgelegd.';return;}
+ visible.forEach(station=>{
+  const tile=document.createElement('button');tile.type='button';tile.className='button station-tile';tile.title='Speel '+station.name+' af';tile.onclick=()=>selectStation(station.id);
+  const logoBox=document.createElement('div');logoBox.className='saved-logo';
+  if(station.icon_url){const img=document.createElement('img');img.src=station.icon_url;img.alt='';img.loading='lazy';img.referrerPolicy='no-referrer';img.onerror=()=>{logoBox.innerHTML='<span>♫</span>'};logoBox.append(img);}else logoBox.innerHTML='<span>♫</span>';
+  const name=document.createElement('span');name.className='station-label';name.textContent=station.name;tile.append(logoBox,name);grid.append(tile);
+ });
+}
+
 const editStationDialog=document.getElementById('edit-station-dialog');
 function openStationEditor(station){
  document.getElementById('edit-station-id').value=String(station.id);
