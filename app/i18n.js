@@ -199,7 +199,9 @@
       }
     }
     if (language === 'en') {
-      let match = value.match(/^Zender “(.*)” verwijderen\?$/);
+      let match = value.match(/^Categorie “(.*)” verwijderen\\? De zenders blijven behouden en worden niet gecategoriseerd\\.$/);
+      if (match) return 'Delete category “' + match[1] + '”? Stations will be kept and become uncategorized.';
+      match = value.match(/^Zender “(.*)” verwijderen\\?$/);
       if (match) return 'Remove station “' + match[1] + '”?';
       match = value.match(/^Speel (.*) af$/);
       if (match) return 'Play ' + match[1];
