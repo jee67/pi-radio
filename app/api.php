@@ -212,7 +212,7 @@ if (!in_array('category_id', $columns, true)) $db->exec('ALTER TABLE stations AD
         $in = json_decode(file_get_contents('php://input'), true) ?: [];
         $id = (int)($in['id'] ?? 0);
         $name = trim((string)($in['name'] ?? ''));
-        if ($id < 1 || $name === '' || strlen($name) > 120) out(['error' => 'Vul een categorienaam van maximaal 40 tekens in'], 422);
+        if ($id < 1 || $name === '' || strlen($name) > 160) out(['error' => 'Vul een categorienaam van maximaal 40 tekens in'], 422);
         try {
             $q = $db->prepare('UPDATE categories SET name=? WHERE id=?');
             $q->execute([$name, $id]);
