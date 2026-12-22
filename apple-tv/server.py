@@ -210,31 +210,56 @@ async def status():
   atv=None
   raise HTTPException(503,f"Apple TV connection unavailable: {e}")
 
+# Curated, user-facing shortcuts for devices where tvOS refuses the Companion
+# FetchLaunchableApplicationsEvent. Identifiers remain an implementation detail.
+# Apple-published tvOS identifiers plus third-party identifiers documented by pyatv.
+APP_CATALOG = [
+ {"name":"Netflix","identifier":"com.netflix.Netflix","category":"Streaming"},
+ {"name":"YouTube","identifier":"com.google.ios.youtube","category":"Streaming"},
+ {"name":"Plex","identifier":"com.plexapp.plex","category":"Streaming"},
+ {"name":"Apple TV","identifier":"com.apple.TVWatchList","category":"Apple"},
+ {"name":"App Store","identifier":"com.apple.TVAppStore","category":"Apple"},
+ {"name":"Films","identifier":"com.apple.TVMovies","category":"Apple"},
+ {"name":"Muziek","identifier":"com.apple.TVMusic","category":"Apple"},
+ {"name":"Podcasts","identifier":"com.apple.podcasts","category":"Apple"},
+ {"name":"Foto's","identifier":"com.apple.TVPhotos","category":"Apple"},
+ {"name":"Instellingen","identifier":"com.apple.TVSettings","category":"Apple"},
+ {"name":"Zoek","identifier":"com.apple.TVSearch","category":"Apple"},
+ {"name":"Apple Arcade","identifier":"com.apple.Arcade","category":"Apple"},
+]
+
 @app.get("/apps")
 async def apps():
  global app_list_runtime_supported
  try:
   device=await connected()
   launch_supported=feature_supported(device,const.FeatureName.LaunchApp)
-  if not feature_supported(device,const.FeatureName.AppList):
-   app_list_runtime_supported=False
+  if not launch_supported:
    return {
-    "supported":False,"launch_supported":launch_supported,"apps":[],
-    "message":"Deze Apple TV biedt geen applijst via Companion. Rechtstreeks starten op bundle-ID is mogelijk als LaunchApp beschikbaar is."
+    "supported":False,"launch_supported":False,"source":"none","apps":[],
+    "message":"App-starten wordt niet door de gekoppelde Apple TV-verbinding ondersteund."
+   }
+  if not feature_supported(device,const.FeatureName.AppList) or app_list_runtime_supported is False:
+   return {
+    "supported":False,"launch_supported":True,"source":"catalog",
+    "apps":APP_CATALOG,
+    "message":"De Apple TV geeft zijn geïnstalleerde apps niet vrij. Kies een app uit de ingebouwde appbibliotheek. Alleen apps die op de Apple TV zijn geïnstalleerd kunnen starten."
    }
   try:
    result=await device.apps.app_list()
   except Exception as e:
-   # The pyatv feature flag is only an advertised capability. Confirm it
-   # against the real Companion request and remember a runtime rejection.
    app_list_runtime_supported=False
-   logger.warning("Companion app-list request failed; disabling AppList for this process: %s",e,exc_info=True)
+   logger.warning("Companion app-list request failed; using curated app catalog: %s",e,exc_info=True)
    return {
-    "supported":False,"launch_supported":launch_supported,"apps":[],
-    "message":"De Apple TV weigert het opvragen van de applijst via Companion. Als app-starten beschikbaar is, kun je een app rechtstreeks met de bundle-ID starten."
+    "supported":False,"launch_supported":True,"source":"catalog",
+    "apps":APP_CATALOG,
+    "message":"De Apple TV weigert de geïnstalleerde applijst. Kies een app uit de ingebouwde appbibliotheek. Alleen geïnstalleerde apps kunnen starten."
    }
   app_list_runtime_supported=True
-  return {"supported":True,"launch_supported":launch_supported,"apps":[{"name":item.name,"identifier":item.identifier} for item in result]}
+  return {
+   "supported":True,"launch_supported":True,"source":"device",
+   "apps":[{"name":item.name,"identifier":item.identifier,"category":"Geïnstalleerd"} for item in result]
+  }
  except HTTPException: raise
  except Exception as e:
   logger.exception("Could not list Apple TV apps")
