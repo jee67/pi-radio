@@ -59,7 +59,7 @@ async def health():
 async def devices():
  try:
   found=await pyatv.scan(asyncio.get_running_loop(),timeout=6)
-  return {"devices":[{"name":d.name,"address":str(d.address),"identifier":d.identifier,"model":str(d.device_info.model),"services":[{"protocol":s.protocol.name,"pairing":s.pairing.name} for s in d.services]} for d in found]}
+  return {"devices":[{"name":d.name,"address":str(d.address),"identifier":d.identifier,"model":str(d.device_info.model),"services":[{"protocol":s.protocol.name,"pairing":s.pairing.name,"pairable":s.pairing in (const.PairingRequirement.Optional,const.PairingRequirement.Mandatory)} for s in d.services]} for d in found]}
  except Exception as e: raise HTTPException(503,f"Discovery failed: {e}")
 
 @app.post("/pair/start")
