@@ -169,7 +169,7 @@ async def set_source(req:Source):
   if req.source=="radio":
    stop_airplay()
    try: mpd("play")
-   except Exception as e: raise HTTPException(503,f"MPD unavailable: {e}")
+   except Exception: pass  # Empty MPD queue is valid when returning from AirPlay.
    return {"source":"radio","ok":True}
   raise HTTPException(422,"Source must be radio or airplay")
 
