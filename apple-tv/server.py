@@ -1,5 +1,5 @@
 """Optional Apple TV control and AirPlay receiver for Pi Radio."""
-import asyncio, os, shutil, signal, subprocess, time, secrets
+import asyncio, os, shutil, signal, subprocess, time, secrets, logging
 from pathlib import Path
 from typing import Optional
 import pyatv
@@ -9,12 +9,16 @@ from fastapi import FastAPI, HTTPException
 from pydantic import BaseModel
 
 app=FastAPI(title="Pi Radio Apple TV")
+logger=logging.getLogger("apple_tv")
 MPD_HOST=os.getenv("MPD_HOST","127.0.0.1"); MPD_PORT=int(os.getenv("MPD_PORT","6600"))
 AIRPLAY_NAME=os.getenv("AIRPLAY_NAME","Pi Radio AirPlay")
 ALSA_DEVICE=os.getenv("AIRPLAY_ALSA_DEVICE","hw:CARD=sndrpihifiberry,DEV=0")
 DATA=Path(os.getenv("APPLE_TV_STATE_DIR","/data")); STORAGE_FILE=DATA/"pyatv.json"
 storage: Optional[FileStorage] = None
 atv=None; pairings={}; shairport:Optional[subprocess.Popen]=None
+# Runtime override: pyatv feature flags can overstate Companion app-list support.
+# Once the actual request fails, keep the list capability disabled for this process.
+app_list_runtime_supported: Optional[bool]=None
 lock=asyncio.Lock()
 
 @app.on_event("startup")
@@ -165,9 +169,10 @@ async def capabilities():
   "left":const.FeatureName.Left,"right":const.FeatureName.Right,
   "select":const.FeatureName.Select,"play":const.FeatureName.Play
  }
+ list_supported=feature_supported(device,const.FeatureName.AppList) and app_list_runtime_supported is not False
  return {
   "apps":{
-   "list":feature_supported(device,const.FeatureName.AppList),
+   "list":list_supported,
    "launch":feature_supported(device,const.FeatureName.LaunchApp)
   },
   "remote":{name:feature_supported(device,feature) for name,feature in remote_features.items()}
@@ -207,24 +212,33 @@ async def status():
 
 @app.get("/apps")
 async def apps():
+ global app_list_runtime_supported
  try:
   device=await connected()
+  launch_supported=feature_supported(device,const.FeatureName.LaunchApp)
   if not feature_supported(device,const.FeatureName.AppList):
-   return {"supported":False,"apps":[],"message":"Deze Apple TV biedt geen lijst met apps via het gekoppelde protocol."}
+   app_list_runtime_supported=False
+   return {
+    "supported":False,"launch_supported":launch_supported,"apps":[],
+    "message":"Deze Apple TV biedt geen applijst via Companion. Rechtstreeks starten op bundle-ID is mogelijk als LaunchApp beschikbaar is."
+   }
   try:
    result=await device.apps.app_list()
-  except Exception:
-   # Some Companion devices advertise AppList but reject
-   # FetchLaunchableApplicationsEvent. Keep remote control and app launch
-   # available; report app enumeration as unsupported instead of an API error.
+  except Exception as e:
+   # The pyatv feature flag is only an advertised capability. Confirm it
+   # against the real Companion request and remember a runtime rejection.
+   app_list_runtime_supported=False
+   logger.warning("Companion app-list request failed; disabling AppList for this process: %s",e,exc_info=True)
    return {
-    "supported":False,
-    "apps":[],
-    "message":"De Apple TV ondersteunt het opvragen van de applijst niet via Companion. De afstandsbediening blijft beschikbaar."
+    "supported":False,"launch_supported":launch_supported,"apps":[],
+    "message":"De Apple TV weigert het opvragen van de applijst via Companion. Als app-starten beschikbaar is, kun je een app rechtstreeks met de bundle-ID starten."
    }
-  return {"supported":True,"apps":[{"name":item.name,"identifier":item.identifier} for item in result]}
+  app_list_runtime_supported=True
+  return {"supported":True,"launch_supported":launch_supported,"apps":[{"name":item.name,"identifier":item.identifier} for item in result]}
  except HTTPException: raise
- except Exception as e: raise HTTPException(503,f"Could not list Apple TV apps: {e}")
+ except Exception as e:
+  logger.exception("Could not list Apple TV apps")
+  raise HTTPException(503,f"Could not list Apple TV apps: {e}")
 
 class LaunchApp(BaseModel):
  identifier:str
@@ -235,10 +249,15 @@ async def launch_app(req:LaunchApp):
   device=await connected()
   if not feature_supported(device,const.FeatureName.LaunchApp):
    raise HTTPException(409,"Apps starten wordt niet ondersteund door het gekoppelde protocol.")
-  await device.apps.launch_app(req.identifier)
-  return {"ok":True}
+  identifier=req.identifier.strip()
+  if not identifier:
+   raise HTTPException(422,"App bundle-ID mag niet leeg zijn.")
+  await device.apps.launch_app(identifier)
+  return {"ok":True,"identifier":identifier}
  except HTTPException: raise
- except Exception as e: raise HTTPException(503,f"Could not launch Apple TV app: {e}")
+ except Exception as e:
+  logger.exception("Could not launch Apple TV app %r",req.identifier)
+  raise HTTPException(503,f"Could not launch Apple TV app '{req.identifier}': {e}")
 
 @app.post("/remote")
 async def remote(req:RemoteCommand):
