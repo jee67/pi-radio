@@ -175,21 +175,36 @@ async def capabilities():
 
 @app.get("/status")
 async def status():
- global atv
  try:
   device=await connected()
-  playing=await device.metadata.playing()
-  # The current app is not exposed by every protocol/device combination.
-  # A missing app feature must not make the entire status panel unavailable.
+  # Companion can provide a healthy remote-control connection without
+  # implementing the metadata.playing interface. Treat missing playback
+  # metadata as an idle/unknown playback state, not as a lost connection.
+  playing=None
+  try:
+   playing=await device.metadata.playing()
+  except Exception:
+   pass
   try:
    app_info=await device.metadata.app
   except Exception:
    app_info=None
-  return {"connected":True,"state":playing.device_state.name,"title":playing.title,"artist":playing.artist,"album":playing.album,"genre":playing.genre,"position":playing.position,"total_time":playing.total_time,"app":app_info.name if app_info else None,"app_identifier":app_info.identifier if app_info else None}
+  return {
+   "connected":True,
+   "state":playing.device_state.name if playing and playing.device_state else "Idle",
+   "title":playing.title if playing else None,
+   "artist":playing.artist if playing else None,
+   "album":playing.album if playing else None,
+   "genre":playing.genre if playing else None,
+   "position":playing.position if playing else None,
+   "total_time":playing.total_time if playing else None,
+   "app":app_info.name if app_info else None,
+   "app_identifier":app_info.identifier if app_info else None
+  }
  except HTTPException: raise
  except Exception as e:
-  atv=None; raise HTTPException(503,f"Apple TV status unavailable: {e}")
-
+  atv=None
+  raise HTTPException(503,f"Apple TV connection unavailable: {e}")
 
 @app.get("/apps")
 async def apps():
