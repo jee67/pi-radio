@@ -27,6 +27,12 @@ $action = $_GET['action'] ?? 'status';
 
 function ensureRadioAudioSource(): void {
     $base = rtrim(getenv('APPLE_TV_URL') ?: 'http://host.docker.internal:8090', '/');
+    // Apple TV is optional: when its Compose profile is disabled, leave the
+    // existing MPD-only radio path untouched.
+    $health = curl_init($base . '/health');
+    curl_setopt_array($health, [CURLOPT_RETURNTRANSFER => true, CURLOPT_CONNECTTIMEOUT => 1, CURLOPT_TIMEOUT => 2]);
+    $healthBody = curl_exec($health); $healthStatus = (int)curl_getinfo($health, CURLINFO_RESPONSE_CODE); curl_close($health);
+    if ($healthBody === false || $healthStatus >= 500) return;
     $ch = curl_init($base . '/source');
     curl_setopt_array($ch, [
         CURLOPT_RETURNTRANSFER => true, CURLOPT_CONNECTTIMEOUT => 2, CURLOPT_TIMEOUT => 8,
@@ -34,9 +40,7 @@ function ensureRadioAudioSource(): void {
         CURLOPT_POSTFIELDS => json_encode(['source' => 'radio'])
     ]);
     $body = curl_exec($ch); $status = (int)curl_getinfo($ch, CURLINFO_RESPONSE_CODE); curl_close($ch);
-    if ($body === false || $status >= 400) {
-        out(['error' => 'Audiobron kan niet veilig naar Radio worden omgeschakeld.'], 503);
-    }
+    if ($body === false || $status >= 400) out(['error' => 'Audiobron kan niet veilig naar Radio worden omgeschakeld.'], 503);
 }
 
 function knownStationIcon(string $name): string {
