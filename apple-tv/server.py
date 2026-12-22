@@ -13,8 +13,16 @@ MPD_HOST=os.getenv("MPD_HOST","127.0.0.1"); MPD_PORT=int(os.getenv("MPD_PORT","6
 AIRPLAY_NAME=os.getenv("AIRPLAY_NAME","Pi Radio AirPlay")
 ALSA_DEVICE=os.getenv("AIRPLAY_ALSA_DEVICE","hw:CARD=sndrpihifiberry,DEV=0")
 DATA=Path(os.getenv("APPLE_TV_STATE_DIR","/data")); STORAGE_FILE=DATA/"pyatv.json"
-storage=FileStorage(str(STORAGE_FILE)); atv=None; pairings={}; shairport:Optional[subprocess.Popen]=None
+storage: Optional[FileStorage] = None
+atv=None; pairings={}; shairport:Optional[subprocess.Popen]=None
 lock=asyncio.Lock()
+
+@app.on_event("startup")
+async def startup():
+ global storage
+ DATA.mkdir(parents=True, exist_ok=True)
+ storage=FileStorage(str(STORAGE_FILE), asyncio.get_running_loop())
+ await storage.load()
 class PairStart(BaseModel):
  identifier:str
  protocol:str="mrp"
@@ -93,7 +101,8 @@ async def pair_finish(req:PairFinish):
 async def connected():
  global atv
  if atv: return atv
- await storage.load()
+ if storage is None:
+  raise HTTPException(503,"Apple TV storage is not initialized")
  found=await pyatv.scan(asyncio.get_running_loop(),timeout=6,storage=storage)
  for conf in found:
   try:
