@@ -1,5 +1,5 @@
 """Optional Apple TV control and AirPlay receiver for Pi Radio."""
-import asyncio, os, shutil, signal, subprocess, time
+import asyncio, os, shutil, signal, subprocess, time, secrets
 from pathlib import Path
 from typing import Optional
 import pyatv
