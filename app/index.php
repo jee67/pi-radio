@@ -445,9 +445,37 @@ document.getElementById('apple-tv-pair-finish')?.addEventListener('click',async(
  }catch(e){alert(e.message);}
 });
 document.getElementById('apple-tv-apps')?.addEventListener('click',async()=>{
- const select=document.getElementById('apple-tv-app-select');select.innerHTML='';
- try{const r=await appleRequest('apple-tv-apps');if(r.supported===false){document.getElementById('apple-tv-app-controls').hidden=true;document.getElementById('apple-tv-capability-status').textContent=r.message||'Apps worden niet ondersteund.';return;}r.apps.forEach(a=>{const o=document.createElement('option');o.value=a.identifier;o.textContent=a.name;select.append(o);});if(!r.apps.length)document.getElementById('apple-tv-capability-status').textContent='De Apple TV heeft geen apps teruggegeven.';}
- catch(e){document.getElementById('apple-tv-capability-status').textContent=e.message;}
+ const select=document.getElementById('apple-tv-app-select');
+ const listControls=document.getElementById('apple-tv-app-list-controls');
+ const manualControls=document.getElementById('apple-tv-manual-app-controls');
+ const launchButton=document.getElementById('apple-tv-app-launch');
+ const status=document.getElementById('apple-tv-capability-status');
+ const loadButton=document.getElementById('apple-tv-apps');
+ loadButton.disabled=true;loadButton.textContent='Apps laden…';select.replaceChildren(new Option('Laden…',''));
+ try{
+  const r=await appleRequest('apple-tv-apps');
+  if(r.supported===false){
+   listControls.hidden=true;
+   launchButton.hidden=true;
+   manualControls.hidden=!r.launch_supported;
+   document.getElementById('apple-tv-app-controls').hidden=!r.launch_supported;
+   status.textContent=r.message||'De applijst is niet beschikbaar.';
+   return;
+  }
+  select.replaceChildren(new Option('Selecteer app',''));
+  r.apps.forEach(a=>{const o=document.createElement('option');o.value=a.identifier;o.textContent=a.name;select.append(o);});
+  listControls.hidden=false;manualControls.hidden=true;
+  launchButton.hidden=false;
+  document.getElementById('apple-tv-app-controls').hidden=false;
+  status.textContent=r.apps.length?r.apps.length+' apps gevonden.':'De Apple TV heeft een lege applijst teruggegeven.';
+ }catch(e){
+  listControls.hidden=true;launchButton.hidden=true;
+  manualControls.hidden=true;
+  document.getElementById('apple-tv-app-controls').hidden=true;
+  status.textContent='Applijst ophalen mislukt: '+e.message;
+ }finally{
+  loadButton.disabled=false;loadButton.textContent='Laad apps';
+ }
 });
 async function launchAppleTvApp(identifier){
  const appId=String(identifier||'').trim();
