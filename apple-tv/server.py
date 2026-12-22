@@ -85,12 +85,11 @@ async def pair_finish(req:PairFinish):
 async def connected():
  global atv
  if atv: return atv
- found=await pyatv.scan(asyncio.get_running_loop(),timeout=6)
+ await storage.load()
+ found=await pyatv.scan(asyncio.get_running_loop(),timeout=6,storage=storage)
  for conf in found:
   try:
-   settings=await storage.get_settings(conf)
-   if any(s.credentials for s in settings.protocols):
-    atv=await pyatv.connect(conf,asyncio.get_running_loop(),storage=storage); return atv
+   atv=await pyatv.connect(conf,asyncio.get_running_loop(),storage=storage); return atv
   except Exception: continue
  raise HTTPException(409,"No paired Apple TV found. Discover and pair it first.")
 
