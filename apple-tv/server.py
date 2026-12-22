@@ -168,7 +168,7 @@ async def set_source(req:Source):
    return {"source":"airplay","ok":True}
   if req.source=="radio":
    stop_airplay()
-   try: mpd("status")
+   try: mpd("play")
    except Exception as e: raise HTTPException(503,f"MPD unavailable: {e}")
    return {"source":"radio","ok":True}
   raise HTTPException(422,"Source must be radio or airplay")
