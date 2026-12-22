@@ -111,8 +111,15 @@ async def connected():
  raise HTTPException(409,"No paired Apple TV found. Discover and pair it first.")
 
 def feature_supported(device, feature_name):
+ """Return True only when pyatv explicitly reports a feature as available.
+
+ Unknown and temporarily unavailable features must not be presented as
+ usable controls. This check is intentionally fail-closed and does not
+ establish or modify the underlying Apple TV connection.
+ """
  try:
-  return device.features.get_feature(feature_name).state != const.FeatureState.Unsupported
+  feature=device.features.get_feature(feature_name)
+  return feature.state == const.FeatureState.Available
  except Exception:
   return False
 
