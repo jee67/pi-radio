@@ -103,12 +103,45 @@ async def connected():
  if atv: return atv
  if storage is None:
   raise HTTPException(503,"Apple TV storage is not initialized")
- found=await pyatv.scan(asyncio.get_running_loop(),timeout=6,storage=storage)
+
+ # This controller is intended to operate the Companion-paired Apple TV.
+ # Scanning every protocol lets pyatv build a multi-protocol facade and may
+ # select another saved service/device than the one the user paired here.
+ found=await pyatv.scan(
+  asyncio.get_running_loop(),
+  timeout=6,
+  protocol=const.Protocol.Companion,
+  storage=storage
+ )
+ paired=[]
  for conf in found:
-  try:
-   atv=await pyatv.connect(conf,asyncio.get_running_loop(),storage=storage); return atv
-  except Exception: continue
- raise HTTPException(409,"No paired Apple TV found. Discover and pair it first.")
+  service=conf.get_service(const.Protocol.Companion)
+  if service is not None and service.credentials:
+   paired.append(conf)
+
+ if not paired:
+  raise HTTPException(
+   409,
+   "No Apple TV with saved Companion credentials found. Pair the Companion protocol first."
+  )
+ if len(paired)>1:
+  names=", ".join(f"{conf.name} ({conf.identifier})" for conf in paired)
+  raise HTTPException(
+   409,
+   f"Multiple Companion-paired Apple TVs found; refusing an ambiguous connection: {names}"
+  )
+
+ try:
+  atv=await pyatv.connect(
+   paired[0],
+   asyncio.get_running_loop(),
+   protocol=const.Protocol.Companion,
+   storage=storage
+  )
+  return atv
+ except Exception as e:
+  atv=None
+  raise HTTPException(503,f"Could not connect to the Companion-paired Apple TV: {e}")
 
 def feature_supported(device, feature_name):
  """Return True only when pyatv explicitly reports a feature as available.
