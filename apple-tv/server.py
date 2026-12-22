@@ -211,7 +211,17 @@ async def apps():
   device=await connected()
   if not feature_supported(device,const.FeatureName.AppList):
    return {"supported":False,"apps":[],"message":"Deze Apple TV biedt geen lijst met apps via het gekoppelde protocol."}
-  result=await device.apps.app_list()
+  try:
+   result=await device.apps.app_list()
+  except Exception:
+   # Some Companion devices advertise AppList but reject
+   # FetchLaunchableApplicationsEvent. Keep remote control and app launch
+   # available; report app enumeration as unsupported instead of an API error.
+   return {
+    "supported":False,
+    "apps":[],
+    "message":"De Apple TV ondersteunt het opvragen van de applijst niet via Companion. De afstandsbediening blijft beschikbaar."
+   }
   return {"supported":True,"apps":[{"name":item.name,"identifier":item.identifier} for item in result]}
  except HTTPException: raise
  except Exception as e: raise HTTPException(503,f"Could not list Apple TV apps: {e}")
