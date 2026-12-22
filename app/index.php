@@ -45,7 +45,7 @@ require __DIR__ . '/version.php';
 <div class="muted" id="apple-tv-status">Niet verbonden</div>
 <div class="player-actions"><button class="button" id="apple-tv-scan" type="button">Zoek Apple TV</button><select id="apple-tv-device" aria-label="Apple TV"><option value="">Selecteer Apple TV</option></select><select id="apple-tv-protocol" aria-label="Pairing protocol" disabled><option value="">Eerst Apple TV zoeken</option></select><button class="button" id="apple-tv-pair" type="button" disabled>Koppelen</button><div class="muted" id="apple-tv-protocol-status">Zoek een Apple TV om de beschikbare koppelprotocollen te laden.</div></div>
 <div class="player-actions"><input id="apple-tv-pin" type="text" inputmode="numeric" pattern="[0-9]{4}" maxlength="4" placeholder="PIN-code" style="max-width:120px"><button class="button" id="apple-tv-pair-finish" type="button">PIN bevestigen</button></div>
-<div class="player-actions" id="apple-tv-app-controls" hidden><div id="apple-tv-app-list-controls" class="player-actions"><button class="button" id="apple-tv-apps" type="button">Laad apps</button><select id="apple-tv-app-select" aria-label="Apple TV-app"><option value="">Selecteer app</option></select></div><div id="apple-tv-manual-app-controls" class="player-actions" hidden><input id="apple-tv-app-identifier" type="text" placeholder="App bundle-ID" aria-label="App bundle-ID" style="max-width:260px"><button class="button" id="apple-tv-app-launch-manual" type="button">Start app op ID</button></div><button class="button" id="apple-tv-app-launch" type="button">Start geselecteerde app</button></div><div class="player-actions" id="apple-tv-remote-controls" hidden><button class="button" data-remote="home">Home</button><button class="button" data-remote="menu">Menu</button><button class="button" data-remote="up">↑</button><button class="button" data-remote="left">←</button><button class="button" data-remote="select">OK</button><button class="button" data-remote="right">→</button><button class="button" data-remote="down">↓</button><button class="button" data-remote="play">▶/Ⅱ</button></div><div class="muted" id="apple-tv-capability-status" aria-live="polite"></div>
+<div class="player-actions" id="apple-tv-app-controls" hidden><div id="apple-tv-app-list-controls" class="player-actions"><button class="button" id="apple-tv-apps" type="button">Appkeuzes laden</button><select id="apple-tv-app-select" aria-label="Kies een Apple TV-app"><option value="">Kies een app</option></select></div><button class="button" id="apple-tv-app-launch" type="button">Start app</button></div><div class="player-actions" id="apple-tv-remote-controls" hidden><button class="button" data-remote="home">Home</button><button class="button" data-remote="menu">Menu</button><button class="button" data-remote="up">↑</button><button class="button" data-remote="left">←</button><button class="button" data-remote="select">OK</button><button class="button" data-remote="right">→</button><button class="button" data-remote="down">↓</button><button class="button" data-remote="play">▶/Ⅱ</button></div><div class="muted" id="apple-tv-capability-status" aria-live="polite"></div>
 </section>
 </div>
 </main><script>
@@ -345,11 +345,10 @@ function applyAppleTvCapabilities(caps){
  const canList=caps.apps?.list===true;
  const canLaunch=caps.apps?.launch===true;
  document.getElementById('apple-tv-app-controls').hidden=!canLaunch;
- document.getElementById('apple-tv-app-list-controls').hidden=!canList;
- document.getElementById('apple-tv-app-launch').hidden=!canList;
- document.getElementById('apple-tv-manual-app-controls').hidden=canList||!canLaunch;
+ document.getElementById('apple-tv-app-list-controls').hidden=!canLaunch;
+ document.getElementById('apple-tv-app-launch').hidden=!canLaunch;
  const notes=[];
- if(!canList&&canLaunch)notes.push('De applijst is niet beschikbaar. Een app kan wel rechtstreeks met een bundle-ID worden gestart.');
+ if(!canList&&canLaunch)notes.push('De Apple TV geeft geen applijst vrij. Pi Radio biedt daarom een ingebouwde appbibliotheek met herkenbare namen; alleen geïnstalleerde apps kunnen starten.');
  if(!canLaunch)notes.push('Apps starten wordt door dit apparaat/protocol niet ondersteund.');
  const unsupported=Object.keys(remote).filter(name=>remote[name]!==true);
  if(unsupported.length)notes.push('Niet beschikbare afstandsbedieningsfuncties zijn verborgen.');
@@ -446,48 +445,39 @@ document.getElementById('apple-tv-pair-finish')?.addEventListener('click',async(
 });
 document.getElementById('apple-tv-apps')?.addEventListener('click',async()=>{
  const select=document.getElementById('apple-tv-app-select');
- const listControls=document.getElementById('apple-tv-app-list-controls');
- const manualControls=document.getElementById('apple-tv-manual-app-controls');
- const launchButton=document.getElementById('apple-tv-app-launch');
  const status=document.getElementById('apple-tv-capability-status');
  const loadButton=document.getElementById('apple-tv-apps');
- loadButton.disabled=true;loadButton.textContent='Apps laden…';select.replaceChildren(new Option('Laden…',''));
+ loadButton.disabled=true;loadButton.textContent='Appkeuzes laden…';
+ select.replaceChildren(new Option('Laden…',''));
  try{
   const r=await appleRequest('apple-tv-apps');
-  if(r.supported===false){
-   listControls.hidden=true;
-   launchButton.hidden=true;
-   manualControls.hidden=!r.launch_supported;
-   document.getElementById('apple-tv-app-controls').hidden=!r.launch_supported;
-   status.textContent=r.message||'De applijst is niet beschikbaar.';
-   return;
-  }
-  select.replaceChildren(new Option('Selecteer app',''));
-  r.apps.forEach(a=>{const o=document.createElement('option');o.value=a.identifier;o.textContent=a.name;select.append(o);});
-  listControls.hidden=false;manualControls.hidden=true;
-  launchButton.hidden=false;
+  if(!r.launch_supported){throw new Error(r.message||'Apps starten wordt niet ondersteund.');}
+  select.replaceChildren(new Option('Kies een app',''));
+  (r.apps||[]).forEach(a=>{
+   const option=document.createElement('option');
+   option.value=a.identifier;
+   option.textContent=a.name+(a.category==='Geïnstalleerd'?'':' · '+a.category);
+   select.append(option);
+  });
   document.getElementById('apple-tv-app-controls').hidden=false;
-  status.textContent=r.apps.length?r.apps.length+' apps gevonden.':'De Apple TV heeft een lege applijst teruggegeven.';
+  document.getElementById('apple-tv-app-list-controls').hidden=false;
+  document.getElementById('apple-tv-app-launch').hidden=false;
+  status.textContent=r.message||((r.apps||[]).length+' apps gevonden.');
  }catch(e){
-  listControls.hidden=true;launchButton.hidden=true;
-  manualControls.hidden=true;
-  document.getElementById('apple-tv-app-controls').hidden=true;
-  status.textContent='Applijst ophalen mislukt: '+e.message;
+  select.replaceChildren(new Option('Geen appkeuzes beschikbaar',''));
+  status.textContent='Appkeuzes ophalen mislukt: '+e.message;
  }finally{
-  loadButton.disabled=false;loadButton.textContent='Laad apps';
+  loadButton.disabled=false;loadButton.textContent='Appkeuzes laden';
  }
 });
 async function launchAppleTvApp(identifier){
  const appId=String(identifier||'').trim();
- if(!appId){alert('Selecteer een app of vul een bundle-ID in.');return;}
+ if(!appId){alert('Kies eerst een app.');return;}
  try{await appleRequest('apple-tv-app-launch',{identifier:appId});await refreshAppleTv();}
- catch(e){alert(e.message);}
+ catch(e){alert('App starten mislukt: '+e.message);}
 }
 document.getElementById('apple-tv-app-launch')?.addEventListener('click',async()=>{
  await launchAppleTvApp(document.getElementById('apple-tv-app-select').value);
-});
-document.getElementById('apple-tv-app-launch-manual')?.addEventListener('click',async()=>{
- await launchAppleTvApp(document.getElementById('apple-tv-app-identifier').value);
 });
 document.querySelectorAll('[data-remote]').forEach(button=>button.addEventListener('click',async()=>{try{await appleRequest('apple-tv-remote',{command:button.dataset.remote});}catch(e){alert(e.message);}}));
 document.getElementById('source-airplay')?.addEventListener('click',async()=>{try{await appleRequest('audio-source',{source:'airplay'});document.getElementById('state').textContent='AirPlay actief';}catch(e){alert(e.message);}});
