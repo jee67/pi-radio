@@ -111,10 +111,41 @@ async def connected():
  raise HTTPException(409,"No paired Apple TV found. Discover and pair it first.")
 
 @app.get("/status")
+def feature_supported(device, feature_name):
+ try:
+  return device.features.get_feature(feature_name).state != const.FeatureState.Unsupported
+ except Exception:
+  return False
+
+@app.get("/capabilities")
+async def capabilities():
+ device=await connected()
+ remote_features={
+  "home":const.FeatureName.Home,"menu":const.FeatureName.Menu,
+  "up":const.FeatureName.Up,"down":const.FeatureName.Down,
+  "left":const.FeatureName.Left,"right":const.FeatureName.Right,
+  "select":const.FeatureName.Select,"play":const.FeatureName.Play
+ }
+ return {
+  "apps":{
+   "list":feature_supported(device,const.FeatureName.AppList),
+   "launch":feature_supported(device,const.FeatureName.LaunchApp)
+  },
+  "remote":{name:feature_supported(device,feature) for name,feature in remote_features.items()}
+ }
+
+@app.get("/status")
 async def status():
  global atv
  try:
-  device=await connected(); playing=await device.metadata.playing(); app_info=await device.metadata.app
+  device=await connected()
+  playing=await device.metadata.playing()
+  # The current app is not exposed by every protocol/device combination.
+  # A missing app feature must not make the entire status panel unavailable.
+  try:
+   app_info=await device.metadata.app
+  except Exception:
+   app_info=None
   return {"connected":True,"state":playing.device_state.name,"title":playing.title,"artist":playing.artist,"album":playing.album,"genre":playing.genre,"position":playing.position,"total_time":playing.total_time,"app":app_info.name if app_info else None,"app_identifier":app_info.identifier if app_info else None}
  except HTTPException: raise
  except Exception as e:
@@ -125,8 +156,10 @@ async def status():
 async def apps():
  try:
   device=await connected()
+  if not feature_supported(device,const.FeatureName.AppList):
+   return {"supported":False,"apps":[],"message":"Deze Apple TV biedt geen lijst met apps via het gekoppelde protocol."}
   result=await device.apps.app_list()
-  return {"apps":[{"name":item.name,"identifier":item.identifier} for item in result]}
+  return {"supported":True,"apps":[{"name":item.name,"identifier":item.identifier} for item in result]}
  except HTTPException: raise
  except Exception as e: raise HTTPException(503,f"Could not list Apple TV apps: {e}")
 
@@ -137,6 +170,8 @@ class LaunchApp(BaseModel):
 async def launch_app(req:LaunchApp):
  try:
   device=await connected()
+  if not feature_supported(device,const.FeatureName.LaunchApp):
+   raise HTTPException(409,"Apps starten wordt niet ondersteund door het gekoppelde protocol.")
   await device.apps.launch_app(req.identifier)
   return {"ok":True}
  except HTTPException: raise
@@ -144,10 +179,17 @@ async def launch_app(req:LaunchApp):
 
 @app.post("/remote")
 async def remote(req:RemoteCommand):
- allowed={"play","pause","stop","next","previous","up","down","left","right","select","menu","home"}
- if req.command not in allowed: raise HTTPException(422,"Unsupported command")
+ feature_map={
+  "play":const.FeatureName.Play,"up":const.FeatureName.Up,"down":const.FeatureName.Down,
+  "left":const.FeatureName.Left,"right":const.FeatureName.Right,"select":const.FeatureName.Select,
+  "menu":const.FeatureName.Menu,"home":const.FeatureName.Home
+ }
+ if req.command not in feature_map: raise HTTPException(422,"Unsupported command")
  try:
-  device=await connected(); await getattr(device.remote_control,req.command)(); return {"ok":True}
+  device=await connected()
+  if not feature_supported(device,feature_map[req.command]):
+   raise HTTPException(409,f"De opdracht '{req.command}' wordt niet ondersteund door het gekoppelde protocol.")
+  await getattr(device.remote_control,req.command)(); return {"ok":True}
  except HTTPException: raise
  except Exception as e: raise HTTPException(503,f"Remote command failed: {e}")
 
