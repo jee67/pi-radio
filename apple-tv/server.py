@@ -20,7 +20,7 @@ class PairStart(BaseModel):
  protocol:str="mrp"
 class PairFinish(BaseModel):
  identifier:str
- pin:int
+ pin:Optional[int]=None
  protocol:str="mrp"
 class RemoteCommand(BaseModel):
  command:str
@@ -64,17 +64,25 @@ async def pair_start(req:PairStart):
  if service.pairing not in (const.PairingRequirement.Optional,const.PairingRequirement.Mandatory): raise HTTPException(400,"Pairing is not supported or required")
  try:
   handler=await pyatv.pair(conf,proto,asyncio.get_running_loop(),storage=storage)
-  await handler.begin(); pairings[(req.identifier,req.protocol)]=(handler,conf)
-  return {"started":True,"device_provides_pin":handler.device_provides_pin,"protocol":req.protocol}
+  await handler.begin()
+  generated_pin=None
+  if not handler.device_provides_pin:
+   generated_pin=secrets.randbelow(9000)+1000
+   handler.pin(generated_pin)
+  pairings[(req.identifier,req.protocol)]=(handler,conf,handler.device_provides_pin)
+  return {"started":True,"device_provides_pin":handler.device_provides_pin,"pin_to_enter_on_device":generated_pin,"protocol":req.protocol}
  except Exception as e: raise HTTPException(503,f"Could not start pairing: {e}")
 
 @app.post("/pair/finish")
 async def pair_finish(req:PairFinish):
  key=(req.identifier,req.protocol); entry=pairings.get(key)
  if not entry: raise HTTPException(409,"Start pairing first")
- handler,conf=entry
+ handler,conf,device_provides_pin=entry
  try:
-  handler.pin(req.pin); await handler.finish()
+  if device_provides_pin:
+   if req.pin is None: raise HTTPException(422,"Enter the PIN shown on Apple TV")
+   handler.pin(req.pin)
+  await handler.finish()
   if not handler.has_paired: raise RuntimeError("Pairing was not accepted")
   await storage.save()
   return {"paired":True,"protocol":req.protocol}
@@ -134,7 +142,7 @@ async def remote(req:RemoteCommand):
  except Exception as e: raise HTTPException(503,f"Remote command failed: {e}")
 
 def start_airplay():
- global shairport
+ global shairport, nqptp_process
  if shairport and shairport.poll() is None: return
  mpd("stop")
  nqptp_binary=shutil.which("nqptp")
