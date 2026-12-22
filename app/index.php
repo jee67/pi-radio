@@ -348,7 +348,8 @@ document.getElementById('apple-tv-scan')?.addEventListener('click',async()=>{
 document.getElementById('apple-tv-pair')?.addEventListener('click',async()=>{
  const identifier=document.getElementById('apple-tv-device').value;const protocol=document.getElementById('apple-tv-protocol').value;
  if(!identifier){alert('Zoek en selecteer eerst de Apple TV.');return;}
- try{const r=await appleRequest('apple-tv-pair-start',{identifier,protocol});alert(r.device_provides_pin?'Voer de PIN in die op de Apple TV verschijnt.':'Voer de getoonde PIN op de Apple TV in.');}
+ try{const r=await appleRequest('apple-tv-pair-start',{identifier,protocol});if(r.device_provides_pin){document.getElementById('apple-tv-pin').value='';alert('Voer de PIN in die op de Apple TV verschijnt en vul die hieronder in.');}
+ else{document.getElementById('apple-tv-pin').value=String(r.pin_to_enter_on_device||'');alert('Voer deze PIN in op de Apple TV: '+r.pin_to_enter_on_device);}}
  catch(e){alert(e.message);}
 });
 document.getElementById('apple-tv-pair-finish')?.addEventListener('click',async()=>{
