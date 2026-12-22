@@ -25,24 +25,6 @@ header('Cache-Control: no-store');
 $method = $_SERVER['REQUEST_METHOD'];
 $action = $_GET['action'] ?? 'status';
 
-function ensureRadioAudioSource(): void {
-    $base = rtrim(getenv('APPLE_TV_URL') ?: 'http://host.docker.internal:8090', '/');
-    // Apple TV is optional: when its Compose profile is disabled, leave the
-    // existing MPD-only radio path untouched.
-    $health = curl_init($base . '/health');
-    curl_setopt_array($health, [CURLOPT_RETURNTRANSFER => true, CURLOPT_CONNECTTIMEOUT => 1, CURLOPT_TIMEOUT => 2]);
-    $healthBody = curl_exec($health); $healthStatus = (int)curl_getinfo($health, CURLINFO_RESPONSE_CODE); curl_close($health);
-    if ($healthBody === false || $healthStatus >= 500) return;
-    $ch = curl_init($base . '/source');
-    curl_setopt_array($ch, [
-        CURLOPT_RETURNTRANSFER => true, CURLOPT_CONNECTTIMEOUT => 2, CURLOPT_TIMEOUT => 8,
-        CURLOPT_POST => true, CURLOPT_HTTPHEADER => ['Content-Type: application/json'],
-        CURLOPT_POSTFIELDS => json_encode(['source' => 'radio'])
-    ]);
-    $body = curl_exec($ch); $status = (int)curl_getinfo($ch, CURLINFO_RESPONSE_CODE); curl_close($ch);
-    if ($body === false || $status >= 400) out(['error' => 'Audiobron kan niet veilig naar Radio worden omgeschakeld.'], 503);
-}
-
 function knownStationIcon(string $name): string {
     $normalized = strtolower(trim(preg_replace('/\\s+/', ' ', $name) ?? $name));
     $known = [
@@ -129,9 +111,6 @@ if (!in_array('category_id', $columns, true)) $db->exec('ALTER TABLE stations AD
         'station' => ['POST', 'PUT', 'DELETE'], 'station-category' => ['POST'], 'station-order' => ['POST'],
         'play' => ['POST'], 'pause' => ['POST'], 'resume' => ['POST'], 'tune' => ['POST'],
         'stop' => ['POST'], 'volume' => ['POST'], 'mute' => ['POST'],
-        'apple-tv-health' => ['GET'], 'apple-tv-devices' => ['GET'], 'apple-tv-status' => ['GET'], 'apple-tv-capabilities' => ['GET'], 'apple-tv-apps' => ['GET'],
-        'apple-tv-pair-start' => ['POST'], 'apple-tv-pair-finish' => ['POST'], 'apple-tv-app-launch' => ['POST'],
-        'apple-tv-remote' => ['POST'], 'audio-source' => ['POST'],
     ];
     if (!isset($allowedMethods[$action])) out(['error' => 'Onbekende actie'], 404);
     if (!in_array($method, $allowedMethods[$action], true)) {
@@ -339,50 +318,6 @@ if (!in_array('category_id', $columns, true)) $db->exec('ALTER TABLE stations AD
         }
         out(['ok' => true]);
     }
-    if (str_starts_with($action, 'apple-tv-') || $action === 'audio-source') {
-        $base = rtrim(getenv('APPLE_TV_URL') ?: 'http://host.docker.internal:8090', '/');
-        $route = match ($action) {
-            'apple-tv-health' => '/health',
-            'apple-tv-devices' => '/devices',
-            'apple-tv-pair-start' => '/pair/start',
-            'apple-tv-pair-finish' => '/pair/finish',
-            'apple-tv-status' => '/status',
-            'apple-tv-capabilities' => '/capabilities',
-            'apple-tv-apps' => '/apps',
-            'apple-tv-app-launch' => '/apps/launch',
-            'apple-tv-remote' => '/remote',
-            'audio-source' => '/source',
-            default => null
-        };
-        if ($route === null) out(['error' => 'Unknown Apple TV action'], 404);
-        $payload = null;
-        if (in_array($action, ['apple-tv-pair-start','apple-tv-pair-finish','apple-tv-remote','apple-tv-app-launch','audio-source'], true)) {
-            $payload = json_decode(file_get_contents('php://input'), true);
-            if (!is_array($payload)) out(['error' => 'Invalid request'], 400);
-        }
-        $ch = curl_init($base . $route);
-        $curlOptions = [
-            CURLOPT_RETURNTRANSFER => true,
-            CURLOPT_CONNECTTIMEOUT => 3,
-            CURLOPT_TIMEOUT => 12
-        ];
-        if ($payload !== null) {
-            $curlOptions[CURLOPT_HTTPHEADER] = ['Content-Type: application/json'];
-            $curlOptions[CURLOPT_POST] = true;
-            $curlOptions[CURLOPT_POSTFIELDS] = json_encode($payload);
-        } else {
-            // Do not set CURLOPT_POSTFIELDS to null for GET requests:
-            // libcurl/PHP may still select POST and FastAPI responds with 405.
-            $curlOptions[CURLOPT_HTTPGET] = true;
-        }
-        curl_setopt_array($ch, $curlOptions);
-        $body = curl_exec($ch); $status = (int)curl_getinfo($ch, CURLINFO_RESPONSE_CODE);
-        $error = curl_error($ch); curl_close($ch);
-        if ($body === false) out(['error' => 'Apple TV-service niet bereikbaar: ' . $error], 503);
-        $decoded = json_decode($body, true);
-        if (!is_array($decoded)) out(['error' => 'Ongeldig antwoord van Apple TV-service'], 502);
-        out($decoded, $status ?: 502);
-    }
     $mpd = new MpdClient();
     if ($action === 'status') {
         $s=$mpd->command('status'); $c=$mpd->command('currentsong');
@@ -404,8 +339,8 @@ if (!in_array('category_id', $columns, true)) $db->exec('ALTER TABLE stations AD
         out(['ok'=>true]);
     }
     if ($action === 'pause') { $mpd->command('pause 1'); out(['ok'=>true]); }
-    if ($action === 'resume') { ensureRadioAudioSource(); $mpd->command('play'); out(['ok'=>true]); }
-    if ($action === 'tune' && $method === 'POST') { ensureRadioAudioSource(); $direction=$_POST['direction']??''; if(!in_array($direction,['next','previous'],true)) out(['error'=>'Ongeldige zenderkeuze'],422); $rows=$db->query('SELECT id FROM stations ORDER BY position,name,id')->fetchAll(PDO::FETCH_COLUMN); if(!$rows) out(['error'=>'Er zijn geen zenders vastgelegd'],404); $current=(int)$db->query("SELECT value FROM app_state WHERE key='current_station_id'")->fetchColumn(); $index=array_search($current,array_map('intval',$rows),true); if($index===false) $index=0; else $index=($index+($direction==='next'?1:-1)+count($rows))%count($rows); $id=(int)$rows[$index]; $q=$db->prepare('SELECT * FROM stations WHERE id=?'); $q->execute([$id]); $station=$q->fetch(PDO::FETCH_ASSOC); $mpd->command('clear'); $mpd->command('add "' . addcslashes($station['url'], "\\\\\\\"") . '"'); $mpd->command('play'); $q=$db->prepare("INSERT INTO app_state(key,value) VALUES('current_station_id',?) ON CONFLICT(key) DO UPDATE SET value=excluded.value"); $q->execute([(string)$id]); out(['ok'=>true,'id'=>$id]); }
+    if ($action === 'resume') { $mpd->command('play'); out(['ok'=>true]); }
+    if ($action === 'tune' && $method === 'POST') { $direction=$_POST['direction']??''; if(!in_array($direction,['next','previous'],true)) out(['error'=>'Ongeldige zenderkeuze'],422); $rows=$db->query('SELECT id FROM stations ORDER BY position,name,id')->fetchAll(PDO::FETCH_COLUMN); if(!$rows) out(['error'=>'Er zijn geen zenders vastgelegd'],404); $current=(int)$db->query("SELECT value FROM app_state WHERE key='current_station_id'")->fetchColumn(); $index=array_search($current,array_map('intval',$rows),true); if($index===false) $index=0; else $index=($index+($direction==='next'?1:-1)+count($rows))%count($rows); $id=(int)$rows[$index]; $q=$db->prepare('SELECT * FROM stations WHERE id=?'); $q->execute([$id]); $station=$q->fetch(PDO::FETCH_ASSOC); $mpd->command('clear'); $mpd->command('add "' . addcslashes($station['url'], "\\\\\\\"") . '"'); $mpd->command('play'); $q=$db->prepare("INSERT INTO app_state(key,value) VALUES('current_station_id',?) ON CONFLICT(key) DO UPDATE SET value=excluded.value"); $q->execute([(string)$id]); out(['ok'=>true,'id'=>$id]); }
     if ($action === 'stop') { $mpd->command('stop'); out(['ok'=>true]); }
     if ($action === 'volume') {
         $v=max(0,min(100,(int)($_POST['value']??0))); $mpd->command("setvol $v"); out(['ok'=>true,'volume'=>$v]);
