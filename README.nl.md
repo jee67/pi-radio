@@ -128,6 +128,7 @@ De API controleert de HTTP-methode per actie. Het ophalen van externe stationlog
 - **1.7.12** houdt de Apple TV-status beschikbaar wanneer het gekoppelde Companion-protocol geen playback-metadata ondersteunt; de verbinding wordt dan als actief met status `Idle` gerapporteerd.
 - **1.7.13** behandelt een door de Apple TV geweigerde Companion-applijst als niet beschikbaar in plaats van als API-fout. De overige afstandsbediening blijft bruikbaar.
 - **1.7.14** maakt het mogelijk een Apple TV-app rechtstreeks met de bundle-ID te starten wanneer Companion geen applijst kan leveren maar `LaunchApp` wel ondersteunt.
+- **1.7.16** vervangt de technische bundle-ID-invoer door een ingebouwde appbibliotheek met herkenbare appnamen. Als tvOS de Companion-applijst weigert, toont Pi Radio een vaste selectie van Apple-apps en enkele gangbare apps; de identifiers blijven intern. De interface meldt expliciet dat een app alleen start als deze op de Apple TV is geïnstalleerd.
 - **1.7.15** verifieert Companion-applijstondersteuning met de daadwerkelijke Apple TV-aanroep. Bij een geweigerde applijst schakelt de interface blijvend over op rechtstreeks starten met bundle-ID; de runtime-capability wordt niet langer ten onrechte als beschikbaar getoond.
 
 Software wordt handmatig beheerd via Linux op de Raspberry Pi. De versienummers in deze documentatie beschrijven de applicatieversies; een officiële GitHub-release wordt afzonderlijk gepubliceerd.
