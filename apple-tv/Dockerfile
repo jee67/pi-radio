@@ -1,4 +1,4 @@
-FROM python:3.12-slim-bookworm
+FROM python:3.12-slim-trixie
 RUN apt-get update && apt-get install -y --no-install-recommends shairport-sync nqptp alsa-utils     && rm -rf /var/lib/apt/lists/*
 WORKDIR /srv
 COPY requirements.txt .
