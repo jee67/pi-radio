@@ -1,3 +1,6 @@
 fastapi==0.115.12
 uvicorn[standard]==0.34.2
 pyatv==0.16.0
+# pyatv 0.16.0 calls SRPClientSession with a positional private key.
+# srptools 2.x made this argument keyword-only and breaks Companion pairing.
+srptools==1.0.1
