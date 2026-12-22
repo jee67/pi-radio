@@ -123,6 +123,7 @@ De API controleert de HTTP-methode per actie. Het ophalen van externe stationlog
 - **1.7.5** herstelt het starten van de Apple TV-controller: pyatv FileStorage wordt met de actieve asyncio-eventloop geïnitialiseerd en bij het starten geladen.
 - **1.7.6** herstelt de Apple TV API-proxy: GET-aanroepen worden expliciet als GET verzonden; lege POST-data wordt niet meer meegestuurd.
 - **1.7.9** bepaalt de Apple TV-bediening op basis van de door pyatv gerapporteerde apparaatmogelijkheden. Niet-ondersteunde app- en afstandsbedieningsfuncties worden niet aangeboden; ontbrekende app-metadata blokkeert de statusweergave niet.
+- **1.7.10** toont een Apple TV-functie alleen als pyatv de status expliciet als `Available` rapporteert. Onbekende en tijdelijk niet-beschikbare functies worden niet als bruikbaar gepresenteerd.
 
 Software wordt handmatig beheerd via Linux op de Raspberry Pi. De versienummers in deze documentatie beschrijven de applicatieversies; een officiële GitHub-release wordt afzonderlijk gepubliceerd.
 
