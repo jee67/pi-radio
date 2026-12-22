@@ -43,7 +43,7 @@ require __DIR__ . '/version.php';
 <div class="player-actions"><button class="button primary" id="source-radio" type="button">Radio</button><button class="button" id="source-airplay" type="button">AirPlay</button></div>
 <div class="heading" style="margin-top:18px" data-i18n="Apple TV">Apple TV</div>
 <div class="muted" id="apple-tv-status">Niet verbonden</div>
-<div class="player-actions"><button class="button" id="apple-tv-scan" type="button">Zoek Apple TV</button><select id="apple-tv-device" aria-label="Apple TV"><option value="">Selecteer Apple TV</option></select><select id="apple-tv-protocol" aria-label="Pairing protocol"><option value="mrp">MRP</option><option value="companion">Companion</option><option value="airplay">AirPlay</option></select><button class="button" id="apple-tv-pair" type="button">Koppelen</button></div>
+<div class="player-actions"><button class="button" id="apple-tv-scan" type="button">Zoek Apple TV</button><select id="apple-tv-device" aria-label="Apple TV"><option value="">Selecteer Apple TV</option></select><select id="apple-tv-protocol" aria-label="Pairing protocol" disabled><option value="">Eerst Apple TV zoeken</option></select><button class="button" id="apple-tv-pair" type="button" disabled>Koppelen</button><div class="muted" id="apple-tv-protocol-status">Zoek een Apple TV om de beschikbare koppelprotocollen te laden.</div></div>
 <div class="player-actions"><input id="apple-tv-pin" type="text" inputmode="numeric" pattern="[0-9]{4}" maxlength="4" placeholder="PIN-code" style="max-width:120px"><button class="button" id="apple-tv-pair-finish" type="button">PIN bevestigen</button></div>
 <div class="player-actions"><button class="button" id="apple-tv-apps">Laad apps</button><select id="apple-tv-app-select" aria-label="Apple TV-app"><option value="">Selecteer app</option></select><button class="button" id="apple-tv-app-launch">Start app</button></div><div class="player-actions"><button class="button" data-remote="home">Home</button><button class="button" data-remote="menu">Menu</button><button class="button" data-remote="up">↑</button><button class="button" data-remote="left">←</button><button class="button" data-remote="select">OK</button><button class="button" data-remote="right">→</button><button class="button" data-remote="down">↓</button><button class="button" data-remote="play">▶/Ⅱ</button></div>
 </section>
@@ -343,23 +343,84 @@ async function refreshAppleTv(){
  document.getElementById('apple-tv-status').textContent=[s.app,title,s.state].filter(Boolean).join(' · ')||'Verbonden';}
  catch(e){document.getElementById('apple-tv-status').textContent=e.message;}
 }
+let discoveredAppleTvDevices=[];
+let pendingPairing=null;
+function updateAppleTvProtocols(){
+ const deviceSelect=document.getElementById('apple-tv-device');
+ const protocolSelect=document.getElementById('apple-tv-protocol');
+ const pairButton=document.getElementById('apple-tv-pair');
+ const message=document.getElementById('apple-tv-protocol-status');
+ const device=discoveredAppleTvDevices.find(item=>item.identifier===deviceSelect.value);
+ const previous=protocolSelect.value;
+ protocolSelect.replaceChildren();
+ if(!device){
+  protocolSelect.add(new Option('Eerst Apple TV zoeken',''));
+  protocolSelect.disabled=true;pairButton.disabled=true;
+  message.textContent='Zoek en selecteer een Apple TV om de beschikbare koppelprotocollen te laden.';
+  pendingPairing=null;return;
+ }
+ const protocols=(device.services||[]).filter(service=>service.pairable===true);
+ if(!protocols.length){
+  protocolSelect.add(new Option('Geen koppelbaar protocol',''));
+  protocolSelect.disabled=true;pairButton.disabled=true;
+  message.textContent='Deze Apple TV biedt geen protocol aan waarvoor koppeling nodig en mogelijk is.';
+  pendingPairing=null;return;
+ }
+ protocols.forEach(service=>{
+  const name=String(service.protocol||'');
+  protocolSelect.add(new Option(name,name.toLowerCase()));
+ });
+ protocolSelect.disabled=false;
+ if(protocols.some(service=>String(service.protocol||'').toLowerCase()===previous))protocolSelect.value=previous;
+ else protocolSelect.selectedIndex=0;
+ pairButton.disabled=false;
+ message.textContent='Beschikbare protocollen voor '+device.name+'.';
+ pendingPairing=null;
+}
+document.getElementById('apple-tv-device')?.addEventListener('change',updateAppleTvProtocols);
+document.getElementById('apple-tv-protocol')?.addEventListener('change',()=>{pendingPairing=null;});
 document.getElementById('apple-tv-scan')?.addEventListener('click',async()=>{
- const select=document.getElementById('apple-tv-device');select.innerHTML='';
- try{const result=await appleRequest('apple-tv-devices');result.devices.forEach(d=>{const option=document.createElement('option');option.value=d.identifier;option.textContent=d.name+' ('+d.address+')';select.append(option);});if(!result.devices.length)throw new Error('Geen Apple TV gevonden');}
- catch(e){alert(e.message);}
+ const select=document.getElementById('apple-tv-device');select.replaceChildren(new Option('Zoeken…',''));
+ const protocolSelect=document.getElementById('apple-tv-protocol');
+ protocolSelect.replaceChildren(new Option('Protocollen laden…',''));protocolSelect.disabled=true;
+ document.getElementById('apple-tv-pair').disabled=true;
+ document.getElementById('apple-tv-protocol-status').textContent='Apple TV-apparaten zoeken…';
+ discoveredAppleTvDevices=[];pendingPairing=null;
+ try{
+  const result=await appleRequest('apple-tv-devices');
+  discoveredAppleTvDevices=Array.isArray(result.devices)?result.devices:[];
+  select.replaceChildren(new Option('Selecteer Apple TV',''));
+  discoveredAppleTvDevices.forEach(device=>select.add(new Option(device.name+' ('+device.address+')',device.identifier)));
+  if(!discoveredAppleTvDevices.length)throw new Error('Geen Apple TV gevonden');
+  select.selectedIndex=1;updateAppleTvProtocols();
+ }catch(e){
+  select.replaceChildren(new Option('Selecteer Apple TV',''));
+  protocolSelect.replaceChildren(new Option('Geen protocollen beschikbaar',''));
+  protocolSelect.disabled=true;document.getElementById('apple-tv-pair').disabled=true;
+  document.getElementById('apple-tv-protocol-status').textContent=e.message;
+  alert(e.message);
+ }
 });
 document.getElementById('apple-tv-pair')?.addEventListener('click',async()=>{
- const identifier=document.getElementById('apple-tv-device').value;const protocol=document.getElementById('apple-tv-protocol').value;
- if(!identifier){alert('Zoek en selecteer eerst de Apple TV.');return;}
- try{const r=await appleRequest('apple-tv-pair-start',{identifier,protocol});if(r.device_provides_pin){document.getElementById('apple-tv-pin').value='';alert('Voer de PIN in die op de Apple TV verschijnt en vul die hieronder in.');}
- else{document.getElementById('apple-tv-pin').value=String(r.pin_to_enter_on_device||'');alert('Voer deze PIN in op de Apple TV: '+r.pin_to_enter_on_device);}}
- catch(e){alert(e.message);}
+ const identifier=document.getElementById('apple-tv-device').value;
+ const protocol=document.getElementById('apple-tv-protocol').value;
+ const device=discoveredAppleTvDevices.find(item=>item.identifier===identifier);
+ const advertised=(device?.services||[]).some(service=>service.pairable===true&&String(service.protocol||'').toLowerCase()===protocol);
+ if(!identifier||!protocol||!advertised){alert('Selecteer een Apple TV en een door dat apparaat aangeboden koppelprotocol.');return;}
+ try{
+  const r=await appleRequest('apple-tv-pair-start',{identifier,protocol});
+  pendingPairing={identifier,protocol};
+  if(r.device_provides_pin){document.getElementById('apple-tv-pin').value='';alert('Voer de PIN in die op de Apple TV verschijnt en vul die hieronder in.');}
+  else{document.getElementById('apple-tv-pin').value=String(r.pin_to_enter_on_device||'');alert('Voer deze PIN in op de Apple TV: '+r.pin_to_enter_on_device);}
+ }catch(e){pendingPairing=null;alert(e.message);}
 });
 document.getElementById('apple-tv-pair-finish')?.addEventListener('click',async()=>{
- const identifier=document.getElementById('apple-tv-device').value,protocol=document.getElementById('apple-tv-protocol').value,pin=Number(document.getElementById('apple-tv-pin').value);
- if(!identifier||!/^\\d{4}$/.test(String(pin))){alert('Selecteer de Apple TV en vul de viercijferige PIN in.');return;}
- try{await appleRequest('apple-tv-pair-finish',{identifier,protocol,pin});alert('Apple TV gekoppeld.');await refreshAppleTv();}
- catch(e){alert(e.message);}
+ const pin=Number(document.getElementById('apple-tv-pin').value);
+ if(!pendingPairing||!/^\\d{4}$/.test(String(pin))){alert('Start eerst de koppeling en vul daarna de viercijferige PIN in.');return;}
+ try{
+  await appleRequest('apple-tv-pair-finish',{...pendingPairing,pin});
+  pendingPairing=null;alert('Apple TV gekoppeld.');await refreshAppleTv();
+ }catch(e){alert(e.message);}
 });
 document.getElementById('apple-tv-apps')?.addEventListener('click',async()=>{
  const select=document.getElementById('apple-tv-app-select');select.innerHTML='';
