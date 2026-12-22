@@ -13,7 +13,7 @@ MPD_HOST=os.getenv("MPD_HOST","127.0.0.1"); MPD_PORT=int(os.getenv("MPD_PORT","6
 AIRPLAY_NAME=os.getenv("AIRPLAY_NAME","Pi Radio AirPlay")
 ALSA_DEVICE=os.getenv("AIRPLAY_ALSA_DEVICE","hw:CARD=sndrpihifiberry,DEV=0")
 DATA=Path(os.getenv("APPLE_TV_STATE_DIR","/data")); STORAGE_FILE=DATA/"pyatv.json"
-storage=FileStorage(str(STORAGE_FILE)); atv=None; pairings={}; shairport:Optional[subprocess.Popen]=None; nqptp_process:Optional[subprocess.Popen]=None
+storage=FileStorage(str(STORAGE_FILE)); atv=None; pairings={}; shairport:Optional[subprocess.Popen]=None
 lock=asyncio.Lock()
 class PairStart(BaseModel):
  identifier:str
@@ -142,14 +142,9 @@ async def remote(req:RemoteCommand):
  except Exception as e: raise HTTPException(503,f"Remote command failed: {e}")
 
 def start_airplay():
- global shairport, nqptp_process
+ global shairport
  if shairport and shairport.poll() is None: return
  mpd("stop")
- nqptp_binary=shutil.which("nqptp")
- if not nqptp_binary: raise RuntimeError("NQPTP is not installed; AirPlay 2 requires it")
- if nqptp_process is None or nqptp_process.poll() is not None:
-  nqptp_process=subprocess.Popen([nqptp_binary,"-v"],stdout=subprocess.DEVNULL,stderr=subprocess.STDOUT,start_new_session=True)
- time.sleep(1)
  binary=shutil.which("shairport-sync")
  if not binary: raise RuntimeError("Shairport Sync is not installed")
  shairport=subprocess.Popen([binary,"-a",AIRPLAY_NAME,"-o","alsa","--", "-d",ALSA_DEVICE],stdout=subprocess.DEVNULL,stderr=subprocess.STDOUT,start_new_session=True)
