@@ -119,6 +119,7 @@ De API controleert de HTTP-methode per actie. Het ophalen van externe stationlog
 - **1.7.1** herstelt de Apple TV/AirPlay-build op Debian Trixie door NQPTP 1.2.9 vanuit de upstream-broncode te compileren; het pakket is niet beschikbaar in de standaardpakketbronnen van Trixie.
 - **1.7.2** herstelt de JavaScript-initialisatie van de radioplayer en verplaatst de Apple TV-bediening naar een afzonderlijk derde hoofdscherm.
 - **1.7.3** herstelt de Apple TV API-acties: de HTTP-methodecontrole wees deze acties ten onrechte af.
+- **1.7.4** start NQPTP op de achtergrond zodat de Apple TV-controller ook daadwerkelijk op TCP-poort 8090 start.
 
 Software wordt handmatig beheerd via Linux op de Raspberry Pi. De versienummers in deze documentatie beschrijven de applicatieversies; een officiële GitHub-release wordt afzonderlijk gepubliceerd.
 
