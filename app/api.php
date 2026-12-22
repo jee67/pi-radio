@@ -325,14 +325,14 @@ if (!in_array('category_id', $columns, true)) $db->exec('ALTER TABLE stations AD
             'apple-tv-devices' => '/devices',
             'apple-tv-pair-start' => '/pair/start',
             'apple-tv-pair-finish' => '/pair/finish',
-            'apple-tv-status' => '/status',
+            'apple-tv-status' => '/status',\n            'apple-tv-apps' => '/apps',\n            'apple-tv-app-launch' => '/apps/launch',
             'apple-tv-remote' => '/remote',
             'audio-source' => '/source',
             default => null
         };
         if ($route === null) out(['error' => 'Unknown Apple TV action'], 404);
         $payload = null;
-        if (in_array($action, ['apple-tv-pair-start','apple-tv-pair-finish','apple-tv-remote','audio-source'], true)) {
+        if (in_array($action, ['apple-tv-pair-start','apple-tv-pair-finish','apple-tv-remote','apple-tv-app-launch','audio-source'], true)) {
             $payload = json_decode(file_get_contents('php://input'), true);
             if (!is_array($payload)) out(['error' => 'Invalid request'], 400);
         }
