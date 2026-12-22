@@ -416,7 +416,7 @@ document.getElementById('apple-tv-pair')?.addEventListener('click',async()=>{
 });
 document.getElementById('apple-tv-pair-finish')?.addEventListener('click',async()=>{
  const pin=Number(document.getElementById('apple-tv-pin').value);
- if(!pendingPairing||!/^\\d{4}$/.test(String(pin))){alert('Start eerst de koppeling en vul daarna de viercijferige PIN in.');return;}
+ if(!pendingPairing||!/^\d{4}$/.test(String(pin))){alert('Start eerst de koppeling en vul daarna de viercijferige PIN in.');return;}
  try{
   await appleRequest('apple-tv-pair-finish',{...pendingPairing,pin});
   pendingPairing=null;alert('Apple TV gekoppeld.');await refreshAppleTv();
