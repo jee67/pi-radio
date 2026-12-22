@@ -90,7 +90,7 @@
     'Deze Apple TV biedt geen protocol aan waarvoor koppeling nodig en mogelijk is.': 'This Apple TV does not advertise a protocol that supports pairing.',
     'Beschikbare protocollen voor ': 'Available protocols for ',
     'Selecteer een Apple TV en een door dat apparaat aangeboden koppelprotocol.': 'Select an Apple TV and a pairing protocol advertised by that device.',
-    'Start eerst de koppeling en vul daarna de viercijferige PIN in.': 'Start pairing first, then enter the four-digit PIN.'
+    'Start eerst de koppeling en vul daarna de viercijferige PIN in.': 'Start pairing first, then enter the four-digit PIN.',
     'Zoek Apple TV': 'Discover Apple TV',
     'Selecteer Apple TV': 'Select Apple TV',
     'Koppelen': 'Pair',
