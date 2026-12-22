@@ -118,6 +118,7 @@ The API enforces the permitted HTTP method for each action. External station-log
 - **1.1.2** sets the HiFiBerry DAC+ RCA as the default audio output and uses a stable ALSA card ID.
 - **1.2.0** adds Dutch and English interface language selection. The language choice is stored per browser; station names, stream metadata and Radio Browser data remain in their original language.
 - **1.2.1** hardens API security: actions enforce their permitted HTTP methods, logo fetching validates public network destinations and redirects, and API error responses no longer disclose internal error details.
+- **1.7.1** fixes the Apple TV/AirPlay build on Debian Trixie by compiling upstream NQPTP 1.2.9 from source; the package is not available in Trixie's standard repositories.
 
 Software is managed manually from Linux on the Raspberry Pi. Version numbers in this document describe application versions; an official GitHub release is published separately.
 
