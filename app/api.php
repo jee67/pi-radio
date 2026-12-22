@@ -129,7 +129,7 @@ if (!in_array('category_id', $columns, true)) $db->exec('ALTER TABLE stations AD
         'station' => ['POST', 'PUT', 'DELETE'], 'station-category' => ['POST'], 'station-order' => ['POST'],
         'play' => ['POST'], 'pause' => ['POST'], 'resume' => ['POST'], 'tune' => ['POST'],
         'stop' => ['POST'], 'volume' => ['POST'], 'mute' => ['POST'],
-        'apple-tv-health' => ['GET'], 'apple-tv-devices' => ['GET'], 'apple-tv-status' => ['GET'], 'apple-tv-apps' => ['GET'],
+        'apple-tv-health' => ['GET'], 'apple-tv-devices' => ['GET'], 'apple-tv-status' => ['GET'], 'apple-tv-capabilities' => ['GET'], 'apple-tv-apps' => ['GET'],
         'apple-tv-pair-start' => ['POST'], 'apple-tv-pair-finish' => ['POST'], 'apple-tv-app-launch' => ['POST'],
         'apple-tv-remote' => ['POST'], 'audio-source' => ['POST'],
     ];
