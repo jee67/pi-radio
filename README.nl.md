@@ -142,3 +142,35 @@ rm -rf data/updater
 ```
 
 Controleer daarna de containerstatus met `docker compose ps` en open de webinterface opnieuw. De Git-toegang tot de private repository wordt door de Linux-gebruiker geregeld; er is geen Git-credentialbestand in de Docker-configuratie nodig.
+
+## Optionele Apple TV-audio (AirPlay 2)
+
+Pi Radio kan optioneel een AirPlay 2-audio-ontvanger aanbieden. Een Apple TV 4K op hetzelfde lokale netwerk kan **Pi Radio AirPlay** als audio-uitgang selecteren. Het geluid wordt dan naar de ALSA-uitgang van de Raspberry Pi gestuurd (standaard de HiFiBerry DAC+ RCA). Het beeld blijft op de televisie; deze functie transporteert uitsluitend audio.
+
+Deze component is optioneel. De normale MPD-internetradio blijft onderdeel van de standaardinstallatie.
+
+### Apple TV / AirPlay-audio inschakelen
+
+1. Kopieer `.env.example` naar `.env` als dat nog niet is gebeurd.
+2. Stel in `.env` `COMPOSE_PROFILES=apple-tv` in.
+3. Controleer `AIRPLAY_ALSA_DEVICE`. Standaard is dit `hw:CARD=sndrpihifiberry,DEV=0`; wijzig dit in de ALSA-device-ID die `aplay -L` toont als jouw DAC een andere ID gebruikt.
+4. Start of bouw de services opnieuw op:
+
+   ~~~bash
+   docker compose up -d --build
+   docker compose ps
+   ~~~
+
+5. Open op de Apple TV Instellingen → Video en audio → Audio-uitvoer en selecteer **Pi Radio AirPlay** (de menutekst kan per tvOS-versie verschillen). Beide apparaten moeten elkaar op het lokale netwerk kunnen ontdekken; multicast/Bonjour mag niet worden geblokkeerd tussen VLAN's of door Wi-Fi-clientisolatie.
+
+### Apple TV / AirPlay-audio uitschakelen
+
+Verwijder `apple-tv` uit `COMPOSE_PROFILES` (laat de waarde leeg voor alleen radio) en voer daarna uit:
+
+~~~bash
+docker compose up -d --remove-orphans
+~~~
+
+De AirPlay-ontvanger wordt dan gestopt en verwijderd. MPD en de normale internetradio blijven actief.
+
+**Belangrijke implementatienotitie:** deze branch voegt de optionele AirPlay 2-ontvangstservice toe. Het exclusief omschakelen tussen MPD en AirPlay met één knop op de afspeelpagina van Pi Radio is een afzonderlijke applicatiestap en moet nog worden gebouwd en getest voordat dit als een afgeronde eindgebruikersfunctie kan worden beschouwd. Laat beide audio-engines niet gelijktijdig hetzelfde ALSA-hardwareapparaat gebruiken. De ontvanger gebruikt de upstream AirPlay 2-image; AirPlay 2 kent beperkingen en moet vóór productiegebruik met de daadwerkelijke Apple TV en DAC worden gevalideerd.
