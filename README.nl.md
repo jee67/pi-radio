@@ -127,6 +127,7 @@ De API controleert de HTTP-methode per actie. Het ophalen van externe stationlog
 - **1.7.11** verbindt de controller uitsluitend met het apparaat waarvoor Companion-credentials zijn opgeslagen. Bij meerdere Companion-gekoppelde apparaten wordt een ambiguïteit expliciet gemeld in plaats van willekeurig een apparaat te kiezen.
 - **1.7.12** houdt de Apple TV-status beschikbaar wanneer het gekoppelde Companion-protocol geen playback-metadata ondersteunt; de verbinding wordt dan als actief met status `Idle` gerapporteerd.
 - **1.7.13** behandelt een door de Apple TV geweigerde Companion-applijst als niet beschikbaar in plaats van als API-fout. De overige afstandsbediening blijft bruikbaar.
+- **1.7.14** maakt het mogelijk een Apple TV-app rechtstreeks met de bundle-ID te starten wanneer Companion geen applijst kan leveren maar `LaunchApp` wel ondersteunt.
 
 Software wordt handmatig beheerd via Linux op de Raspberry Pi. De versienummers in deze documentatie beschrijven de applicatieversies; een officiële GitHub-release wordt afzonderlijk gepubliceerd.
 
