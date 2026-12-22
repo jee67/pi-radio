@@ -10,6 +10,16 @@ require __DIR__ . '/version.php';
 <header class="top"><div><div class="brand-line"><div class="brand">Pi Radio</div><span class="version">v<?= htmlspecialchars(APP_VERSION, ENT_QUOTES, 'UTF-8') ?></span></div><div class="sub">Internet radio · Raspberry Pi</div></div><nav class="nav" aria-label="Hoofdmenu"><button class="active" data-page="play" onclick="showPage('play')">1. Afspelen</button><button data-page="search" onclick="showPage('search')">2. Zenders zoeken</button></nav><div class="muted" id="connection">Verbinden…</div><div class="language"><button class="language-toggle" id="language-toggle" type="button" aria-label="Taal kiezen" title="Taal kiezen">🌐</button><div class="language-menu" id="language-menu" hidden><button type="button" data-language="nl">🇳🇱 Nederlands</button><button type="button" data-language="en">🇬🇧 English</button></div></div></header>
 <div id="page-play" class="page">
 <section class="panel now"><div class="player-kicker">NU AAN HET SPELEN</div><div class="station-display"><div class="station-icon" id="station-icon"><span>♫</span></div><div class="station" id="current">Geen zender geselecteerd</div></div><div class="track" id="track-info">Selecteer een zender</div><div class="state" id="state">Gestopt</div><div class="player-actions"><div class="player-controls"><button class="button" aria-label="Vorige zender" title="Vorige zender" onclick="changeStation('previous')">|◀</button><button class="button primary" id="play-button" onclick="togglePlay()">▶ Afspelen</button><button class="button" aria-label="Volgende zender" title="Volgende zender" onclick="changeStation('next')">▶|</button><button class="button" onclick="control('stop')">■</button><button class="button" id="browser-play-button" onclick="toggleBrowserPlayback()" aria-pressed="false">▶ Browser aan</button></div></div><audio id="browser-player" preload="none"></audio></section>
+<section class="panel" id="apple-tv-panel">
+<div class="heading" data-i18n="Audio source">Audiobron</div>
+<div class="muted" id="apple-tv-service-status">Apple TV-integratie wordt gecontroleerd…</div>
+<div class="player-actions"><button class="button primary" id="source-radio" type="button">Radio</button><button class="button" id="source-airplay" type="button">AirPlay</button></div>
+<div class="heading" style="margin-top:18px" data-i18n="Apple TV">Apple TV</div>
+<div class="muted" id="apple-tv-status">Niet verbonden</div>
+<div class="player-actions"><button class="button" id="apple-tv-scan" type="button">Zoek Apple TV</button><select id="apple-tv-device" aria-label="Apple TV"><option value="">Selecteer Apple TV</option></select><select id="apple-tv-protocol" aria-label="Pairing protocol"><option value="mrp">MRP</option><option value="companion">Companion</option><option value="airplay">AirPlay</option></select><button class="button" id="apple-tv-pair" type="button">Koppelen</button></div>
+<div class="player-actions"><input id="apple-tv-pin" type="text" inputmode="numeric" pattern="[0-9]{4}" maxlength="4" placeholder="PIN-code" style="max-width:120px"><button class="button" id="apple-tv-pair-finish" type="button">PIN bevestigen</button></div>
+<div class="player-actions"><button class="button" id="apple-tv-apps">Laad apps</button><select id="apple-tv-app-select" aria-label="Apple TV-app"><option value="">Selecteer app</option></select><button class="button" id="apple-tv-app-launch">Start app</button></div>\n<div class="player-actions"><button class="button" data-remote="home">Home</button><button class="button" data-remote="menu">Menu</button><button class="button" data-remote="up">↑</button><button class="button" data-remote="left">←</button><button class="button" data-remote="select">OK</button><button class="button" data-remote="right">→</button><button class="button" data-remote="down">↓</button><button class="button" data-remote="play">▶/Ⅱ</button></div>
+</section>
 <section class="panel"><div class="heading">Volume</div><div class="volume"><span>−</span><input id="volume" type="range" min="0" max="100" value="50" oninput="setVolume(this.value)"><strong id="voltext">50%</strong><button class="button" id="mute-button" onclick="control('mute')">Mute</button></div></section>
 <section class="panel"><div class="heading">Categorieën</div><div id="category-filters" class="category-filters"><button type="button" class="button active" data-category-filter="all">Alle zenders</button></div></section>
 <section class="panel"><div class="heading">Mijn zenders</div><div id="stations" class="station-grid"><div class="muted">Zenders laden…</div></div></section>
@@ -317,5 +327,49 @@ document.getElementById('search-form').addEventListener('submit',async e=>{e.pre
 
 
 
-loadStations().catch(e=>console.error(e));refresh();setInterval(refresh,4000);
+async function appleRequest(action,data=null){
+ const options=data===null?{}:{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(data)};
+ const response=await fetch(api+'?action='+action,options);const result=await response.json();
+ if(!response.ok||result.error)throw new Error(result.detail||result.error||'Apple TV request failed');return result;
+}
+async function refreshAppleTv(){
+ const status=document.getElementById('apple-tv-service-status');if(!status)return;
+ try{const health=await appleRequest('apple-tv-health');status.textContent=health.ok?'Apple TV-service beschikbaar':'Apple TV-service niet beschikbaar';}
+ catch(e){status.textContent='Apple TV-integratie niet beschikbaar';return;}
+ try{const s=await appleRequest('apple-tv-status');const title=[s.title,s.artist].filter(Boolean).join(' — ');
+ document.getElementById('apple-tv-status').textContent=[s.app,title,s.state].filter(Boolean).join(' · ')||'Verbonden';}
+ catch(e){document.getElementById('apple-tv-status').textContent=e.message;}
+}
+document.getElementById('apple-tv-scan')?.addEventListener('click',async()=>{
+ const select=document.getElementById('apple-tv-device');select.innerHTML='';
+ try{const result=await appleRequest('apple-tv-devices');result.devices.forEach(d=>{const option=document.createElement('option');option.value=d.identifier;option.textContent=d.name+' ('+d.address+')';select.append(option);});if(!result.devices.length)throw new Error('Geen Apple TV gevonden');}
+ catch(e){alert(e.message);}
+});
+document.getElementById('apple-tv-pair')?.addEventListener('click',async()=>{
+ const identifier=document.getElementById('apple-tv-device').value;const protocol=document.getElementById('apple-tv-protocol').value;
+ if(!identifier){alert('Zoek en selecteer eerst de Apple TV.');return;}
+ try{const r=await appleRequest('apple-tv-pair-start',{identifier,protocol});if(r.device_provides_pin){document.getElementById('apple-tv-pin').value='';alert('Voer de PIN in die op de Apple TV verschijnt en vul die hieronder in.');}
+ else{document.getElementById('apple-tv-pin').value=String(r.pin_to_enter_on_device||'');alert('Voer deze PIN in op de Apple TV: '+r.pin_to_enter_on_device);}}
+ catch(e){alert(e.message);}
+});
+document.getElementById('apple-tv-pair-finish')?.addEventListener('click',async()=>{
+ const identifier=document.getElementById('apple-tv-device').value,protocol=document.getElementById('apple-tv-protocol').value,pin=Number(document.getElementById('apple-tv-pin').value);
+ if(!identifier||!/^\\d{4}$/.test(String(pin))){alert('Selecteer de Apple TV en vul de viercijferige PIN in.');return;}
+ try{await appleRequest('apple-tv-pair-finish',{identifier,protocol,pin});alert('Apple TV gekoppeld.');await refreshAppleTv();}
+ catch(e){alert(e.message);}
+});
+document.getElementById('apple-tv-apps')?.addEventListener('click',async()=>{
+ const select=document.getElementById('apple-tv-app-select');select.innerHTML='';
+ try{const r=await appleRequest('apple-tv-apps');r.apps.forEach(a=>{const o=document.createElement('option');o.value=a.identifier;o.textContent=a.name;select.append(o);});if(!r.apps.length)throw new Error('Geen apps gerapporteerd door Apple TV.');}
+ catch(e){alert(e.message);}
+});
+document.getElementById('apple-tv-app-launch')?.addEventListener('click',async()=>{
+ const identifier=document.getElementById('apple-tv-app-select').value;if(!identifier){alert('Selecteer eerst een app.');return;}
+ try{await appleRequest('apple-tv-app-launch',{identifier});await refreshAppleTv();}
+ catch(e){alert(e.message);}
+});
+document.querySelectorAll('[data-remote]').forEach(button=>button.addEventListener('click',async()=>{try{await appleRequest('apple-tv-remote',{command:button.dataset.remote});}catch(e){alert(e.message);}}));
+document.getElementById('source-airplay')?.addEventListener('click',async()=>{try{await appleRequest('audio-source',{source:'airplay'});document.getElementById('state').textContent='AirPlay actief';}catch(e){alert(e.message);}});
+document.getElementById('source-radio')?.addEventListener('click',async()=>{try{await appleRequest('audio-source',{source:'radio'});document.getElementById('state').textContent='Radio geselecteerd';}catch(e){alert(e.message);}});
+\nloadStations().catch(e=>console.error(e));refresh();refreshAppleTv();setInterval(refresh,4000);setInterval(refreshAppleTv,6000);
 </script><script src="i18n.js"></script></body></html>

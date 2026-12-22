@@ -2,7 +2,7 @@ name: Validate
 
 permissions:
   contents: read
-  
+
 on:
   push:
     branches: [main, "fix/**"]
@@ -17,7 +17,16 @@ jobs:
       - uses: shivammathur/setup-php@v2
         with:
           php-version: '8.3'
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
       - name: Lint PHP
         run: find app -name '*.php' -print0 | xargs -0 -n1 php -l
       - name: Check JavaScript syntax
         run: node --check app/i18n.js
+      - name: Check Python syntax
+        run: python -m compileall -q apple-tv
+      - name: Validate Compose configuration
+        run: |
+          cp .env.example .env
+          docker compose config --quiet

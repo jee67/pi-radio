@@ -142,3 +142,49 @@ rm -rf data/updater
 ```
 
 Controleer daarna de containerstatus met `docker compose ps` en open de webinterface opnieuw. De Git-toegang tot de private repository wordt door de Linux-gebruiker geregeld; er is geen Git-credentialbestand in de Docker-configuratie nodig.
+
+## Optionele Apple TV-audio (AirPlay 2)
+
+Pi Radio kan optioneel een AirPlay 2-audio-ontvanger aanbieden. Een Apple TV 4K op hetzelfde lokale netwerk kan **Pi Radio AirPlay** als audio-uitgang selecteren. Het geluid wordt dan naar de ALSA-uitgang van de Raspberry Pi gestuurd (standaard de HiFiBerry DAC+ RCA). Het beeld blijft op de televisie; deze functie transporteert uitsluitend audio.
+
+Deze component is optioneel. De normale MPD-internetradio blijft onderdeel van de standaardinstallatie.
+
+### Apple TV / AirPlay-audio inschakelen
+
+1. Kopieer `.env.example` naar `.env` als dat nog niet is gebeurd.
+2. Stel in `.env` `COMPOSE_PROFILES=apple-tv` in.
+3. Controleer `AIRPLAY_ALSA_DEVICE`. Standaard is dit `hw:CARD=sndrpihifiberry,DEV=0`; wijzig dit in de ALSA-device-ID die `aplay -L` toont als jouw DAC een andere ID gebruikt.
+4. Start of bouw de services opnieuw op:
+
+   ~~~bash
+   docker compose up -d --build
+   docker compose ps
+   ~~~
+
+5. Open op de Apple TV Instellingen → Video en audio → Audio-uitvoer en selecteer **Pi Radio AirPlay** (de menutekst kan per tvOS-versie verschillen). Beide apparaten moeten elkaar op het lokale netwerk kunnen ontdekken; multicast/Bonjour mag niet worden geblokkeerd tussen VLAN's of door Wi-Fi-clientisolatie.
+
+### Apple TV / AirPlay-audio uitschakelen
+
+Verwijder `apple-tv` uit `COMPOSE_PROFILES` (laat de waarde leeg voor alleen radio) en voer daarna uit:
+
+~~~bash
+docker compose up -d --remove-orphans
+~~~
+
+De AirPlay-ontvanger wordt dan gestopt en verwijderd. MPD en de normale internetradio blijven actief.
+
+**Belangrijke implementatienotitie:** deze branch voegt de optionele AirPlay 2-ontvangstservice toe. Het exclusief omschakelen tussen MPD en AirPlay met één knop op de afspeelpagina van Pi Radio is een afzonderlijke applicatiestap en moet nog worden gebouwd en getest voordat dit als een afgeronde eindgebruikersfunctie kan worden beschouwd. Laat beide audio-engines niet gelijktijdig hetzelfde ALSA-hardwareapparaat gebruiken. De ontvanger gebruikt de upstream AirPlay 2-image; AirPlay 2 kent beperkingen en moet vóór productiegebruik met de daadwerkelijke Apple TV en DAC worden gevalideerd.
+
+### Optionele Apple TV-integratie (1.7.0)
+
+Stel `COMPOSE_PROFILES=apple-tv` in `.env` in en controleer `AIRPLAY_NAME` en `AIRPLAY_ALSA_DEVICE`. Start daarna:
+
+```bash
+docker compose up -d --build
+```
+
+De afspeelpagina biedt Apple TV zoeken, koppelen via de beschikbare protocollen (MRP, Companion of AirPlay), bediening en afspeelmetadata. Kies **AirPlay** als audiobron om MPD eerst te stoppen en daarna de AirPlay-ontvanger exclusief toegang tot de HiFiBerry ALSA-uitgang te geven. Kies **Radio** om AirPlay te stoppen en de audiobron weer vrij te geven aan MPD. Voor volledige bediening kan het nodig zijn de Apple TV afzonderlijk via meerdere aangeboden protocollen te koppelen.
+
+Apple TV-detectie vereist dat de Pi en Apple TV zich op hetzelfde lokale netwerk bevinden; Bonjour/mDNS gebruikt host networking. De controller luistert op TCP-poort 8090 op de Pi. Houd deze poort binnen het vertrouwde LAN en stel hem niet bloot aan internet. Controleer de ALSA-apparaatnaam met `aplay -L`.
+
+Koppelgegevens worden opgeslagen in `data/apple-tv/pyatv.json`; bescherm deze map en neem hem op in back-ups. Het uitschakelen van het Compose-profiel stopt de optionele integratie zonder de koppelgegevens te verwijderen.
