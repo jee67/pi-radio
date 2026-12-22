@@ -117,6 +117,7 @@ De API controleert de HTTP-methode per actie. Het ophalen van externe stationlog
 - **1.2.0** introduceert een taalkeuze voor de webinterface met Nederlands als standaardtaal en Engels als tweede taal. De taalkeuze wordt per browser bewaard; zendernamen, streammetadata en gegevens uit Radio Browser blijven in de oorspronkelijke taal.
 - **1.2.1** verbetert de API-beveiliging: acties controleren de toegestane HTTP-methode, het ophalen van logo's valideert publieke netwerkbestemmingen en redirects, en API-foutmeldingen geven geen interne foutdetails meer prijs.
 - **1.7.1** herstelt de Apple TV/AirPlay-build op Debian Trixie door NQPTP 1.2.9 vanuit de upstream-broncode te compileren; het pakket is niet beschikbaar in de standaardpakketbronnen van Trixie.
+- **1.7.2** herstelt de JavaScript-initialisatie van de radioplayer en verplaatst de Apple TV-bediening naar een afzonderlijk derde hoofdscherm.
 
 Software wordt handmatig beheerd via Linux op de Raspberry Pi. De versienummers in deze documentatie beschrijven de applicatieversies; een officiële GitHub-release wordt afzonderlijk gepubliceerd.
 

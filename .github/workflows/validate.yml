@@ -24,6 +24,18 @@ jobs:
         run: find app -name '*.php' -print0 | xargs -0 -n1 php -l
       - name: Check JavaScript syntax
         run: node --check app/i18n.js
+      - name: Check inline application JavaScript
+        run: |
+          python - <<'PY'
+          from pathlib import Path
+          import re
+          source = Path("app/index.php").read_text()
+          scripts = re.findall(r"<script>(.*?)</script>", source, re.S)
+          if len(scripts) != 1:
+              raise SystemExit(f"Expected one inline script, found {len(scripts)}")
+          Path("/tmp/pi-radio-inline.js").write_text(scripts[0])
+          PY
+          node --check /tmp/pi-radio-inline.js
       - name: Check Python syntax
         run: python -m compileall -q apple-tv
       - name: Validate Compose configuration
