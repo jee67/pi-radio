@@ -121,6 +121,7 @@ De API controleert de HTTP-methode per actie. Het ophalen van externe stationlog
 - **1.7.3** herstelt de Apple TV API-acties: de HTTP-methodecontrole wees deze acties ten onrechte af.
 - **1.7.4** start NQPTP op de achtergrond zodat de Apple TV-controller ook daadwerkelijk op TCP-poort 8090 start.
 - **1.7.5** herstelt het starten van de Apple TV-controller: pyatv FileStorage wordt met de actieve asyncio-eventloop geïnitialiseerd en bij het starten geladen.
+- **1.7.6** herstelt de Apple TV API-proxy: GET-aanroepen worden expliciet als GET verzonden; lege POST-data wordt niet meer meegestuurd.
 
 Software wordt handmatig beheerd via Linux op de Raspberry Pi. De versienummers in deze documentatie beschrijven de applicatieversies; een officiële GitHub-release wordt afzonderlijk gepubliceerd.
 

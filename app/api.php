@@ -360,12 +360,21 @@ if (!in_array('category_id', $columns, true)) $db->exec('ALTER TABLE stations AD
             if (!is_array($payload)) out(['error' => 'Invalid request'], 400);
         }
         $ch = curl_init($base . $route);
-        curl_setopt_array($ch, [
-            CURLOPT_RETURNTRANSFER => true, CURLOPT_CONNECTTIMEOUT => 3, CURLOPT_TIMEOUT => 12,
-            CURLOPT_HTTPHEADER => $payload ? ['Content-Type: application/json'] : [],
-            CURLOPT_POST => $payload !== null,
-            CURLOPT_POSTFIELDS => $payload !== null ? json_encode($payload) : null
-        ]);
+        $curlOptions = [
+            CURLOPT_RETURNTRANSFER => true,
+            CURLOPT_CONNECTTIMEOUT => 3,
+            CURLOPT_TIMEOUT => 12
+        ];
+        if ($payload !== null) {
+            $curlOptions[CURLOPT_HTTPHEADER] = ['Content-Type: application/json'];
+            $curlOptions[CURLOPT_POST] = true;
+            $curlOptions[CURLOPT_POSTFIELDS] = json_encode($payload);
+        } else {
+            // Do not set CURLOPT_POSTFIELDS to null for GET requests:
+            // libcurl/PHP may still select POST and FastAPI responds with 405.
+            $curlOptions[CURLOPT_HTTPGET] = true;
+        }
+        curl_setopt_array($ch, $curlOptions);
         $body = curl_exec($ch); $status = (int)curl_getinfo($ch, CURLINFO_RESPONSE_CODE);
         $error = curl_error($ch); curl_close($ch);
         if ($body === false) out(['error' => 'Apple TV-service niet bereikbaar: ' . $error], 503);
