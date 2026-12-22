@@ -144,3 +144,35 @@ rm -rf data/updater
 ```
 
 Check the container status with `docker compose ps` and reopen the web interface. Git access to the private repository is managed by the Linux user; no Git credential file is required in the Docker configuration.
+
+## Optional Apple TV audio (AirPlay 2)
+
+Pi Radio can optionally advertise an AirPlay 2 audio receiver. An Apple TV 4K on the same local network can select **Pi Radio AirPlay** as an audio output. This sends audio to the Raspberry Pi's ALSA output (the HiFiBerry DAC+ RCA by default). Video remains on the television; this feature transports audio only.
+
+This component is optional. The normal MPD internet-radio service remains part of the default installation.
+
+### Enable Apple TV / AirPlay audio
+
+1. Copy `.env.example` to `.env` if you have not already done so.
+2. Set `COMPOSE_PROFILES=apple-tv` in `.env`.
+3. Check `AIRPLAY_ALSA_DEVICE`. The default is `hw:CARD=sndrpihifiberry,DEV=0`; change it to the ALSA device ID reported by `aplay -L` if your DAC uses another ID.
+4. Start or recreate the services:
+
+   ~~~bash
+   docker compose up -d --build
+   docker compose ps
+   ~~~
+
+5. On Apple TV, open Settings → Video and Audio → Audio Output and select **Pi Radio AirPlay** (menu wording may vary by tvOS version). Both devices must be able to discover each other on the local network; multicast/Bonjour discovery must not be blocked between VLANs or by Wi-Fi client isolation.
+
+### Disable Apple TV / AirPlay audio
+
+Remove `apple-tv` from `COMPOSE_PROFILES` (leave it empty for radio-only operation), then run:
+
+~~~bash
+docker compose up -d --remove-orphans
+~~~
+
+The AirPlay receiver is then stopped and removed. MPD and the normal internet-radio service continue to run.
+
+**Important implementation note:** this branch adds the optional AirPlay 2 receiver service. Exclusive, one-button switching between MPD and AirPlay from the Pi Radio playback page is a separate application-level step and must be completed and tested before this can be considered a finished end-user feature. Do not run both audio engines against the same ALSA hardware device simultaneously. The receiver uses the upstream AirPlay 2 image; AirPlay 2 support has limitations and should be validated with the actual Apple TV and DAC before production use.
