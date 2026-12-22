@@ -120,6 +120,7 @@ The API enforces the permitted HTTP method for each action. External station-log
 - **1.2.1** hardens API security: actions enforce their permitted HTTP methods, logo fetching validates public network destinations and redirects, and API error responses no longer disclose internal error details.
 - **1.7.1** fixes the Apple TV/AirPlay build on Debian Trixie by compiling upstream NQPTP 1.2.9 from source; the package is not available in Trixie's standard repositories.
 - **1.7.2** fixes radio-player JavaScript initialization and moves Apple TV controls to a dedicated third main screen.
+- **1.7.3** fixes Apple TV API actions: the HTTP method allowlist incorrectly rejected these actions.
 
 Software is managed manually from Linux on the Raspberry Pi. Version numbers in this document describe application versions; an official GitHub release is published separately.
 
