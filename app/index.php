@@ -18,7 +18,7 @@ require __DIR__ . '/version.php';
 <div class="muted" id="apple-tv-status">Niet verbonden</div>
 <div class="player-actions"><button class="button" id="apple-tv-scan" type="button">Zoek Apple TV</button><select id="apple-tv-device" aria-label="Apple TV"><option value="">Selecteer Apple TV</option></select><select id="apple-tv-protocol" aria-label="Pairing protocol"><option value="mrp">MRP</option><option value="companion">Companion</option><option value="airplay">AirPlay</option></select><button class="button" id="apple-tv-pair" type="button">Koppelen</button></div>
 <div class="player-actions"><input id="apple-tv-pin" type="text" inputmode="numeric" pattern="[0-9]{4}" maxlength="4" placeholder="PIN-code" style="max-width:120px"><button class="button" id="apple-tv-pair-finish" type="button">PIN bevestigen</button></div>
-<div class="player-actions"><button class="button" data-remote="home">Home</button><button class="button" data-remote="menu">Menu</button><button class="button" data-remote="up">↑</button><button class="button" data-remote="left">←</button><button class="button" data-remote="select">OK</button><button class="button" data-remote="right">→</button><button class="button" data-remote="down">↓</button><button class="button" data-remote="play">▶/Ⅱ</button></div>
+<div class="player-actions"><button class="button" id="apple-tv-apps">Laad apps</button><select id="apple-tv-app-select" aria-label="Apple TV-app"><option value="">Selecteer app</option></select><button class="button" id="apple-tv-app-launch">Start app</button></div>\n<div class="player-actions"><button class="button" data-remote="home">Home</button><button class="button" data-remote="menu">Menu</button><button class="button" data-remote="up">↑</button><button class="button" data-remote="left">←</button><button class="button" data-remote="select">OK</button><button class="button" data-remote="right">→</button><button class="button" data-remote="down">↓</button><button class="button" data-remote="play">▶/Ⅱ</button></div>
 </section>
 <section class="panel"><div class="heading">Volume</div><div class="volume"><span>−</span><input id="volume" type="range" min="0" max="100" value="50" oninput="setVolume(this.value)"><strong id="voltext">50%</strong><button class="button" id="mute-button" onclick="control('mute')">Mute</button></div></section>
 <section class="panel"><div class="heading">Categorieën</div><div id="category-filters" class="category-filters"><button type="button" class="button active" data-category-filter="all">Alle zenders</button></div></section>
@@ -356,6 +356,16 @@ document.getElementById('apple-tv-pair-finish')?.addEventListener('click',async(
  const identifier=document.getElementById('apple-tv-device').value,protocol=document.getElementById('apple-tv-protocol').value,pin=Number(document.getElementById('apple-tv-pin').value);
  if(!identifier||!/^\\d{4}$/.test(String(pin))){alert('Selecteer de Apple TV en vul de viercijferige PIN in.');return;}
  try{await appleRequest('apple-tv-pair-finish',{identifier,protocol,pin});alert('Apple TV gekoppeld.');await refreshAppleTv();}
+ catch(e){alert(e.message);}
+});
+document.getElementById('apple-tv-apps')?.addEventListener('click',async()=>{
+ const select=document.getElementById('apple-tv-app-select');select.innerHTML='';
+ try{const r=await appleRequest('apple-tv-apps');r.apps.forEach(a=>{const o=document.createElement('option');o.value=a.identifier;o.textContent=a.name;select.append(o);});if(!r.apps.length)throw new Error('Geen apps gerapporteerd door Apple TV.');}
+ catch(e){alert(e.message);}
+});
+document.getElementById('apple-tv-app-launch')?.addEventListener('click',async()=>{
+ const identifier=document.getElementById('apple-tv-app-select').value;if(!identifier){alert('Selecteer eerst een app.');return;}
+ try{await appleRequest('apple-tv-app-launch',{identifier});await refreshAppleTv();}
  catch(e){alert(e.message);}
 });
 document.querySelectorAll('[data-remote]').forEach(button=>button.addEventListener('click',async()=>{try{await appleRequest('apple-tv-remote',{command:button.dataset.remote});}catch(e){alert(e.message);}}));
