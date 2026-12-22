@@ -103,7 +103,28 @@ async def status():
  except Exception as e:
   atv=None; raise HTTPException(503,f"Apple TV status unavailable: {e}")
 
-@app.post("/remote")
+
+@app.get("/apps")
+async def apps():
+ try:
+  device=await connected()
+  result=await device.apps.app_list()
+  return {"apps":[{"name":item.name,"identifier":item.identifier} for item in result]}
+ except HTTPException: raise
+ except Exception as e: raise HTTPException(503,f"Could not list Apple TV apps: {e}")
+
+class LaunchApp(BaseModel):
+ identifier:str
+
+@app.post("/apps/launch")
+async def launch_app(req:LaunchApp):
+ try:
+  device=await connected()
+  await device.apps.launch_app(req.identifier)
+  return {"ok":True}
+ except HTTPException: raise
+ except Exception as e: raise HTTPException(503,f"Could not launch Apple TV app: {e}")
+\n@app.post("/remote")
 async def remote(req:RemoteCommand):
  allowed={"play","pause","stop","next","previous","up","down","left","right","select","menu","home"}
  if req.command not in allowed: raise HTTPException(422,"Unsupported command")
