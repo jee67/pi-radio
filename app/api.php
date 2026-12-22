@@ -25,6 +25,20 @@ header('Cache-Control: no-store');
 $method = $_SERVER['REQUEST_METHOD'];
 $action = $_GET['action'] ?? 'status';
 
+function ensureRadioAudioSource(): void {
+    $base = rtrim(getenv('APPLE_TV_URL') ?: 'http://host.docker.internal:8090', '/');
+    $ch = curl_init($base . '/source');
+    curl_setopt_array($ch, [
+        CURLOPT_RETURNTRANSFER => true, CURLOPT_CONNECTTIMEOUT => 2, CURLOPT_TIMEOUT => 8,
+        CURLOPT_POST => true, CURLOPT_HTTPHEADER => ['Content-Type: application/json'],
+        CURLOPT_POSTFIELDS => json_encode(['source' => 'radio'])
+    ]);
+    $body = curl_exec($ch); $status = (int)curl_getinfo($ch, CURLINFO_RESPONSE_CODE); curl_close($ch);
+    if ($body === false || $status >= 400) {
+        out(['error' => 'Audiobron kan niet veilig naar Radio worden omgeschakeld.'], 503);
+    }
+}
+
 function knownStationIcon(string $name): string {
     $normalized = strtolower(trim(preg_replace('/\\s+/', ' ', $name) ?? $name));
     $known = [
@@ -373,8 +387,8 @@ if (!in_array('category_id', $columns, true)) $db->exec('ALTER TABLE stations AD
         out(['ok'=>true]);
     }
     if ($action === 'pause') { $mpd->command('pause 1'); out(['ok'=>true]); }
-    if ($action === 'resume') { $mpd->command('play'); out(['ok'=>true]); }
-    if ($action === 'tune' && $method === 'POST') { $direction=$_POST['direction']??''; if(!in_array($direction,['next','previous'],true)) out(['error'=>'Ongeldige zenderkeuze'],422); $rows=$db->query('SELECT id FROM stations ORDER BY position,name,id')->fetchAll(PDO::FETCH_COLUMN); if(!$rows) out(['error'=>'Er zijn geen zenders vastgelegd'],404); $current=(int)$db->query("SELECT value FROM app_state WHERE key='current_station_id'")->fetchColumn(); $index=array_search($current,array_map('intval',$rows),true); if($index===false) $index=0; else $index=($index+($direction==='next'?1:-1)+count($rows))%count($rows); $id=(int)$rows[$index]; $q=$db->prepare('SELECT * FROM stations WHERE id=?'); $q->execute([$id]); $station=$q->fetch(PDO::FETCH_ASSOC); $mpd->command('clear'); $mpd->command('add "' . addcslashes($station['url'], "\\\\\\\"") . '"'); $mpd->command('play'); $q=$db->prepare("INSERT INTO app_state(key,value) VALUES('current_station_id',?) ON CONFLICT(key) DO UPDATE SET value=excluded.value"); $q->execute([(string)$id]); out(['ok'=>true,'id'=>$id]); }
+    if ($action === 'resume') { ensureRadioAudioSource(); $mpd->command('play'); out(['ok'=>true]); }
+    if ($action === 'tune' && $method === 'POST') { ensureRadioAudioSource(); $direction=$_POST['direction']??''; if(!in_array($direction,['next','previous'],true)) out(['error'=>'Ongeldige zenderkeuze'],422); $rows=$db->query('SELECT id FROM stations ORDER BY position,name,id')->fetchAll(PDO::FETCH_COLUMN); if(!$rows) out(['error'=>'Er zijn geen zenders vastgelegd'],404); $current=(int)$db->query("SELECT value FROM app_state WHERE key='current_station_id'")->fetchColumn(); $index=array_search($current,array_map('intval',$rows),true); if($index===false) $index=0; else $index=($index+($direction==='next'?1:-1)+count($rows))%count($rows); $id=(int)$rows[$index]; $q=$db->prepare('SELECT * FROM stations WHERE id=?'); $q->execute([$id]); $station=$q->fetch(PDO::FETCH_ASSOC); $mpd->command('clear'); $mpd->command('add "' . addcslashes($station['url'], "\\\\\\\"") . '"'); $mpd->command('play'); $q=$db->prepare("INSERT INTO app_state(key,value) VALUES('current_station_id',?) ON CONFLICT(key) DO UPDATE SET value=excluded.value"); $q->execute([(string)$id]); out(['ok'=>true,'id'=>$id]); }
     if ($action === 'stop') { $mpd->command('stop'); out(['ok'=>true]); }
     if ($action === 'volume') {
         $v=max(0,min(100,(int)($_POST['value']??0))); $mpd->command("setvol $v"); out(['ok'=>true,'volume'=>$v]);
