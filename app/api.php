@@ -318,6 +318,38 @@ if (!in_array('category_id', $columns, true)) $db->exec('ALTER TABLE stations AD
         }
         out(['ok' => true]);
     }
+    if (str_starts_with($action, 'apple-tv-') || $action === 'audio-source') {
+        $base = rtrim(getenv('APPLE_TV_URL') ?: 'http://host.docker.internal:8090', '/');
+        $route = match ($action) {
+            'apple-tv-health' => '/health',
+            'apple-tv-devices' => '/devices',
+            'apple-tv-pair-start' => '/pair/start',
+            'apple-tv-pair-finish' => '/pair/finish',
+            'apple-tv-status' => '/status',
+            'apple-tv-remote' => '/remote',
+            'audio-source' => '/source',
+            default => null
+        };
+        if ($route === null) out(['error' => 'Unknown Apple TV action'], 404);
+        $payload = null;
+        if (in_array($action, ['apple-tv-pair-start','apple-tv-pair-finish','apple-tv-remote','audio-source'], true)) {
+            $payload = json_decode(file_get_contents('php://input'), true);
+            if (!is_array($payload)) out(['error' => 'Invalid request'], 400);
+        }
+        $ch = curl_init($base . $route);
+        curl_setopt_array($ch, [
+            CURLOPT_RETURNTRANSFER => true, CURLOPT_CONNECTTIMEOUT => 3, CURLOPT_TIMEOUT => 12,
+            CURLOPT_HTTPHEADER => $payload ? ['Content-Type: application/json'] : [],
+            CURLOPT_POST => $payload !== null,
+            CURLOPT_POSTFIELDS => $payload !== null ? json_encode($payload) : null
+        ]);
+        $body = curl_exec($ch); $status = (int)curl_getinfo($ch, CURLINFO_RESPONSE_CODE);
+        $error = curl_error($ch); curl_close($ch);
+        if ($body === false) out(['error' => 'Apple TV-service niet bereikbaar: ' . $error], 503);
+        $decoded = json_decode($body, true);
+        if (!is_array($decoded)) out(['error' => 'Ongeldig antwoord van Apple TV-service'], 502);
+        out($decoded, $status ?: 502);
+    }
     $mpd = new MpdClient();
     if ($action === 'status') {
         $s=$mpd->command('status'); $c=$mpd->command('currentsong');
