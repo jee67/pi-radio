@@ -110,7 +110,6 @@ async def connected():
   except Exception: continue
  raise HTTPException(409,"No paired Apple TV found. Discover and pair it first.")
 
-@app.get("/status")
 def feature_supported(device, feature_name):
  try:
   return device.features.get_feature(feature_name).state != const.FeatureState.Unsupported
