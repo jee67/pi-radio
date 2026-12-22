@@ -347,6 +347,7 @@ if (!in_array('category_id', $columns, true)) $db->exec('ALTER TABLE stations AD
             'apple-tv-pair-start' => '/pair/start',
             'apple-tv-pair-finish' => '/pair/finish',
             'apple-tv-status' => '/status',
+            'apple-tv-capabilities' => '/capabilities',
             'apple-tv-apps' => '/apps',
             'apple-tv-app-launch' => '/apps/launch',
             'apple-tv-remote' => '/remote',
