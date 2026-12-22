@@ -38,6 +38,17 @@ jobs:
           node --check /tmp/pi-radio-inline.js
       - name: Check Python syntax
         run: python -m compileall -q apple-tv
+      - name: Test pyatv SRP pairing compatibility
+        run: |
+          python -m pip install -r apple-tv/requirements.txt
+          python - <<'PY'
+          from pyatv.auth.hap_srp import SRPAuthHandler
+
+          handler = SRPAuthHandler()
+          handler.initialize()
+          handler.step1("1234")
+          print("pyatv SRP initialization OK")
+          PY
       - name: Validate Compose configuration
         run: |
           cp .env.example .env
