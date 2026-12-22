@@ -132,7 +132,8 @@ async def launch_app(req:LaunchApp):
   return {"ok":True}
  except HTTPException: raise
  except Exception as e: raise HTTPException(503,f"Could not launch Apple TV app: {e}")
-\n@app.post("/remote")
+
+@app.post("/remote")
 async def remote(req:RemoteCommand):
  allowed={"play","pause","stop","next","previous","up","down","left","right","select","menu","home"}
  if req.command not in allowed: raise HTTPException(422,"Unsupported command")
