@@ -50,13 +50,63 @@ function playbackErrorMessage(error,mediaError=null){
  if(name==='TimeoutError')return 'De radiozender reageert niet op tijd. Probeer het later opnieuw.';
  return 'De stream kon niet worden afgespeeld. Controleer de stream-URL of probeer het later opnieuw.';
 }
-const browserPlayer=document.getElementById('browser-player');let browserPlaybackEnabled=false;
-browserPlayer.addEventListener('error',()=>{if(browserPlaybackEnabled){const message=playbackErrorMessage(null,browserPlayer.error);stopBrowserPlayback();document.getElementById('state').textContent=window.JEE_TRANSLATE?window.JEE_TRANSLATE(message):message;}});
+const browserPlayer=document.getElementById('browser-player');
+let browserPlaybackEnabled=false;
+let browserSourceGeneration=0;
+let browserStartPromise=null;
+let browserStartingUrl='';
+browserPlayer.addEventListener('error',()=>{
+ if(!browserPlaybackEnabled||!browserPlayer.error)return;
+ // MEDIA_ERR_ABORTED is expected when a previous source is replaced during station switching.
+ if(browserPlayer.error.code===1)return;
+ const message=playbackErrorMessage(null,browserPlayer.error);
+ stopBrowserPlayback();
+ document.getElementById('state').textContent=window.JEE_TRANSLATE?window.JEE_TRANSLATE(message):message;
+});
 function updateBrowserButton(){const button=document.getElementById('browser-play-button');if(!button)return;button.textContent=browserPlaybackEnabled?'Ⅱ Browser uit':'▶ Browser aan';button.setAttribute('aria-pressed',browserPlaybackEnabled?'true':'false');}
-function stopBrowserPlayback(){browserPlaybackEnabled=false;browserPlayer.pause();browserPlayer.removeAttribute('src');browserPlayer.dataset.stationUrl='';browserPlayer.load();updateBrowserButton();}
-async function startBrowserPlayback(station){if(!station?.url)throw new Error('Geen stream-URL beschikbaar voor de geselecteerde zender.');browserPlaybackEnabled=true;browserPlayer.dataset.stationUrl=station.url;updateBrowserButton();browserPlayer.src='preview.php?url='+encodeURIComponent(station.url);try{await browserPlayer.play();}catch(error){stopBrowserPlayback();throw new Error(playbackErrorMessage(error,browserPlayer.error));}}
+function stopBrowserPlayback(){
+ browserPlaybackEnabled=false;
+ browserSourceGeneration++;
+ browserStartPromise=null;
+ browserStartingUrl='';
+ browserPlayer.pause();
+ browserPlayer.removeAttribute('src');
+ browserPlayer.dataset.stationUrl='';
+ browserPlayer.load();
+ updateBrowserButton();
+}
+async function startBrowserPlayback(station){
+ if(!station?.url)throw new Error('Geen stream-URL beschikbaar voor de geselecteerde zender.');
+ const url=station.url;
+ browserPlaybackEnabled=true;
+ updateBrowserButton();
+ if(browserPlayer.dataset.stationUrl===url){
+  if(browserStartingUrl===url&&browserStartPromise){await browserStartPromise;return;}
+  if(!browserPlayer.paused&&!browserPlayer.ended)return;
+ }
+ const generation=++browserSourceGeneration;
+ browserStartingUrl=url;
+ browserPlayer.pause();
+ browserPlayer.dataset.stationUrl=url;
+ browserPlayer.src='preview.php?url='+encodeURIComponent(url);
+ const attempt=browserPlayer.play();
+ browserStartPromise=attempt;
+ try{
+  await attempt;
+ }catch(error){
+  // A stale play() rejection belongs to the source that was deliberately replaced.
+  if(generation!==browserSourceGeneration||!browserPlaybackEnabled)return;
+  if(error?.name==='AbortError')return;
+  throw new Error(playbackErrorMessage(error,browserPlayer.error));
+ }finally{
+  if(generation===browserSourceGeneration){
+   browserStartPromise=null;
+   browserStartingUrl='';
+  }
+ }
+}
 async function toggleBrowserPlayback(){try{if(browserPlaybackEnabled){stopBrowserPlayback();return;}if(!playerStatus?.station?.url)await refresh();if(!playerStatus?.station?.url)throw new Error('Selecteer eerst een zender.');await startBrowserPlayback(playerStatus.station);}catch(error){alert(error.message);}}
-let playerStatus=null;async function refresh(){try{const s=await request('status');playerStatus=s;document.getElementById('connection').textContent='Verbonden';document.getElementById('state').textContent=window.JEE_TRANSLATE?window.JEE_TRANSLATE(s.error?('Afspelen mislukt: '+s.error):(s.state==='play'?'Speelt':s.state==='pause'?'Gepauzeerd':'Gestopt')):(s.error?('Afspelen mislukt: '+s.error):(s.state==='play'?'Speelt':s.state==='pause'?'Gepauzeerd':'Gestopt'));document.getElementById('current').textContent=s.station?.name||s.song.Title||s.song.Name||'Geen zender geselecteerd';setStationIcon(s.station?.icon_url||'');if(browserPlaybackEnabled&&s.station?.url&&browserPlayer.dataset.stationUrl!==s.station.url){startBrowserPlayback(s.station).catch(e=>console.warn(e));}const track=[s.song.Artist,s.song.Title,s.song.Album].filter(Boolean).join(' — ');document.getElementById('track-info').textContent=track||'Internet radio';document.getElementById('play-button').textContent=s.state==='play'?'Ⅱ Pauze':'▶ Afspelen';document.getElementById('volume').value=s.volume;document.getElementById('voltext').textContent=s.volume+'%';document.getElementById('mute-button').textContent=s.volume===0?'Mute (0%)':'Mute';}catch(e){document.getElementById('connection').textContent='Niet verbonden';document.getElementById('state').textContent=e.message}}
+let playerStatus=null;async function refresh(){try{const s=await request('status');playerStatus=s;document.getElementById('connection').textContent='Verbonden';document.getElementById('state').textContent=window.JEE_TRANSLATE?window.JEE_TRANSLATE(s.error?('Afspelen mislukt: '+s.error):(s.state==='play'?'Speelt':s.state==='pause'?'Gepauzeerd':'Gestopt')):(s.error?('Afspelen mislukt: '+s.error):(s.state==='play'?'Speelt':s.state==='pause'?'Gepauzeerd':'Gestopt'));document.getElementById('current').textContent=s.station?.name||s.song.Title||s.song.Name||'Geen zender geselecteerd';setStationIcon(s.station?.icon_url||'');if(browserPlaybackEnabled&&s.station?.url&&browserPlayer.dataset.stationUrl!==s.station.url){startBrowserPlayback(s.station).catch(e=>console.warn('Browserafspeler kon niet worden gestart:',e.message));}const track=[s.song.Artist,s.song.Title,s.song.Album].filter(Boolean).join(' — ');document.getElementById('track-info').textContent=track||'Internet radio';document.getElementById('play-button').textContent=s.state==='play'?'Ⅱ Pauze':'▶ Afspelen';document.getElementById('volume').value=s.volume;document.getElementById('voltext').textContent=s.volume+'%';document.getElementById('mute-button').textContent=s.volume===0?'Mute (0%)':'Mute';}catch(e){document.getElementById('connection').textContent='Niet verbonden';document.getElementById('state').textContent=e.message}}
 let savedStations=[];
 let logoBackfillRunning=false;
 async function backfillMissingStationLogos(){
@@ -213,11 +263,11 @@ document.getElementById('edit-station-form').addEventListener('submit',async eve
  finally{save.disabled=false}
 });
 async function moveStation(id,direction){try{await request('station-order',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({id,direction})});await loadStations()}catch(e){alert('Volgorde wijzigen mislukt: '+e.message)}}
-async function selectStation(id){try{await post('play',{id});await refresh();if(browserPlaybackEnabled&&playerStatus?.station?.url)await startBrowserPlayback(playerStatus.station);const result=await request('resolve-icon',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({id,force:true})});if(result.icon_url){await loadStations();await refresh()}}catch(e){alert(e.message)}}
-async function post(action,data={}){const body=new URLSearchParams(data);const result=await request(action,{method:'POST',body});refresh();return result}
+async function selectStation(id){try{await post('play',{id});const result=await request('resolve-icon',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({id,force:true})});if(result.icon_url)await loadStations();}catch(e){alert(e.message)}}
+async function post(action,data={}){const body=new URLSearchParams(data);const result=await request(action,{method:'POST',body});await refresh();return result}
 async function control(a){try{await post(a)}catch(e){alert(e.message)}}
 async function togglePlay(){try{if(playerStatus?.state==='play')await control('pause');else if(playerStatus?.station)await control('resume');else{const first=document.querySelector('#stations .station-row .primary');if(first)first.click()}}catch(e){alert(e.message)}}
-async function changeStation(direction){try{const result=await post('tune',{direction});await refresh();if(browserPlaybackEnabled&&playerStatus?.station?.url)await startBrowserPlayback(playerStatus.station);if(result?.id){const icon=await request('resolve-icon',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({id:result.id,force:true})});if(icon.icon_url)await loadStations()}await refresh()}catch(e){alert(e.message)}}
+async function changeStation(direction){try{const result=await post('tune',{direction});if(result?.id){const icon=await request('resolve-icon',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({id:result.id,force:true})});if(icon.icon_url)await loadStations();await refresh();}}catch(e){alert(e.message)}}
 function setStationIcon(url){const box=document.getElementById('station-icon');if(box.dataset.url===url)return;box.dataset.url=url;box.innerHTML='';if(url){const img=document.createElement('img');img.alt='Zenderlogo';img.referrerPolicy='no-referrer';img.src=url;img.onerror=()=>{box.innerHTML='<span>♫</span>'};box.append(img)}else{box.innerHTML='<span>♫</span>'}}
 let volumeTimer;function setVolume(v){document.getElementById('voltext').textContent=v+'%';clearTimeout(volumeTimer);volumeTimer=setTimeout(()=>post('volume',{value:v}).catch(e=>console.error(e)),180)}
 const DIRECTORY_SETTINGS_KEY='jeePiRadio.directorySettings.v1';
