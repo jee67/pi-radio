@@ -26,3 +26,24 @@ services:
     volumes:
       - ./data/app:/var/www/html/data
     command: sh -c "chown -R www-data:www-data /var/www/html/data && apache2-foreground"
+
+  # Optional AirPlay 2 receiver. Enable with COMPOSE_PROFILES=apple-tv in .env.
+  shairport-sync:
+    image: mikebrady/shairport-sync:latest
+    container_name: jee-pi-radio-airplay
+    restart: unless-stopped
+    profiles:
+      - apple-tv
+    network_mode: host
+    devices:
+      - /dev/snd:/dev/snd
+    group_add:
+      - "${AUDIO_GID:-29}"
+    cap_add:
+      - SYS_NICE
+    command:
+      - -a
+      - "${AIRPLAY_NAME:-Pi Radio AirPlay}"
+      - --
+      - -d
+      - "${AIRPLAY_ALSA_DEVICE:-hw:CARD=sndrpihifiberry,DEV=0}"
