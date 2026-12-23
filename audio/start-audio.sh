@@ -1,4 +1,4 @@
-#!/bin/sh
+#!/bin/bash
 set -eu
 mkdir -p /run/pipewire/pulse
 chmod 0777 /run/pipewire /run/pipewire/pulse
