@@ -5,7 +5,6 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
     ca-certificates dbus \
     && rm -rf /var/lib/apt/lists/*
 
-COPY pipewire.conf /etc/pipewire/pipewire.conf
 COPY start-audio.sh /usr/local/bin/start-audio
 COPY healthcheck.sh /usr/local/bin/healthcheck-audio
 RUN chmod +x /usr/local/bin/start-audio /usr/local/bin/healthcheck-audio
