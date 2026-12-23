@@ -1,0 +1,158 @@
+name: PipeWire audio backend
+
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - "audio/**"
+      - "mpd/**"
+      - "compose.yaml"
+      - "compose.pipewire.yaml"
+      - ".github/workflows/pipewire.yml"
+  push:
+    branches: [main]
+    paths:
+      - "audio/**"
+      - "mpd/**"
+      - "compose.yaml"
+      - "compose.pipewire.yaml"
+      - ".github/workflows/pipewire.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  pipewire:
+    name: PipeWire integration (${{ matrix.platform }})
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        platform: [linux/amd64, linux/arm64]
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Set up QEMU
+        uses: docker/setup-qemu-action@v3
+
+      - name: Set up Docker Buildx
+        uses: docker/setup-buildx-action@v3
+
+      - name: Validate Compose configuration
+        run: |
+          AUDIO_GID=29 PIPEWIRE_GID=10001 \
+            docker compose -f compose.yaml -f compose.pipewire.yaml config --quiet
+
+      - name: Build PipeWire audio image
+        run: |
+          docker buildx build \
+            --platform "${{ matrix.platform }}" \
+            --load \
+            --file audio/Dockerfile \
+            --tag pi-radio-audio:test \
+            audio
+
+      - name: Start PipeWire and run ALSA compatibility smoke test
+        run: |
+          docker volume create pi-radio-pipewire-runtime-test
+          docker run --detach \
+            --name pi-radio-audio-test \
+            --mount type=volume,source=pi-radio-pipewire-runtime-test,target=/run/pipewire \
+            pi-radio-audio:test
+
+          attempt=0
+          until docker exec pi-radio-audio-test /usr/local/bin/healthcheck.sh; do
+            attempt=$((attempt + 1))
+            if [ "$attempt" -ge 30 ]; then
+              docker logs pi-radio-audio-test
+              exit 1
+            fi
+            sleep 1
+          done
+
+          docker exec pi-radio-audio-test /usr/local/bin/pipewire-smoke-test.sh
+
+      - name: Build MPD PipeWire client image
+        run: |
+          docker buildx build \
+            --platform "${{ matrix.platform }}" \
+            --load \
+            --file mpd/Dockerfile.pipewire \
+            --tag pi-radio-mpd-pipewire:test \
+            mpd
+
+      - name: Test the MPD image's ALSA client against the shared PipeWire socket
+        run: |
+          docker run --rm \
+            --group-add 10001 \
+            --mount type=volume,source=pi-radio-pipewire-runtime-test,target=/run/pipewire,readonly \
+            --env XDG_RUNTIME_DIR=/run/pipewire \
+            --env PIPEWIRE_RUNTIME_DIR=/run/pipewire \
+            --env PIPEWIRE_REMOTE=pipewire-0 \
+            --entrypoint aplay \
+            pi-radio-mpd-pipewire:test \
+            -D pipewire -t raw -f S16_LE -c 2 -r 48000 -d 1 /dev/zero
+
+      - name: Test MPD playback through the shared PipeWire socket
+        run: |
+          docker run --detach \
+            --group-add 10001 \
+            --name pi-radio-mpd-test \
+            --mount type=volume,source=pi-radio-pipewire-runtime-test,target=/run/pipewire,readonly \
+            --env XDG_RUNTIME_DIR=/run/pipewire \
+            --env PIPEWIRE_RUNTIME_DIR=/run/pipewire \
+            --env PIPEWIRE_REMOTE=pipewire-0 \
+            pi-radio-mpd-pipewire:test
+
+          # Wait until MPD has opened its control socket before sending commands.
+          attempt=0
+          until docker exec pi-radio-mpd-test mpc status >/dev/null 2>&1; do
+            attempt=$((attempt + 1))
+            if [ "$attempt" -ge 30 ]; then
+              echo "MPD did not start or accept client connections" >&2
+              docker logs pi-radio-mpd-test
+              exit 1
+            fi
+            sleep 1
+          done
+
+          # Generate ten seconds of valid, silent, stereo PCM WAV data.
+          if ! docker exec pi-radio-mpd-test sh -ec '
+            printf "RIFF\044\114\035\000WAVEfmt \020\000\000\000\001\000\002\000\200\273\000\000\000\356\002\000\004\000\020\000data\000\114\035\000" \
+              > /var/lib/mpd/music/pipewire-smoke.wav
+            dd if=/dev/zero bs=192000 count=10 >> /var/lib/mpd/music/pipewire-smoke.wav
+            mpc update
+            attempt=0
+            until mpc listall | grep -qx pipewire-smoke.wav; do
+              attempt=$((attempt + 1))
+              if [ "$attempt" -ge 20 ]; then
+                echo "MPD did not index the smoke-test WAV file" >&2
+                exit 1
+              fi
+              sleep 1
+            done
+            mpc add pipewire-smoke.wav
+            mpc play
+            attempt=0
+            until mpc status | grep -Fq "[playing]"; do
+              attempt=$((attempt + 1))
+              if [ "$attempt" -ge 20 ]; then
+                echo "MPD did not enter playback state" >&2
+                exit 1
+              fi
+              sleep 0.25
+            done
+            sleep 2
+          '; then
+            docker logs pi-radio-mpd-test
+            exit 1
+          fi
+
+          docker logs pi-radio-mpd-test
+
+      - name: Stop test containers
+        if: always()
+        run: |
+          docker rm --force pi-radio-mpd-test pi-radio-audio-test 2>/dev/null || true
+          docker volume rm pi-radio-pipewire-runtime-test 2>/dev/null || true
