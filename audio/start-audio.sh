@@ -7,7 +7,7 @@ pipewire --system --no-daemon &
 PIPEWIRE_PID=$!
 pipewire-pulse --system --no-daemon &
 PULSE_PID=$!
-cleanup(){ kill "$PULSE_PID" "$PIPEWIRE_PID" 2>/dev/null || true; }
+cleanup(){ kill "$WIREPLUMBER_PID" "$PULSE_PID" "$PIPEWIRE_PID" 2>/dev/null || true; }
 trap cleanup EXIT INT TERM
 i=0
 until pactl info >/dev/null 2>&1; do
@@ -22,4 +22,4 @@ pactl load-module module-loopback source=radio_sink.monitor sink=@DEFAULT_SINK@ 
 pactl load-module module-loopback source=airplay_sink.monitor sink=@DEFAULT_SINK@ latency_msec=40
 pactl set-sink-mute radio_sink 0
 pactl set-sink-mute airplay_sink 1
-wait -n "$PIPEWIRE_PID" "$PULSE_PID"
+wait -n "$PIPEWIRE_PID" "$PULSE_PID" "$WIREPLUMBER_PID"
