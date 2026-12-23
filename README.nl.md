@@ -119,9 +119,10 @@ De API controleert de HTTP-methode per actie. Het ophalen van externe stationlog
 - **1.1.2** stelt de HiFiBerry DAC+ RCA in als standaard audio-uitgang en gebruikt daarvoor een stabiele ALSA-kaart-ID.
 - **1.2.0** introduceert een taalkeuze voor de webinterface met Nederlands als standaardtaal en Engels als tweede taal. De taalkeuze wordt per browser bewaard; zendernamen, streammetadata en gegevens uit Radio Browser blijven in de oorspronkelijke taal.
 - **1.2.1** verbetert de API-beveiliging: acties controleren de toegestane HTTP-methode, het ophalen van logo's valideert publieke netwerkbestemmingen en redirects, en API-foutmeldingen geven geen interne foutdetails meer prijs.
+- **1.6.0** introduceert categorieën voor radiozenders. Gebruikers kunnen categorieën aanmaken, hernoemen en verwijderen, en iedere opgeslagen zender aan maximaal één categorie toewijzen. De zenderlijst kan op categorie worden gefilterd. Bij het verwijderen van een categorie blijven de zenders behouden en vervallen alleen hun categorietoewijzingen. De database wordt automatisch uitgebreid; bestaande zenders, logo's en zendervolgorde blijven behouden.
+- **1.6.1** verbetert browserafspelen bij het wisselen van zender. Dubbele startpogingen worden voorkomen, browserafspelen blijft actief tijdens zenderwissels en verouderde afspeelresultaten en verwachte afbreekfouten door een bewuste bronwisseling worden genegeerd. Echte mediafouten blijven zichtbaar.
 
 Software wordt handmatig beheerd via Linux op de Raspberry Pi. De huidige applicatieversie is **1.6.1** (centraal vastgelegd in `app/version.php`). De versienummers in deze documentatie beschrijven de applicatieversies; een officiële GitHub-release wordt afzonderlijk gepubliceerd.
-
 ## Status
 
 Project in actief gebruik.
