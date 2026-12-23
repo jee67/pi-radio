@@ -33,7 +33,7 @@ services:
       dockerfile: Dockerfile.pipewire
     command: ["mpd", "--no-daemon", "/etc/mpd-pipewire.conf"]
     devices: !reset []
-    group_add: !reset
+    group_add:
       - "${PIPEWIRE_GID:-10001}"
     depends_on:
       audio:
