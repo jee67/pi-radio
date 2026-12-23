@@ -142,3 +142,26 @@ rm -rf data/updater
 ```
 
 Controleer daarna de containerstatus met `docker compose ps` en open de webinterface opnieuw. De Git-toegang tot de private repository wordt door de Linux-gebruiker geregeld; er is geen Git-credentialbestand in de Docker-configuratie nodig.
+
+
+## AirPlay 2 als tweede audiobron (testversie 1.7.0)
+
+Deze testversie voegt Shairport Sync met AirPlay 2 en NQPTP toe. MPD en Shairport Sync blijven beschikbaar; PipeWire verzorgt twee afzonderlijke virtuele PulseAudio-ingangen en routeert de geselecteerde bron naar de ALSA-uitgang. De afspeelpagina bevat de knoppen **Internetradio** en **AirPlay 2**.
+
+De AirPlay-ontvanger wordt automatisch gestart en adverteert standaard als **Pi Radio**. iPhone, iPad en Mac moeten zich op hetzelfde lokale netwerk bevinden. De AirPlay-container gebruikt host networking voor Bonjour/mDNS en de AirPlay 2 timingpoorten.
+
+De standaard PipeWire-audio-uitgang wordt door WirePlumber gekozen uit de beschikbare ALSA-apparaten. De testopstelling is bedoeld voor de HiFiBerry DAC+ en moet op de Pi worden gecontroleerd; controleer na starten in de logs of de HiFiBerry als fysieke PipeWire-uitgang is geselecteerd.
+
+Bijwerken op de Pi:
+
+```bash
+cd /opt/jee-pi-radio
+git pull --ff-only
+docker compose up -d --build --remove-orphans
+docker compose ps
+docker compose logs --tail=100 audio airplay mpd
+```
+
+Open daarna Pi Radio en kies **AirPlay 2**. Selecteer op het Apple-apparaat **Pi Radio** als AirPlay-uitgang. Kies **Internetradio** om terug te schakelen.
+
+De browserpreview blijft een afzonderlijke browserfunctie en wordt niet via de HiFiBerry-uitgang gerouteerd. Deze eerste testversie wijzigt de MPD-uitvoer van ALSA naar PipeWire PulseAudio. Als PipeWire of AirPlay niet beschikbaar is, kan MPD daardoor niet zelfstandig terugvallen op directe ALSA-uitvoer.
