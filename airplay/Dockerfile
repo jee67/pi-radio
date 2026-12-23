@@ -9,6 +9,6 @@ RUN apt-get update && apt-get install -y --no-install-recommends libpulse0 libss
 COPY --from=build /usr/local/bin/nqptp /usr/local/bin/nqptp
 COPY --from=build /out/usr/local/ /usr/local/
 COPY start-airplay.sh /usr/local/bin/start-airplay
-RUN chmod +x /usr/local/bin/start-airplay && ldd /usr/local/bin/nqptp && ldd /usr/local/bin/shairport-sync && ! ldd /usr/local/bin/shairport-sync | grep -q 'not found'
+RUN chmod +x /usr/local/bin/start-airplay && ldd /usr/local/bin/nqptp && ! ldd /usr/local/bin/nqptp | grep -q 'not found' && ldd /usr/local/bin/shairport-sync && ! ldd /usr/local/bin/shairport-sync | grep -q 'not found'
 ENV PULSE_SERVER=unix:/run/pipewire/pulse/native
 ENTRYPOINT ["/usr/bin/tini","--","/usr/local/bin/start-airplay"]

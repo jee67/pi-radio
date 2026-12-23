@@ -7,6 +7,7 @@ $action = $_GET['action'] ?? 'status';
 $socket = getenv('PULSE_SERVER') ?: 'unix:/run/pipewire/pulse/native';
 const ROUTE_ID_FILE = '/run/pipewire/route-module-id';
 const SOURCE_FILE = '/run/pipewire/active-source';
+const PHYSICAL_SINK_FILE = '/run/pipewire/physical-sink';
 
 function audioOut(array $data, int $status = 200): never {
     http_response_code($status);
@@ -23,6 +24,16 @@ function pactl(array $args): string {
     if ($code !== 0) throw new RuntimeException('PipeWire-audiomatrix niet beschikbaar: ' . implode(' ', $lines));
     return trim(implode("\n", $lines));
 }
+function physicalSink(): string {
+    $sink = trim((string)@file_get_contents(PHYSICAL_SINK_FILE));
+    if ($sink === '') throw new RuntimeException('De HiFiBerry-uitgang is niet vastgelegd.');
+    $available = pactl(['list', 'short', 'sinks']);
+    foreach (preg_split('/\r?\n/', $available) as $line) {
+        $parts = preg_split('/\s+/', trim($line));
+        if (($parts[1] ?? '') === $sink) return $sink;
+    }
+    throw new RuntimeException('De vastgelegde HiFiBerry-uitgang is niet meer beschikbaar.');
+}
 function sourceStatus(): array {
     $sinks = pactl(['list', 'short', 'sinks']);
     $hasRadio = false;
@@ -38,6 +49,7 @@ function sourceStatus(): array {
         || !in_array($active, ['radio', 'airplay'], true)) {
         throw new RuntimeException('De PipeWire-audioroute is niet volledig beschikbaar.');
     }
+    physicalSink();
     $modules = preg_split('/\r?\n/', pactl(['list', 'short', 'modules']));
     $routeExists = false;
     foreach ($modules as $module) {
@@ -61,13 +73,18 @@ try {
     if ($lock === false || !flock($lock, LOCK_EX)) throw new RuntimeException('Audiobron kan niet veilig worden vergrendeld.');
     try {
         $current = sourceStatus();
-        if ($current['source'] === $source) audioOut(['ok' => true, 'source' => $source]);
+        if ($current['source'] === $source) {
+            flock($lock, LOCK_UN);
+            fclose($lock);
+            audioOut(['ok' => true, 'source' => $source]);
+        }
         $oldId = trim((string)file_get_contents(ROUTE_ID_FILE));
         $oldSource = $current['source'];
+        $sink = physicalSink();
         pactl(['unload-module', $oldId]);
         try {
             $newId = pactl(['load-module', 'module-loopback', 'source=' . $source . '_sink.monitor',
-                'sink=' . findPhysicalSink(), 'latency_msec=40']);
+                'sink=' . $sink, 'latency_msec=40']);
             if (!ctype_digit($newId)) throw new RuntimeException('PipeWire gaf geen geldig module-ID terug.');
             if (file_put_contents(ROUTE_ID_FILE, $newId . "\n", LOCK_EX) === false
                 || file_put_contents(SOURCE_FILE, $source . "\n", LOCK_EX) === false) {
@@ -75,27 +92,19 @@ try {
             }
         } catch (Throwable $switchError) {
             $restoreId = pactl(['load-module', 'module-loopback', 'source=' . $oldSource . '_sink.monitor',
-                'sink=' . findPhysicalSink(), 'latency_msec=40']);
+                'sink=' . $sink, 'latency_msec=40']);
             file_put_contents(ROUTE_ID_FILE, $restoreId . "\n", LOCK_EX);
             file_put_contents(SOURCE_FILE, $oldSource . "\n", LOCK_EX);
             throw $switchError;
         }
     } finally {
-        flock($lock, LOCK_UN);
-        fclose($lock);
+        if (is_resource($lock)) {
+            flock($lock, LOCK_UN);
+            fclose($lock);
+        }
     }
     audioOut(['ok' => true, 'source' => $source]);
 } catch (Throwable $e) {
     error_log('Audio source error: ' . $e->getMessage());
     audioOut(['error' => $e->getMessage()], 503);
-}
-
-function findPhysicalSink(): string {
-    $sinks = pactl(['list', 'short', 'sinks']);
-    foreach (preg_split('/\r?\n/', $sinks) as $line) {
-        $parts = preg_split('/\s+/', trim($line));
-        $name = $parts[1] ?? '';
-        if ($name !== '' && !in_array($name, ['radio_sink', 'airplay_sink'], true)) return $name;
-    }
-    throw new RuntimeException('Fysieke HiFiBerry-uitgang niet gevonden.');
 }

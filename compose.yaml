@@ -5,6 +5,8 @@ services:
     restart: unless-stopped
     devices:
       - /dev/snd:/dev/snd
+    cap_add:
+      - SYS_NICE
     group_add:
       - "${AUDIO_GID:-29}"
     environment:

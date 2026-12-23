@@ -5,12 +5,9 @@ umask 0000
 mkdir -p /run/pipewire/pulse
 chmod 0777 /run/pipewire /run/pipewire/pulse
 export XDG_RUNTIME_DIR=/run/pipewire PIPEWIRE_RUNTIME_DIR=/run/pipewire PULSE_RUNTIME_PATH=/run/pipewire
-pipewire --system --no-daemon &
-PIPEWIRE_PID=$!
-pipewire-pulse --system --no-daemon &
-PULSE_PID=$!
-wireplumber --system --no-daemon &
-WIREPLUMBER_PID=$!
+pipewire --system --no-daemon & PIPEWIRE_PID=$!
+pipewire-pulse --system --no-daemon & PULSE_PID=$!
+wireplumber --system --no-daemon & WIREPLUMBER_PID=$!
 cleanup() { kill "$WIREPLUMBER_PID" "$PULSE_PID" "$PIPEWIRE_PID" 2>/dev/null || true; }
 trap cleanup EXIT INT TERM
 for _ in $(seq 1 60); do
@@ -38,12 +35,10 @@ fi
 
 pactl load-module module-null-sink sink_name=radio_sink sink_properties=device.description=PiRadio_Radio rate=44100 channels=2
 pactl load-module module-null-sink sink_name=airplay_sink sink_properties=device.description=PiRadio_AirPlay rate=44100 channels=2
-
-# Only one source-to-DAC loopback is active at a time. This makes source
-# selection a deterministic route switch rather than relying on sink mute.
 ROUTE_MODULE_ID="$(pactl load-module module-loopback source=radio_sink.monitor sink="$HIFIBERRY_SINK" latency_msec=40)"
 printf '%s\n' "$ROUTE_MODULE_ID" > /run/pipewire/route-module-id
+printf '%s\n' "$HIFIBERRY_SINK" > /run/pipewire/physical-sink
 printf '%s\n' "radio" > /run/pipewire/active-source
-chmod 0666 /run/pipewire/route-module-id /run/pipewire/active-source
-echo "PipeWire ready; radio_sink routed to $HIFIBERRY_SINK ($HIFIBERRY_CARD_NAME)."
+chmod 0666 /run/pipewire/route-module-id /run/pipewire/physical-sink /run/pipewire/active-source
+echo "PipeWire ready; radio_sink routed to HiFiBerry sink $HIFIBERRY_SINK ($HIFIBERRY_CARD_NAME)."
 wait -n "$PIPEWIRE_PID" "$PULSE_PID" "$WIREPLUMBER_PID"
