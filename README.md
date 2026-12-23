@@ -1,6 +1,6 @@
 # Pi Radio
 
-**Current version: 1.6.1**
+**Current version: 1.7.0**
 
 
 Standalone internet radio for Raspberry Pi and other Linux computers, with a lightweight web interface and ALSA audio output.
@@ -104,7 +104,7 @@ Start the PipeWire mode:
 ```bash
 export AUDIO_GID="$(getent group audio | cut -d: -f3)"
 export PIPEWIRE_GID=10001
-docker compose -f compose.yaml -f compose.pipewire.yaml up -d --build
+docker compose -f compose.yaml -f compose.pipewire.yaml up -d --build --force-recreate
 ```
 
 The audio container runs PipeWire and WirePlumber as an unprivileged user. It alone receives `/dev/snd`; MPD receives only the shared, read-only Unix socket and uses the `pipewire-alsa` ALSA PCM. The socket is not exposed over TCP. The PipeWire image uses PipeWire 1.6.9 and WirePlumber 0.5.12 from Debian Trixie Backports on both AMD64 and ARM64.
@@ -114,7 +114,7 @@ WirePlumber prefers the HiFiBerry DAC+ output when the ALSA card ID is `sndrpihi
 To return to the original direct-ALSA mode, run the original Compose project without the overlay:
 
 ```bash
-docker compose -f compose.yaml up -d --build --remove-orphans
+docker compose -f compose.yaml up -d --build --force-recreate --remove-orphans
 ```
 
 The PipeWire runtime volume is retained but is no longer used. CI builds and tests both architectures with a virtual null sink; final audio quality and the physical HiFiBerry device still require a test on the target Raspberry Pi.
@@ -153,8 +153,9 @@ The API enforces the permitted HTTP method for each action. External station-log
 - **1.2.1** hardens API security: actions enforce their permitted HTTP methods, logo fetching validates public network destinations and redirects, and API error responses no longer disclose internal error details.
 - **1.6.0** adds radio station categories. Users can create, rename and delete categories, assign each saved station to at most one category, and filter the station list by category. Deleting a category preserves its stations and clears their category assignments. The database is extended automatically; existing stations, logos and station order are preserved.
 - **1.6.1** improves browser playback when switching stations. It prevents duplicate stream-start attempts, keeps browser playback enabled during station changes, ignores stale playback results and expected abort errors caused by an intentional switch, while continuing to report genuine media errors.
+- **1.7.0** introduces the optional PipeWire audio backend for MPD, including a dedicated PipeWire/WirePlumber audio container and shared Unix-socket integration. Direct ALSA remains the default. CI builds and exercises the backend on AMD64 and ARM64; physical HiFiBerry playback still requires validation on the target Raspberry Pi.
 
-Software is managed manually from Linux on the Raspberry Pi. The current application version is **1.6.1** (defined centrally in `app/version.php`). Version numbers in this document describe application versions; an official GitHub release is published separately.
+Software is managed manually from Linux on the Raspberry Pi. The current application version is **1.7.0** (defined centrally in `app/version.php` and returned by the `version` API action). Version numbers in this document describe application versions; an official GitHub release is published separately.
 ## Status
 
 Project in active use.
@@ -168,7 +169,7 @@ Run on the Raspberry Pi:
 ```bash
 cd /opt/pi-radio
 git pull --ff-only
-docker compose up -d --build --remove-orphans
+docker compose up -d --build --force-recreate --remove-orphans
 ```
 
 The `--remove-orphans` option also removes existing updater and updater-supervisor containers from earlier installations. Then remove the no-longer-used updater state and logs:
@@ -177,4 +178,10 @@ The `--remove-orphans` option also removes existing updater and updater-supervis
 rm -rf data/updater
 ```
 
-Check the container status with `docker compose ps` and reopen the web interface. Git access to the private repository is managed by the Linux user; no Git credential file is required in the Docker configuration.
+Check the container status with `docker compose ps`, then verify the running application version through the API (replace `8080` if `APP_PORT` is configured differently):
+
+```bash
+curl -fsS "http://127.0.0.1:${APP_PORT:-8080}/api.php?action=version"
+```
+
+The response must contain `{"version":"1.7.0"}`. This confirms the version served by the running web container, not merely the version present in the working tree or build cache. Reopen the web interface afterwards. Git access to the private repository is managed by the Linux user; no Git credential file is required in the Docker configuration.
