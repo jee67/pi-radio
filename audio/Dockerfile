@@ -1,0 +1,7 @@
+FROM debian:trixie-slim
+RUN apt-get update && apt-get install -y --no-install-recommends pipewire pipewire-pulse pulseaudio-utils alsa-utils tini ca-certificates \
+ && rm -rf /var/lib/apt/lists/*
+COPY start-audio.sh /usr/local/bin/start-audio
+RUN chmod +x /usr/local/bin/start-audio
+ENV XDG_RUNTIME_DIR=/run/pipewire PIPEWIRE_RUNTIME_DIR=/run/pipewire PULSE_RUNTIME_PATH=/run/pipewire
+ENTRYPOINT ["/usr/bin/tini","--","/usr/local/bin/start-audio"]
