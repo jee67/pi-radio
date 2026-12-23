@@ -1,0 +1,54 @@
+# Optional PipeWire backend.
+# Start with:
+#   docker compose -f compose.yaml -f compose.pipewire.yaml up -d --build
+#
+# Requires Docker Compose v2.24.0+ for the !reset tag used below.
+
+services:
+  audio:
+    build: ./audio
+    container_name: jee-pi-radio-audio
+    restart: unless-stopped
+    devices:
+      - /dev/snd:/dev/snd
+    group_add:
+      - "${AUDIO_GID:-29}"
+    environment:
+      XDG_RUNTIME_DIR: /run/pipewire
+      PIPEWIRE_RUNTIME_DIR: /run/pipewire
+      PIPEWIRE_REMOTE: pipewire-0
+    volumes:
+      - pipewire-runtime:/run/pipewire
+      - /run/udev:/run/udev:ro
+    healthcheck:
+      test: ["CMD", "/usr/local/bin/healthcheck.sh"]
+      interval: 5s
+      timeout: 3s
+      start_period: 10s
+      retries: 12
+
+  mpd:
+    build:
+      context: ./mpd
+      dockerfile: Dockerfile.pipewire
+    command: ["mpd", "--no-daemon", "/etc/mpd-pipewire.conf"]
+    devices: !reset []
+    group_add: !reset
+      - "${PIPEWIRE_GID:-10001}"
+    depends_on:
+      audio:
+        condition: service_healthy
+    environment:
+      MPD_HOST: mpd
+      MPD_PORT: 6600
+      DB_PATH: /var/www/html/data/radio.sqlite
+      XDG_RUNTIME_DIR: /run/pipewire
+      PIPEWIRE_RUNTIME_DIR: /run/pipewire
+      PIPEWIRE_REMOTE: pipewire-0
+    volumes:
+      - ./data/mpd:/var/lib/mpd
+      - ./mpd/mpd-pipewire.conf:/etc/mpd-pipewire.conf:ro
+      - pipewire-runtime:/run/pipewire:ro
+
+volumes:
+  pipewire-runtime:
