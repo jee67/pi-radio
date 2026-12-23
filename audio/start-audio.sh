@@ -25,7 +25,7 @@ cleanup() {
 }
 trap cleanup EXIT INT TERM
 
-pipewire --config-file=/etc/pipewire/pipewire.conf &
+pipewire &
 PIPEWIRE_PID=$!
 
 for _ in $(seq 1 30); do
