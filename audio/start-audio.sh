@@ -67,8 +67,18 @@ for _ in $(seq 1 60); do
   sleep 1
 done
 if [ -z "$HIFIBERRY_SINK" ]; then
-  echo "HiFiBerry ALSA card '$HIFIBERRY_CARD_NAME' not found; refusing to route audio to another device." >&2
+  echo "HiFiBerry ALSA card '$HIFIBERRY_CARD_NAME' was not exposed to PipeWire." >&2
+  echo "Diagnostic: /dev/snd entries:" >&2
+  ls -la /dev/snd >&2 || true
+  echo "Diagnostic: ALSA cards visible in this container:" >&2
+  cat /proc/asound/cards >&2 || true
+  echo "Diagnostic: ALSA playback devices visible in this container:" >&2
+  aplay -l >&2 || true
+  echo "Diagnostic: udev database mount:" >&2
+  ls -ld /run/udev /run/udev/data >&2 || true
+  echo "Diagnostic: PipeWire sinks:" >&2
   pactl list short sinks >&2 || true
+  echo "Check that the host has loaded the HiFiBerry ALSA driver and that /dev/snd and /run/udev are mounted into this container." >&2
   exit 1
 fi
 
