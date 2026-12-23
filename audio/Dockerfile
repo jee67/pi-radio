@@ -11,11 +11,10 @@ RUN printf '%s\n' \
       'Signed-By: /usr/share/keyrings/debian-archive-keyring.gpg' \
       > /etc/apt/sources.list.d/trixie-backports.sources \
     && apt-get update \
-    && apt-get install -y --no-install-recommends \
+    && apt-get install -y --no-install-recommends -t trixie-backports \
       pipewire="${PIPEWIRE_VERSION}" \
       pipewire-bin="${PIPEWIRE_VERSION}" \
       pipewire-alsa="${PIPEWIRE_VERSION}" \
-      libspa-0.2-modules="${PIPEWIRE_VERSION}" \
       wireplumber="${WIREPLUMBER_VERSION}" \
       alsa-utils \
       ca-certificates \
