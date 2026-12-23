@@ -1,5 +1,8 @@
 # Pi Radio
 
+**Current version: 1.6.1**
+
+
 Standalone internet radio for Raspberry Pi and other Linux computers, with a lightweight web interface and ALSA audio output.
 
 Zie README.nl.md voor een Nederlandse toelichting.
@@ -119,7 +122,7 @@ The API enforces the permitted HTTP method for each action. External station-log
 - **1.2.0** adds Dutch and English interface language selection. The language choice is stored per browser; station names, stream metadata and Radio Browser data remain in their original language.
 - **1.2.1** hardens API security: actions enforce their permitted HTTP methods, logo fetching validates public network destinations and redirects, and API error responses no longer disclose internal error details.
 
-Software is managed manually from Linux on the Raspberry Pi. Version numbers in this document describe application versions; an official GitHub release is published separately.
+Software is managed manually from Linux on the Raspberry Pi. The current application version is **1.6.1** (defined centrally in `app/version.php`). Version numbers in this document describe application versions; an official GitHub release is published separately.
 
 ## Status
 
