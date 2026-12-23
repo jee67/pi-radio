@@ -1,6 +1,6 @@
 # Pi Radio
 
-**Huidige versie: 1.6.1**
+**Huidige versie: 1.7.0**
 
 
 Zelfstandige internetradio voor Raspberry Pi en andere Linux-computers, met een lichte webinterface en audio via ALSA.
@@ -98,7 +98,7 @@ Start de PipeWire-modus:
 ```bash
 export AUDIO_GID="$(getent group audio | cut -d: -f3)"
 export PIPEWIRE_GID=10001
-docker compose -f compose.yaml -f compose.pipewire.yaml up -d --build
+docker compose -f compose.yaml -f compose.pipewire.yaml up -d --build --force-recreate
 ```
 
 De audiocontainer draait PipeWire en WirePlumber onder een niet-geprivilegieerde gebruiker. Alleen deze container krijgt toegang tot `/dev/snd`; MPD krijgt uitsluitend de gedeelde, alleen-lezen Unix-socket en gebruikt de ALSA-PCM `pipewire` via `pipewire-alsa`. De socket wordt niet via TCP gepubliceerd. De PipeWire-image gebruikt PipeWire 1.6.9 en WirePlumber 0.5.12 uit Debian Trixie Backports voor zowel AMD64 als ARM64.
@@ -108,7 +108,7 @@ WirePlumber geeft de voorkeur aan de HiFiBerry DAC+ wanneer de ALSA-kaart-ID `sn
 Terugschakelen naar de oorspronkelijke directe ALSA-modus:
 
 ```bash
-docker compose -f compose.yaml up -d --build --remove-orphans
+docker compose -f compose.yaml up -d --build --force-recreate --remove-orphans
 ```
 
 Het PipeWire-runtimevolume blijft bestaan, maar wordt niet meer gebruikt. CI bouwt en test beide architecturen met een virtuele null-sink; de uiteindelijke geluidskwaliteit en de fysieke HiFiBerry moeten nog op de Raspberry Pi zelf worden getest.
@@ -151,8 +151,9 @@ De API controleert de HTTP-methode per actie. Het ophalen van externe stationlog
 - **1.2.1** verbetert de API-beveiliging: acties controleren de toegestane HTTP-methode, het ophalen van logo's valideert publieke netwerkbestemmingen en redirects, en API-foutmeldingen geven geen interne foutdetails meer prijs.
 - **1.6.0** introduceert categorieën voor radiozenders. Gebruikers kunnen categorieën aanmaken, hernoemen en verwijderen, en iedere opgeslagen zender aan maximaal één categorie toewijzen. De zenderlijst kan op categorie worden gefilterd. Bij het verwijderen van een categorie blijven de zenders behouden en vervallen alleen hun categorietoewijzingen. De database wordt automatisch uitgebreid; bestaande zenders, logo's en zendervolgorde blijven behouden.
 - **1.6.1** verbetert browserafspelen bij het wisselen van zender. Dubbele startpogingen worden voorkomen, browserafspelen blijft actief tijdens zenderwissels en verouderde afspeelresultaten en verwachte afbreekfouten door een bewuste bronwisseling worden genegeerd. Echte mediafouten blijven zichtbaar.
+- **1.7.0** introduceert de optionele PipeWire-audiobackend voor MPD, met een afzonderlijke PipeWire/WirePlumber-audiocontainer en integratie via een gedeelde Unix-socket. Directe ALSA blijft de standaard. CI bouwt en test de backend voor AMD64 en ARM64; fysieke weergave via de HiFiBerry moet nog op de betreffende Raspberry Pi worden gevalideerd.
 
-Software wordt handmatig beheerd via Linux op de Raspberry Pi. De huidige applicatieversie is **1.6.1** (centraal vastgelegd in `app/version.php`). De versienummers in deze documentatie beschrijven de applicatieversies; een officiële GitHub-release wordt afzonderlijk gepubliceerd.
+Software wordt handmatig beheerd via Linux op de Raspberry Pi. De huidige applicatieversie is **1.7.0** (centraal vastgelegd in `app/version.php` en beschikbaar via de `version`-API-actie). De versienummers in deze documentatie beschrijven de applicatieversies; een officiële GitHub-release wordt afzonderlijk gepubliceerd.
 ## Status
 
 Project in actief gebruik.
@@ -166,7 +167,7 @@ Voer op de Raspberry Pi uit:
 ```bash
 cd /opt/pi-radio
 git pull --ff-only
-docker compose up -d --build --remove-orphans
+docker compose up -d --build --force-recreate --remove-orphans
 ```
 
 De optie `--remove-orphans` verwijdert ook de bestaande updater- en updater-supervisorcontainers uit eerdere installaties. Verwijder daarna de niet meer gebruikte updaterstatus en logs:
@@ -175,4 +176,10 @@ De optie `--remove-orphans` verwijdert ook de bestaande updater- en updater-supe
 rm -rf data/updater
 ```
 
-Controleer daarna de containerstatus met `docker compose ps` en open de webinterface opnieuw. De Git-toegang tot de private repository wordt door de Linux-gebruiker geregeld; er is geen Git-credentialbestand in de Docker-configuratie nodig.
+Controleer daarna de containerstatus met `docker compose ps` en verifieer de versie die de draaiende webcontainer daadwerkelijk serveert (vervang `8080` als `APP_PORT` anders is ingesteld):
+
+```bash
+curl -fsS "http://127.0.0.1:${APP_PORT:-8080}/api.php?action=version"
+```
+
+De response moet `{"version":"1.7.0"}` bevatten. Hiermee controleer je de versie vanuit de actieve webcontainer, niet alleen de versie in de werkmap of buildcache. Open daarna de webinterface opnieuw. De Git-toegang tot de private repository wordt door de Linux-gebruiker geregeld; er is geen Git-credentialbestand in de Docker-configuratie nodig.
