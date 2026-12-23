@@ -15,7 +15,7 @@ RUN printf '%s\n' \
       pipewire="${PIPEWIRE_VERSION}" \
       pipewire-bin="${PIPEWIRE_VERSION}" \
       pipewire-alsa="${PIPEWIRE_VERSION}" \
-      libspa-0.2-alsa="${PIPEWIRE_VERSION}" \
+      libspa-0.2-modules="${PIPEWIRE_VERSION}" \
       wireplumber="${WIREPLUMBER_VERSION}" \
       alsa-utils \
       ca-certificates \
