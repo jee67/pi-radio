@@ -138,13 +138,7 @@ Run on the Raspberry Pi:
 ```bash
 cd /opt/pi-radio
 git pull --ff-only
-docker compose up -d --build --remove-orphans
-```
-
-The `--remove-orphans` option also removes existing updater and updater-supervisor containers from earlier installations. Then remove the no-longer-used updater state and logs:
-
-```bash
-rm -rf data/updater
+docker compose up -d --build
 ```
 
 Check the container status with `docker compose ps` and reopen the web interface. Git access to the private repository is managed by the Linux user; no Git credential file is required in the Docker configuration.
