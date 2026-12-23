@@ -82,6 +82,7 @@ try {
         $oldSource = $current['source'];
         $sink = physicalSink();
         pactl(['unload-module', $oldId]);
+        $newId = null;
         try {
             $newId = pactl(['load-module', 'module-loopback', 'source=' . $source . '_sink.monitor',
                 'sink=' . $sink, 'latency_msec=40']);
@@ -91,6 +92,9 @@ try {
                 throw new RuntimeException('Nieuwe audiobron kon niet worden vastgelegd.');
             }
         } catch (Throwable $switchError) {
+            if (is_string($newId) && ctype_digit($newId)) {
+                try { pactl(['unload-module', $newId]); } catch (Throwable $ignored) {}
+            }
             $restoreId = pactl(['load-module', 'module-loopback', 'source=' . $oldSource . '_sink.monitor',
                 'sink=' . $sink, 'latency_msec=40']);
             file_put_contents(ROUTE_ID_FILE, $restoreId . "\n", LOCK_EX);
