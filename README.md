@@ -89,6 +89,36 @@ docker compose restart mpd
 docker compose logs --tail=50 mpd
 ```
 
+## Optional PipeWire audio backend
+
+The existing direct ALSA configuration remains the default. To run MPD through PipeWire instead, use the additional Compose file. This mode is opt-in and does not change the standard `docker compose` deployment.
+
+Requirements:
+- Docker Compose v2.24.0 or newer (the overlay uses the `!reset` merge tag).
+- A Linux host exposing its sound devices at `/dev/snd` and the udev database at `/run/udev`.
+- The host audio group ID, supplied as `AUDIO_GID`. Find it with `getent group audio | cut -d: -f3`.
+- `PIPEWIRE_GID` is normally left at `10001`; it identifies the shared socket group inside the containers.
+
+Start the PipeWire mode:
+
+```bash
+export AUDIO_GID="$(getent group audio | cut -d: -f3)"
+export PIPEWIRE_GID=10001
+docker compose -f compose.yaml -f compose.pipewire.yaml up -d --build
+```
+
+The audio container runs PipeWire and WirePlumber as an unprivileged user. It alone receives `/dev/snd`; MPD receives only the shared, read-only Unix socket and uses the `pipewire-alsa` ALSA PCM. The socket is not exposed over TCP. The PipeWire image uses PipeWire 1.6.9 and WirePlumber 0.5.12 from Debian Trixie Backports on both AMD64 and ARM64.
+
+WirePlumber prefers the HiFiBerry DAC+ output when the ALSA card ID is `sndrpihifiberry`. The rule sets a higher `priority.session` on that playback node; other available audio outputs remain eligible when the HiFiBerry is absent. The `main-embedded` profile is used for headless operation and does not restore a previous default-device selection over the configured priority.
+
+To return to the original direct-ALSA mode, run the original Compose project without the overlay:
+
+```bash
+docker compose -f compose.yaml up -d --build --remove-orphans
+```
+
+The PipeWire runtime volume is retained but is no longer used. CI builds and tests both architectures with a virtual null sink; final audio quality and the physical HiFiBerry device still require a test on the target Raspberry Pi.
+
 ## Security and network access
 
 The web interface and API do not currently provide built-in user authentication. Use Pi Radio only on a trusted, protected local network. Do not expose the application directly to the internet. Remote access requires a VPN or a reverse proxy configured with strong authentication and HTTPS. Also restrict network access to trusted devices.
