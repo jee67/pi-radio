@@ -1,7 +1,7 @@
 #!/bin/bash
 set -euo pipefail
 umask 0000
-: "${HIFIBERRY_CARD_NAME:=snd_rpi_hifiberry_dacplus}"
+: "${HIFIBERRY_CARD_NAME:=sndrpihifiberry}"
 mkdir -p /run/pipewire/pulse
 chmod 0777 /run/pipewire /run/pipewire/pulse
 export XDG_RUNTIME_DIR=/run/pipewire PIPEWIRE_RUNTIME_DIR=/run/pipewire PULSE_RUNTIME_PATH=/run/pipewire
