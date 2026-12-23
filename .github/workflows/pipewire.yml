@@ -57,7 +57,7 @@ jobs:
         run: |
           docker run --detach \
             --name pi-radio-audio-test \
-            --tmpfs /run/pipewire:uid=10001,gid=10001,mode=0770 \
+            --mount type=volume,source=pi-radio-pipewire-runtime-test,target=/run/pipewire \
             pi-radio-audio:test
 
           attempt=0
@@ -85,7 +85,7 @@ jobs:
         run: |
           docker run --detach \
             --name pi-radio-mpd-test \
-            --volumes-from pi-radio-audio-test:ro \
+            --mount type=volume,source=pi-radio-pipewire-runtime-test,target=/run/pipewire,readonly \
             --env XDG_RUNTIME_DIR=/run/pipewire \
             --env PIPEWIRE_RUNTIME_DIR=/run/pipewire \
             --env PIPEWIRE_REMOTE=pipewire-0 \
@@ -126,3 +126,4 @@ jobs:
         if: always()
         run: |
           docker rm --force pi-radio-mpd-test pi-radio-audio-test 2>/dev/null || true
+          docker volume rm pi-radio-pipewire-runtime-test 2>/dev/null || true
