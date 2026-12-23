@@ -14,10 +14,14 @@ PIPEWIRE_PID=$!
 wireplumber --profile=main-embedded &
 WIREPLUMBER_PID=$!
 
+printf '%s\n' "$PIPEWIRE_PID" > "$XDG_RUNTIME_DIR/pipewire.pid"
+printf '%s\n' "$WIREPLUMBER_PID" > "$XDG_RUNTIME_DIR/wireplumber.pid"
+
 stop_children() {
     kill "$WIREPLUMBER_PID" "$PIPEWIRE_PID" 2>/dev/null || true
     wait "$WIREPLUMBER_PID" 2>/dev/null || true
     wait "$PIPEWIRE_PID" 2>/dev/null || true
+    rm -f "$XDG_RUNTIME_DIR/pipewire.pid" "$XDG_RUNTIME_DIR/wireplumber.pid"
 }
 trap stop_children TERM INT
 
