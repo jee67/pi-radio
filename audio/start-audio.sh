@@ -36,7 +36,8 @@ fi
 
 pipewire-pulse &
 PULSE_PID=$!
-wireplumber &
+# This container runs WirePlumber as a system-wide service, not a user session.
+wireplumber --profile=main-systemwide &
 WIREPLUMBER_PID=$!
 
 for _ in $(seq 1 60); do
