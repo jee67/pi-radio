@@ -13,6 +13,7 @@ services:
       HIFIBERRY_CARD_NAME: "${HIFIBERRY_CARD_NAME:-snd_rpi_hifiberry_dacplus}"
     volumes:
       - pipewire-runtime:/run/pipewire
+      - /run/udev:/run/udev:ro
     healthcheck:
       test: ["CMD", "/usr/local/bin/healthcheck-audio"]
       interval: 10s
