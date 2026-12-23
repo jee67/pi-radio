@@ -83,6 +83,36 @@ docker compose restart mpd
 docker compose logs --tail=50 mpd
 ```
 
+## Optionele PipeWire-audio-backend
+
+De bestaande directe ALSA-configuratie blijft de standaard. Om MPD via PipeWire te laten afspelen, gebruik je het aanvullende Compose-bestand. Deze modus is optioneel en wijzigt de normale deployment met alleen `docker compose` niet.
+
+Vereisten:
+- Docker Compose v2.24.0 of hoger (de overlay gebruikt de `!reset`-mergetag).
+- Een Linux-host die de geluidsapparaten beschikbaar stelt via `/dev/snd` en de udev-database via `/run/udev`.
+- De groeps-ID van de hostgroep `audio`, ingesteld via `AUDIO_GID`. Vraag deze op met `getent group audio | cut -d: -f3`.
+- `PIPEWIRE_GID` kan normaal op `10001` blijven staan; dit is de gedeelde socketgroep in de containers.
+
+Start de PipeWire-modus:
+
+```bash
+export AUDIO_GID="$(getent group audio | cut -d: -f3)"
+export PIPEWIRE_GID=10001
+docker compose -f compose.yaml -f compose.pipewire.yaml up -d --build
+```
+
+De audiocontainer draait PipeWire en WirePlumber onder een niet-geprivilegieerde gebruiker. Alleen deze container krijgt toegang tot `/dev/snd`; MPD krijgt uitsluitend de gedeelde, alleen-lezen Unix-socket en gebruikt de ALSA-PCM `pipewire` via `pipewire-alsa`. De socket wordt niet via TCP gepubliceerd. De PipeWire-image gebruikt PipeWire 1.6.9 en WirePlumber 0.5.12 uit Debian Trixie Backports voor zowel AMD64 als ARM64.
+
+WirePlumber geeft de voorkeur aan de HiFiBerry DAC+ wanneer de ALSA-kaart-ID `sndrpihifiberry` is. De regel kent een hogere `priority.session` toe aan deze afspeelnode. Andere beschikbare audio-uitgangen blijven bruikbaar wanneer de HiFiBerry ontbreekt. Het profiel `main-embedded` is bedoeld voor headless gebruik en herstelt geen eerder gekozen standaardapparaat dat de ingestelde prioriteit zou overrulen.
+
+Terugschakelen naar de oorspronkelijke directe ALSA-modus:
+
+```bash
+docker compose -f compose.yaml up -d --build --remove-orphans
+```
+
+Het PipeWire-runtimevolume blijft bestaan, maar wordt niet meer gebruikt. CI bouwt en test beide architecturen met een virtuele null-sink; de uiteindelijke geluidskwaliteit en de fysieke HiFiBerry moeten nog op de Raspberry Pi zelf worden getest.
+
 ## Taalinstelling
 
 De webinterface ondersteunt Nederlands en Engels. De taalkeuze staat rechtsboven onder het wereldbolpictogram en wordt lokaal in de browser bewaard. Alleen vaste teksten van Pi Radio worden vertaald; namen, metadata en directorygegevens van radiostations blijven ongewijzigd. Vertalingen staan centraal in `app/i18n.js`, zodat extra talen later kunnen worden toegevoegd.
