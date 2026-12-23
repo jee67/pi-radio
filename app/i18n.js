@@ -73,7 +73,7 @@
     'Bijvoorbeeld jazz': 'For example jazz',
     'Codec': 'Codec',
     'Alle codecs': 'All codecs',
-    'Zoek stations': 'Search stations',
+    'Zoek stations': 'Search stations',\n    'Internetradio': 'Internet radio',\n    'AirPlay 2': 'AirPlay 2',\n    'Internetradio geselecteerd': 'Internet radio selected',\n    'AirPlay 2 geselecteerd': 'AirPlay 2 selected',\n    'Audiobron laden…': 'Loading audio source…',
     'Filters wissen': 'Clear filters',
     'Geen preview actief.': 'No preview active.',
     'Applicatie actief': 'Application active',
