@@ -1,15 +1,42 @@
 services:
-  mpd:
-    build: ./mpd
-    container_name: jee-pi-radio-mpd
+  audio:
+    build: ./audio
+    container_name: jee-pi-radio-audio
     restart: unless-stopped
     devices:
       - /dev/snd:/dev/snd
     group_add:
       - "${AUDIO_GID:-29}"
     volumes:
+      - pipewire-runtime:/run/pipewire
+
+  mpd:
+    build: ./mpd
+    container_name: jee-pi-radio-mpd
+    restart: unless-stopped
+    depends_on:
+      - audio
+    environment:
+      PULSE_SERVER: unix:/run/pipewire/pulse/native
+      PULSE_SINK: radio_sink
+    volumes:
       - ./data/mpd:/var/lib/mpd
       - ./mpd/mpd.conf:/etc/mpd.conf:ro
+      - pipewire-runtime:/run/pipewire
+
+  airplay:
+    build: ./airplay
+    container_name: jee-pi-radio-airplay
+    restart: unless-stopped
+    depends_on:
+      - audio
+    network_mode: host
+    environment:
+      AIRPLAY_NAME: "${AIRPLAY_NAME:-Pi Radio}"
+      PULSE_SERVER: unix:/run/pipewire/pulse/native
+      PULSE_SINK: airplay_sink
+    volumes:
+      - pipewire-runtime:/run/pipewire
 
   app:
     build: ./app
@@ -17,12 +44,18 @@ services:
     restart: unless-stopped
     depends_on:
       - mpd
+      - audio
     ports:
       - "${APP_PORT:-8080}:80"
     environment:
       MPD_HOST: mpd
       MPD_PORT: 6600
       DB_PATH: /var/www/html/data/radio.sqlite
+      PULSE_SERVER: unix:/run/pipewire/pulse/native
     volumes:
       - ./data/app:/var/www/html/data
+      - pipewire-runtime:/run/pipewire
     command: sh -c "chown -R www-data:www-data /var/www/html/data && apache2-foreground"
+
+volumes:
+  pipewire-runtime:
