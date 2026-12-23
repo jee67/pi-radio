@@ -5,7 +5,7 @@ RUN apt-get update && apt-get install -y --no-install-recommends autoconf automa
 RUN git clone --depth 1 --branch "${NQPTP_VERSION}" https://github.com/mikebrady/nqptp.git /tmp/nqptp && cd /tmp/nqptp && autoreconf -fi && ./configure --prefix=/usr/local && make -j"$(nproc)" && make install
 RUN git clone https://github.com/mikebrady/shairport-sync.git /tmp/shairport-sync && cd /tmp/shairport-sync && git checkout "${SHAIRPORT_SYNC_REF}" && autoreconf -fi && ./configure --prefix=/usr/local --with-airplay-2 --with-avahi --with-pulseaudio --with-ssl=openssl --with-soxr && make -j"$(nproc)" && make install DESTDIR=/out
 FROM debian:trixie-slim
-RUN apt-get update && apt-get install -y --no-install-recommends libpulse0 libssl3 libconfig11 libdaemon0 libpopt0 libasound2 libsoxr0 libavahi-client3 avahi-daemon dbus libplist-2.0-4 libsodium23 libgcrypt20 libuuid1 libavutil59 libavcodec61 libavformat61 libswresample5 libcap2 tini ca-certificates && rm -rf /var/lib/apt/lists/*
+RUN apt-get update && apt-get install -y --no-install-recommends libpulse0 libssl3 libconfig11 libdaemon0 libpopt0 libasound2t64 libsoxr0 libavahi-client3 avahi-daemon dbus libplist-2.0-4 libsodium23 libgcrypt20 libuuid1 libavutil59 libavcodec61 libavformat61 libswresample5 libcap2 tini ca-certificates && rm -rf /var/lib/apt/lists/*
 COPY --from=build /usr/local/bin/nqptp /usr/local/bin/nqptp
 COPY --from=build /out/usr/local/ /usr/local/
 COPY start-airplay.sh /usr/local/bin/start-airplay
