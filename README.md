@@ -121,9 +121,10 @@ The API enforces the permitted HTTP method for each action. External station-log
 - **1.1.2** sets the HiFiBerry DAC+ RCA as the default audio output and uses a stable ALSA card ID.
 - **1.2.0** adds Dutch and English interface language selection. The language choice is stored per browser; station names, stream metadata and Radio Browser data remain in their original language.
 - **1.2.1** hardens API security: actions enforce their permitted HTTP methods, logo fetching validates public network destinations and redirects, and API error responses no longer disclose internal error details.
+- **1.6.0** adds radio station categories. Users can create, rename and delete categories, assign each saved station to at most one category, and filter the station list by category. Deleting a category preserves its stations and clears their category assignments. The database is extended automatically; existing stations, logos and station order are preserved.
+- **1.6.1** improves browser playback when switching stations. It prevents duplicate stream-start attempts, keeps browser playback enabled during station changes, ignores stale playback results and expected abort errors caused by an intentional switch, while continuing to report genuine media errors.
 
 Software is managed manually from Linux on the Raspberry Pi. The current application version is **1.6.1** (defined centrally in `app/version.php`). Version numbers in this document describe application versions; an official GitHub release is published separately.
-
 ## Status
 
 Project in active use.
