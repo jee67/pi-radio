@@ -7,7 +7,8 @@ mkdir -p /run/pipewire/pulse
 chmod 0777 /run/pipewire /run/pipewire/pulse
 export XDG_RUNTIME_DIR=/run/pipewire
 export PIPEWIRE_RUNTIME_DIR=/run/pipewire
-export PULSE_RUNTIME_PATH=/run/pipewire
+export PULSE_RUNTIME_PATH=/run/pipewire/pulse
+export PULSE_SERVER=unix:/run/pipewire/pulse/native
 
 # PipeWire 1.4.x and WirePlumber 0.5.x do not support --system/--no-daemon.
 pipewire &
@@ -45,9 +46,13 @@ for _ in $(seq 1 60); do
     echo "A PipeWire component exited during startup." >&2
     exit 1
   }
-  if pactl info >/dev/null 2>&1; then break; fi
+  if [ -S /run/pipewire/pulse/native ]; then break; fi
   sleep 1
 done
+if [ ! -S /run/pipewire/pulse/native ]; then
+  echo "PipeWire Pulse socket did not appear at /run/pipewire/pulse/native." >&2
+  exit 1
+fi
 pactl info >/dev/null
 chmod 0666 /run/pipewire/pulse/native
 
