@@ -10,7 +10,7 @@ services:
     group_add:
       - "${AUDIO_GID:-29}"
     environment:
-      HIFIBERRY_CARD_NAME: "${HIFIBERRY_CARD_NAME:-snd_rpi_hifiberry_dacplus}"
+      HIFIBERRY_CARD_NAME: "${HIFIBERRY_CARD_NAME:-sndrpihifiberry}"
     volumes:
       - pipewire-runtime:/run/pipewire
     healthcheck:
