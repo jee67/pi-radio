@@ -94,7 +94,7 @@ jobs:
 
           # Generate ten seconds of valid, silent, stereo PCM WAV data.
           docker exec pi-radio-mpd-test sh -ec '
-            printf "RIFF\044\114\035\000WAVEfmt \020\000\000\000\001\000\002\000\200\273\000\000\000\114\035\000\004\000\020\000data\000\114\035\000" \
+            printf "RIFF\044\114\035\000WAVEfmt \020\000\000\000\001\000\002\000\200\273\000\000\000\356\002\000\004\000\020\000data\000\114\035\000" \
               > /var/lib/mpd/music/pipewire-smoke.wav
             dd if=/dev/zero bs=192000 count=10 >> /var/lib/mpd/music/pipewire-smoke.wav
             mpc update
