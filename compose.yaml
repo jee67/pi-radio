@@ -7,15 +7,23 @@ services:
       - /dev/snd:/dev/snd
     group_add:
       - "${AUDIO_GID:-29}"
+    environment:
+      HIFIBERRY_CARD_NAME: "${HIFIBERRY_CARD_NAME:-snd_rpi_hifiberry_dacplus}"
     volumes:
       - pipewire-runtime:/run/pipewire
-
+    healthcheck:
+      test: ["CMD", "/usr/local/bin/healthcheck-audio"]
+      interval: 10s
+      timeout: 5s
+      retries: 3
+      start_period: 90s
   mpd:
     build: ./mpd
     container_name: jee-pi-radio-mpd
     restart: unless-stopped
     depends_on:
-      - audio
+      audio:
+        condition: service_healthy
     environment:
       PULSE_SERVER: unix:/run/pipewire/pulse/native
       PULSE_SINK: radio_sink
@@ -23,28 +31,31 @@ services:
       - ./data/mpd:/var/lib/mpd
       - ./mpd/mpd.conf:/etc/mpd.conf:ro
       - pipewire-runtime:/run/pipewire
-
   airplay:
     build: ./airplay
     container_name: jee-pi-radio-airplay
     restart: unless-stopped
     depends_on:
-      - audio
+      audio:
+        condition: service_healthy
     network_mode: host
+    cap_add:
+      - SYS_NICE
     environment:
       AIRPLAY_NAME: "${AIRPLAY_NAME:-Pi Radio}"
       PULSE_SERVER: unix:/run/pipewire/pulse/native
       PULSE_SINK: airplay_sink
     volumes:
       - pipewire-runtime:/run/pipewire
-
   app:
     build: ./app
     container_name: jee-pi-radio-app
     restart: unless-stopped
     depends_on:
-      - mpd
-      - audio
+      audio:
+        condition: service_healthy
+      mpd:
+        condition: service_started
     ports:
       - "${APP_PORT:-8080}:80"
     environment:
@@ -56,6 +67,5 @@ services:
       - ./data/app:/var/www/html/data
       - pipewire-runtime:/run/pipewire
     command: sh -c "chown -R www-data:www-data /var/www/html/data && apache2-foreground"
-
 volumes:
   pipewire-runtime:
