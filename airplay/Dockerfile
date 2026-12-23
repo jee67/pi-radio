@@ -1,6 +1,6 @@
 FROM debian:trixie-slim AS build
 ARG NQPTP_VERSION=1.2.9
-ARG SHAIRPORT_SYNC_REF=master
+ARG SHAIRPORT_SYNC_REF=43e54632377e80e9486aa09a9cadcc057bf50c3e
 RUN apt-get update && apt-get install -y --no-install-recommends autoconf automake build-essential ca-certificates git libtool pkg-config libdaemon-dev libpopt-dev libconfig-dev libasound2-dev libpulse-dev libssl-dev libsoxr-dev libavahi-client-dev libplist-dev libsodium-dev uuid-dev libgcrypt-dev libavutil-dev libavcodec-dev libavformat-dev libswresample-dev xxd libplist-utils libcap-dev && rm -rf /var/lib/apt/lists/*
 RUN git clone --depth 1 --branch "${NQPTP_VERSION}" https://github.com/mikebrady/nqptp.git /tmp/nqptp && cd /tmp/nqptp && autoreconf -fi && ./configure --prefix=/usr/local && make -j"$(nproc)" && make install
 RUN git clone https://github.com/mikebrady/shairport-sync.git /tmp/shairport-sync && cd /tmp/shairport-sync && git checkout "${SHAIRPORT_SYNC_REF}" && autoreconf -fi && ./configure --prefix=/usr/local --with-airplay-2 --with-avahi --with-pulseaudio --with-ssl=openssl --with-soxr && make -j"$(nproc)" && make install DESTDIR=/out
@@ -9,6 +9,6 @@ RUN apt-get update && apt-get install -y --no-install-recommends libpulse0 libss
 COPY --from=build /usr/local/bin/nqptp /usr/local/bin/nqptp
 COPY --from=build /out/usr/local/ /usr/local/
 COPY start-airplay.sh /usr/local/bin/start-airplay
-RUN chmod +x /usr/local/bin/start-airplay
+RUN chmod +x /usr/local/bin/start-airplay && ldd /usr/local/bin/nqptp && ldd /usr/local/bin/shairport-sync && ! ldd /usr/local/bin/shairport-sync | grep -q 'not found'
 ENV PULSE_SERVER=unix:/run/pipewire/pulse/native
 ENTRYPOINT ["/usr/bin/tini","--","/usr/local/bin/start-airplay"]
