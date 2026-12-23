@@ -77,7 +77,8 @@ if [ -z "$HIFIBERRY_SINK" ]; then
   exit 1
 fi
 
+pactl set-default-sink "$HIFIBERRY_SINK"
 printf '%s\n' "$HIFIBERRY_SINK" > "$RUNTIME_DIR/hifiberry-sink"
 chmod 0666 "$RUNTIME_DIR/hifiberry-sink"
-echo "PipeWire ready; physical HiFiBerry sink: $HIFIBERRY_SINK ($HIFIBERRY_CARD_NAME)"
+echo "PipeWire ready; default output is HiFiBerry sink: $HIFIBERRY_SINK ($HIFIBERRY_CARD_NAME)"
 wait -n "$PIPEWIRE_PID" "$PULSE_PID" "$WIREPLUMBER_PID"
