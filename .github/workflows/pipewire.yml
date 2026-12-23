@@ -82,9 +82,22 @@ jobs:
             --tag pi-radio-mpd-pipewire:test \
             mpd
 
+      - name: Test the MPD image's ALSA client against the shared PipeWire socket
+        run: |
+          docker run --rm \
+            --group-add 10001 \
+            --mount type=volume,source=pi-radio-pipewire-runtime-test,target=/run/pipewire,readonly \
+            --env XDG_RUNTIME_DIR=/run/pipewire \
+            --env PIPEWIRE_RUNTIME_DIR=/run/pipewire \
+            --env PIPEWIRE_REMOTE=pipewire-0 \
+            --entrypoint aplay \
+            pi-radio-mpd-pipewire:test \
+            -D pipewire -t raw -f S16_LE -c 2 -r 48000 -d 1 /dev/zero
+
       - name: Test MPD playback through the shared PipeWire socket
         run: |
           docker run --detach \
+            --group-add 10001 \
             --name pi-radio-mpd-test \
             --mount type=volume,source=pi-radio-pipewire-runtime-test,target=/run/pipewire,readonly \
             --env XDG_RUNTIME_DIR=/run/pipewire \
