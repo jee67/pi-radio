@@ -11,10 +11,8 @@ RUN printf '%s\n' \
       > /etc/apt/sources.list.d/trixie-backports.sources \
     && apt-get update \
     && apt-get install -y --no-install-recommends \
-      mpd \
-      mpc \
-      alsa-utils \
-      ca-certificates \
+      mpd mpc alsa-utils ca-certificates \
+    && apt-get install -y --no-install-recommends -t trixie-backports \
       pipewire-alsa="${PIPEWIRE_VERSION}" \
     && rm -rf /var/lib/apt/lists/* \
     && mkdir -p /var/lib/mpd/music /var/lib/mpd/playlists
