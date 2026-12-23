@@ -142,3 +142,12 @@ rm -rf data/updater
 ```
 
 Controleer daarna de containerstatus met `docker compose ps` en open de webinterface opnieuw. De Git-toegang tot de private repository wordt door de Linux-gebruiker geregeld; er is geen Git-credentialbestand in de Docker-configuratie nodig.
+
+
+## AirPlay 2 als tweede audiobron (testversie 1.7.0)
+
+Shairport Sync met AirPlay 2 en NQPTP start automatisch. PipeWire levert twee virtuele PulseAudio-sinks: `radio_sink` voor MPD en `airplay_sink` voor AirPlay. De bronkeuzeknop routeert de geselecteerde virtuele sink naar de HiFiBerry DAC+.
+
+De audio-service herkent de HiFiBerry aan de stabiele ALSA-kaart-ID `sndrpihifiberry`, overeenkomstig de bestaande MPD-ALSA-configuratie `hw:CARD=sndrpihifiberry,DEV=0`. De standaard kan worden aangepast met `HIFIBERRY_CARD_NAME` in `.env`. Als de kaart niet wordt herkend, stopt de audio-service in plaats van naar een andere uitgang te routeren.
+
+De AirPlay-ontvanger blijft beschikbaar wanneer internetradio is geselecteerd. GitHub Actions controleert configuratie en syntaxis en bouwt alle vier Docker-images voor `linux/arm64`. Een geslaagde build vervangt niet de praktijktest met de fysieke DAC en een AirPlay-zender op de Raspberry Pi.
