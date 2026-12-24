@@ -46,6 +46,25 @@ jobs:
             docker compose -f compose.yaml -f compose.pipewire.yaml config --quiet
           docker compose -f compose.yaml config --quiet
 
+      - name: Verify external state volume survives Compose down -v
+        run: |
+          docker volume create jee-pi-radio-pipewire-state
+          cat > /tmp/pipewire-volume-test.yml <<'EOF'
+          services:
+            volume-test:
+              image: alpine:3.21
+              command: ["sh", "-c", "sleep 30"]
+              volumes:
+                - jee-pi-radio-pipewire-state:/state
+          volumes:
+            jee-pi-radio-pipewire-state:
+              external: true
+          EOF
+          docker compose -p pi-radio-volume-test -f /tmp/pipewire-volume-test.yml up -d
+          docker compose -p pi-radio-volume-test -f /tmp/pipewire-volume-test.yml down -v
+          docker volume inspect jee-pi-radio-pipewire-state >/dev/null
+          docker volume rm jee-pi-radio-pipewire-state
+
       - name: Build application and direct-ALSA MPD images
         run: |
           docker buildx build --platform "${{ matrix.platform }}" --load \
