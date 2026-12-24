@@ -6,19 +6,18 @@ on:
     paths:
       - "audio/**"
       - "mpd/**"
-      - "app/**"
+      - "app/Dockerfile"
       - "compose.yaml"
       - "compose.pipewire.yaml"
-      - ".github/workflows/pipewire.yml"
   push:
     branches: [main]
     paths:
       - "audio/**"
       - "mpd/**"
-      - "app/**"
+      - "app/Dockerfile"
       - "compose.yaml"
       - "compose.pipewire.yaml"
-      - ".github/workflows/pipewire.yml"
+  # Workflow changes can be validated explicitly with workflow_dispatch.
   workflow_dispatch:
 
 permissions:

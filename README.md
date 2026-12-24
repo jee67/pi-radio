@@ -1,6 +1,6 @@
 # Pi Radio
 
-**Current version: 1.7.0**
+**Current version: 1.7.1**
 
 
 Standalone internet radio for Raspberry Pi and other Linux computers, with a lightweight web interface and ALSA audio output.
@@ -154,8 +154,9 @@ The API enforces the permitted HTTP method for each action. External station-log
 - **1.6.0** adds radio station categories. Users can create, rename and delete categories, assign each saved station to at most one category, and filter the station list by category. Deleting a category preserves its stations and clears their category assignments. The database is extended automatically; existing stations, logos and station order are preserved.
 - **1.6.1** improves browser playback when switching stations. It prevents duplicate stream-start attempts, keeps browser playback enabled during station changes, ignores stale playback results and expected abort errors caused by an intentional switch, while continuing to report genuine media errors.
 - **1.7.0** introduces the optional PipeWire audio backend for MPD, including a dedicated PipeWire/WirePlumber audio container and shared Unix-socket integration. Direct ALSA remains the default. CI builds and exercises the backend on AMD64 and ARM64; physical HiFiBerry playback still requires validation on the target Raspberry Pi.
+- **1.7.1** hardens the optional PipeWire playback chain with explicit daemon and default-sink readiness checks, improved process cleanup, a virtual-sink ALSA/MPD integration test in CI for AMD64 and ARM64, and a separate HiFiBerry hardware-test script. The default direct-ALSA deployment and its configuration remain unchanged.
 
-Software is managed manually from Linux on the Raspberry Pi. The current application version is **1.7.0** (defined centrally in `app/version.php` and returned by the `version` API action). Version numbers in this document describe application versions; an official GitHub release is published separately.
+Software is managed manually from Linux on the Raspberry Pi. The current application version is **1.7.1** (defined centrally in `app/version.php` and returned by the `version` API action). Version numbers in this document describe application versions; an official GitHub release is published separately.
 ## Status
 
 Project in active use.
@@ -184,4 +185,4 @@ Check the container status with `docker compose ps`, then verify the running app
 curl -fsS "http://127.0.0.1:${APP_PORT:-8080}/api.php?action=version"
 ```
 
-The response must contain `{"version":"1.7.0"}`. This confirms the version served by the running web container, not merely the version present in the working tree or build cache. Reopen the web interface afterwards. Git access to the private repository is managed by the Linux user; no Git credential file is required in the Docker configuration.
+The response must contain `{"version":"1.7.1"}`. This confirms the version served by the running web container, not merely the version present in the working tree or build cache. Reopen the web interface afterwards. Git access to the private repository is managed by the Linux user; no Git credential file is required in the Docker configuration.

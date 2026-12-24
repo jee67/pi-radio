@@ -1,6 +1,6 @@
 # Pi Radio
 
-**Huidige versie: 1.7.0**
+**Huidige versie: 1.7.1**
 
 
 Zelfstandige internetradio voor Raspberry Pi en andere Linux-computers, met een lichte webinterface en audio via ALSA.
@@ -152,8 +152,9 @@ De API controleert de HTTP-methode per actie. Het ophalen van externe stationlog
 - **1.6.0** introduceert categorieën voor radiozenders. Gebruikers kunnen categorieën aanmaken, hernoemen en verwijderen, en iedere opgeslagen zender aan maximaal één categorie toewijzen. De zenderlijst kan op categorie worden gefilterd. Bij het verwijderen van een categorie blijven de zenders behouden en vervallen alleen hun categorietoewijzingen. De database wordt automatisch uitgebreid; bestaande zenders, logo's en zendervolgorde blijven behouden.
 - **1.6.1** verbetert browserafspelen bij het wisselen van zender. Dubbele startpogingen worden voorkomen, browserafspelen blijft actief tijdens zenderwissels en verouderde afspeelresultaten en verwachte afbreekfouten door een bewuste bronwisseling worden genegeerd. Echte mediafouten blijven zichtbaar.
 - **1.7.0** introduceert de optionele PipeWire-audiobackend voor MPD, met een afzonderlijke PipeWire/WirePlumber-audiocontainer en integratie via een gedeelde Unix-socket. Directe ALSA blijft de standaard. CI bouwt en test de backend voor AMD64 en ARM64; fysieke weergave via de HiFiBerry moet nog op de betreffende Raspberry Pi worden gevalideerd.
+- **1.7.1** maakt de optionele PipeWire-afspeelketen robuuster met expliciete readiness-controles voor de daemons en standaarduitgang, verbeterde opruiming van processen, een CI-integratietest met virtuele sink voor ALSA en MPD op AMD64 en ARM64, en een afzonderlijk hardwarescript voor de HiFiBerry. De standaarddeployment met directe ALSA en de bijbehorende configuratie blijven ongewijzigd.
 
-Software wordt handmatig beheerd via Linux op de Raspberry Pi. De huidige applicatieversie is **1.7.0** (centraal vastgelegd in `app/version.php` en beschikbaar via de `version`-API-actie). De versienummers in deze documentatie beschrijven de applicatieversies; een officiële GitHub-release wordt afzonderlijk gepubliceerd.
+Software wordt handmatig beheerd via Linux op de Raspberry Pi. De huidige applicatieversie is **1.7.1** (centraal vastgelegd in `app/version.php` en beschikbaar via de `version`-API-actie). De versienummers in deze documentatie beschrijven de applicatieversies; een officiële GitHub-release wordt afzonderlijk gepubliceerd.
 ## Status
 
 Project in actief gebruik.
@@ -182,4 +183,4 @@ Controleer daarna de containerstatus met `docker compose ps` en verifieer de ver
 curl -fsS "http://127.0.0.1:${APP_PORT:-8080}/api.php?action=version"
 ```
 
-De response moet `{"version":"1.7.0"}` bevatten. Hiermee controleer je de versie vanuit de actieve webcontainer, niet alleen de versie in de werkmap of buildcache. Open daarna de webinterface opnieuw. De Git-toegang tot de private repository wordt door de Linux-gebruiker geregeld; er is geen Git-credentialbestand in de Docker-configuratie nodig.
+De response moet `{"version":"1.7.1"}` bevatten. Hiermee controleer je de versie vanuit de actieve webcontainer, niet alleen de versie in de werkmap of buildcache. Open daarna de webinterface opnieuw. De Git-toegang tot de private repository wordt door de Linux-gebruiker geregeld; er is geen Git-credentialbestand in de Docker-configuratie nodig.
