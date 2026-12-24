@@ -7,9 +7,9 @@ wpctl status >/dev/null
 # Ensure a fresh device route starts at full output level instead of
 # WirePlumber's built-in 40% default.
 sink_volume_setting="$(wpctl settings device.routes.default-sink-volume)"
-if ! printf '%s\\n' "$sink_volume_setting" | grep -Eq 'Value: 1(\\.0+)?([[:space:]]|$)'; then
+if ! printf '%s\n' "$sink_volume_setting" | grep -Eq 'Value: 1(\.0+)?([[:space:]]|$)'; then
     echo "Expected device.routes.default-sink-volume to be 1.0 (100%)." >&2
-    printf '%s\\n' "$sink_volume_setting" >&2
+    printf '%s\n' "$sink_volume_setting" >&2
     exit 1
 fi
 
