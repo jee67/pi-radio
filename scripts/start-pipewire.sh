@@ -26,7 +26,7 @@ if ! docker volume inspect "${STATE_VOLUME}" >/dev/null 2>&1; then
 fi
 
 if [[ -z "${AUDIO_GID:-}" ]]; then
-  AUDIO_GID="$(getent group audio | cut -d: -f3)"
+  AUDIO_GID="$(getent group audio | cut -d: -f3 || true)"
 fi
 if [[ ! "${AUDIO_GID}" =~ ^[0-9]+$ ]]; then
   echo "ERROR: AUDIO_GID must be a numeric host audio-group ID; set it explicitly if the group is not named 'audio'." >&2
