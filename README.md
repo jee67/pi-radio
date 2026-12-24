@@ -109,7 +109,13 @@ docker compose -f compose.yaml -f compose.pipewire.yaml up -d --build --force-re
 
 The audio container runs PipeWire and WirePlumber as an unprivileged user. It alone receives `/dev/snd`; MPD receives only the shared, read-only Unix socket and uses the `pipewire-alsa` ALSA PCM. The socket is not exposed over TCP. The PipeWire image uses PipeWire 1.6.9 and WirePlumber 0.5.12 from Debian Trixie Backports on both AMD64 and ARM64.
 
-WirePlumber prefers the HiFiBerry DAC+ when its stable ALSA card ID (`sndrpihifiberry`) is present. The rule matches that ID in the ALSA object path, not a numeric ALSA card index or a transient PipeWire node ID. On other hardware, the HiFiBerry rule simply does not match and WirePlumber's normal device-selection policy remains in effect. The default sink volume is explicitly configured to 100%; this avoids WirePlumber's built-in 40% default for a sink without a stored volume. WirePlumber's state directory is mounted on the persistent `pipewire-state` Docker volume, retaining user-selected routes and volume levels when the audio container is recreated. The volume survives ordinary `docker compose down` / `up` operations; do not use `docker compose down -v` if you want to retain it.
+WirePlumber prefers the HiFiBerry DAC+ when its stable ALSA card ID (`sndrpihifiberry`) is present. The rule matches that ID in the ALSA object path, not a numeric ALSA card index or a transient PipeWire node ID. On other hardware, the HiFiBerry rule simply does not match and WirePlumber's normal device-selection policy remains in effect. The default sink volume is explicitly configured to 100%; this avoids WirePlumber's built-in 40% default for a sink without a stored volume. WirePlumber's state directory is mounted on the external Docker volume `jee-pi-radio-pipewire-state`, retaining user-selected routes and volume levels when the audio container is recreated. Create this volume once before starting PipeWire mode:
+
+```bash
+docker volume create jee-pi-radio-pipewire-state
+```
+
+Because the volume is declared `external`, Compose does not own its lifecycle and `docker compose down -v` will not remove it. The volume remains available across container recreation and Compose project teardown. It can still be deleted explicitly with `docker volume rm` or by pruning unused Docker volumes; protect it with normal host-level backup and volume-management controls.
 
 To return to the original direct-ALSA mode, run the original Compose project without the overlay:
 
