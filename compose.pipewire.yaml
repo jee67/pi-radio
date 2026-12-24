@@ -15,10 +15,12 @@ services:
       - "${AUDIO_GID:-29}"
     environment:
       XDG_RUNTIME_DIR: /run/pipewire
+      XDG_STATE_HOME: /home/radio/.local/state
       PIPEWIRE_RUNTIME_DIR: /run/pipewire
       PIPEWIRE_REMOTE: pipewire-0
     volumes:
       - pipewire-runtime:/run/pipewire
+      - pipewire-state:/home/radio/.local/state
       - /run/udev:/run/udev:ro
 
   mpd:
@@ -46,3 +48,6 @@ services:
 
 volumes:
   pipewire-runtime:
+  # WirePlumber stores selected routes and user-adjusted volume here.
+  # A named volume survives container recreation and ordinary compose down/up.
+  pipewire-state:
