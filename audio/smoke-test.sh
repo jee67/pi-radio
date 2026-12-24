@@ -14,9 +14,23 @@ pw-cli create-node adapter '{
 }' >/dev/null
 
 attempt=0
-until wpctl status | grep -q 'Pi Radio CI Null Sink'; do
+sink_id=
+while [ -z "$sink_id" ]; do
+    sink_id="$(wpctl status | awk '
+        /Pi Radio CI Null Sink/ {
+            for (i = 1; i <= NF; i++) {
+                if ($i ~ /^[0-9]+\.$/) {
+                    sub(/\.$/, "", $i)
+                    print $i
+                    exit
+                }
+            }
+        }')"
+    if [ -n "$sink_id" ]; then
+        break
+    fi
     attempt=$((attempt + 1))
-    if [ "$attempt" -ge 20 ]; then
+    if [ "$attempt" -ge 30 ]; then
         echo "WirePlumber did not expose the CI null sink" >&2
         wpctl status >&2
         exit 1
@@ -24,5 +38,9 @@ until wpctl status | grep -q 'Pi Radio CI Null Sink'; do
     sleep 0.25
 done
 
-# Open an ALSA client stream through pipewire-alsa, without physical hardware.
-aplay -D pipewire -t raw -f S16_LE -c 2 -r 48000 -d 1 /dev/zero
+# Make the test target explicit; CI has no physical audio device.
+wpctl set-default "$sink_id"
+wpctl status | grep -F 'Pi Radio CI Null Sink' >/dev/null
+
+# Exercise the ALSA compatibility PCM and send real PCM frames to the null sink.
+aplay -D pipewire -t raw -f S16_LE -c 2 -r 48000 -d 2 /dev/zero

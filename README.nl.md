@@ -111,7 +111,7 @@ Terugschakelen naar de oorspronkelijke directe ALSA-modus:
 docker compose -f compose.yaml up -d --build --force-recreate --remove-orphans
 ```
 
-Het PipeWire-runtimevolume blijft bestaan, maar wordt niet meer gebruikt. CI bouwt en test beide architecturen met een virtuele null-sink; de uiteindelijke geluidskwaliteit en de fysieke HiFiBerry moeten nog op de Raspberry Pi zelf worden getest.
+Het PipeWire-runtimevolume blijft bestaan, maar wordt niet meer gebruikt. CI valideert het starten van de daemons, de ALSA-compatibiliteitsroute via een virtuele sink en de MPD-naar-PipeWire-stream voor AMD64 en ARM64. Deze tests bewijzen geen fysieke audio-uitvoer. Voer op de Raspberry Pi, uitsluitend wanneer de PipeWire-Compose-overlay actief is, deze test uit:\n\n```bash\ndocker exec jee-pi-radio-audio /usr/local/bin/pipewire-hardware-test.sh\n```\n\nHet script controleert of de HiFiBerry-kaart-ID door PipeWire wordt herkend en als standaarduitgang is geselecteerd. Daarna speelt het een testtoon van 440 Hz af. Controleer zelf of de toon daadwerkelijk hoorbaar is; alleen een succesvolle opdracht bewijst niet dat versterker, bekabeling en luidsprekers functioneren.
 
 ## Taalinstelling
 
@@ -133,7 +133,7 @@ De API controleert de HTTP-methode per actie. Het ophalen van externe stationlog
 ## Projectstructuur
 
 ```
-/opt/pi-radio/
+/opt/jee-pi-radio/
 ├── compose.yaml
 ├── .env
 ├── app/

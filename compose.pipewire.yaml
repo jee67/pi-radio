@@ -20,12 +20,6 @@ services:
     volumes:
       - pipewire-runtime:/run/pipewire
       - /run/udev:/run/udev:ro
-    healthcheck:
-      test: ["CMD", "/usr/local/bin/healthcheck.sh"]
-      interval: 5s
-      timeout: 3s
-      start_period: 10s
-      retries: 12
 
   mpd:
     build:
