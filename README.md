@@ -109,7 +109,7 @@ docker compose -f compose.yaml -f compose.pipewire.yaml up -d --build --force-re
 
 The audio container runs PipeWire and WirePlumber as an unprivileged user. It alone receives `/dev/snd`; MPD receives only the shared, read-only Unix socket and uses the `pipewire-alsa` ALSA PCM. The socket is not exposed over TCP. The PipeWire image uses PipeWire 1.6.9 and WirePlumber 0.5.12 from Debian Trixie Backports on both AMD64 and ARM64.
 
-WirePlumber prefers the HiFiBerry DAC+ output when the ALSA card ID is `sndrpihifiberry`. The rule sets a higher `priority.session` on that playback node; other available audio outputs remain eligible when the HiFiBerry is absent. The `main-embedded` profile is used for headless operation and does not restore a previous default-device selection over the configured priority.
+WirePlumber prefers the HiFiBerry DAC+ when its stable ALSA card ID (`sndrpihifiberry`) is present. The rule matches that ID in the ALSA object path, not a numeric ALSA card index or a transient PipeWire node ID. On other hardware, the HiFiBerry rule simply does not match and WirePlumber's normal device-selection policy remains in effect. The default sink volume is explicitly configured to 100%; this avoids WirePlumber's built-in 40% default for a sink without a stored volume. WirePlumber's state directory is mounted on the persistent `pipewire-state` Docker volume, retaining user-selected routes and volume levels when the audio container is recreated. The volume survives ordinary `docker compose down` / `up` operations; do not use `docker compose down -v` if you want to retain it.
 
 To return to the original direct-ALSA mode, run the original Compose project without the overlay:
 
