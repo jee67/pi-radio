@@ -9,6 +9,7 @@ on:
       - "app/Dockerfile"
       - "compose.yaml"
       - "compose.pipewire.yaml"
+      - ".github/workflows/pipewire.yml"
   push:
     branches: [main]
     paths:
@@ -17,6 +18,7 @@ on:
       - "app/Dockerfile"
       - "compose.yaml"
       - "compose.pipewire.yaml"
+      - ".github/workflows/pipewire.yml"
   # Workflow changes can be validated explicitly with workflow_dispatch.
   workflow_dispatch:
 
@@ -68,8 +70,12 @@ jobs:
       - name: Build application and direct-ALSA MPD images
         run: |
           docker buildx build --platform "${{ matrix.platform }}" --load \
+            --cache-from type=gha,scope=pipewire-${{ matrix.platform }}-app \
+            --cache-to type=gha,mode=max,scope=pipewire-${{ matrix.platform }}-app \
             --file app/Dockerfile --tag pi-radio-app:test app
           docker buildx build --platform "${{ matrix.platform }}" --load \
+            --cache-from type=gha,scope=pipewire-${{ matrix.platform }}-mpd-alsa \
+            --cache-to type=gha,mode=max,scope=pipewire-${{ matrix.platform }}-mpd-alsa \
             --file mpd/Dockerfile --tag pi-radio-mpd-alsa:test mpd
 
       - name: Build PipeWire audio image
@@ -77,6 +83,8 @@ jobs:
           docker buildx build \
             --platform "${{ matrix.platform }}" \
             --load \
+            --cache-from type=gha,scope=pipewire-${{ matrix.platform }}-audio \
+            --cache-to type=gha,mode=max,scope=pipewire-${{ matrix.platform }}-audio \
             --file audio/Dockerfile \
             --tag pi-radio-audio:test \
             audio
@@ -134,6 +142,8 @@ jobs:
           docker buildx build \
             --platform "${{ matrix.platform }}" \
             --load \
+            --cache-from type=gha,scope=pipewire-${{ matrix.platform }}-mpd-pipewire \
+            --cache-to type=gha,mode=max,scope=pipewire-${{ matrix.platform }}-mpd-pipewire \
             --file mpd/Dockerfile.pipewire \
             --tag pi-radio-mpd-pipewire:test \
             mpd
