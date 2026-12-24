@@ -3,7 +3,9 @@ set -eu
 
 CARD_ID=sndrpihifiberry
 
-if ! pw-cli ls Node | grep -Fq "api.alsa.card.id = \"$CARD_ID\""; then
+# The ALSA card ID is exposed in the ALSA object's object.path. It is not
+# guaranteed to be present as api.alsa.card.id on the PipeWire Node itself.
+if ! pw-cli ls Node | grep -Fq "object.path = \"alsa:acp:$CARD_ID:"; then
     echo "The HiFiBerry ALSA card ID '$CARD_ID' is not exposed by PipeWire." >&2
     echo "Check host ALSA detection, /dev/snd access and WirePlumber's ALSA monitor." >&2
     exit 1
