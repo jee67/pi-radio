@@ -20,7 +20,7 @@ services:
       PIPEWIRE_REMOTE: pipewire-0
     volumes:
       - pipewire-runtime:/run/pipewire
-      - pipewire-state:/home/radio/.local/state
+      - jee-pi-radio-pipewire-state:/home/radio/.local/state
       - /run/udev:/run/udev:ro
 
   mpd:
@@ -48,6 +48,7 @@ services:
 
 volumes:
   pipewire-runtime:
-  # WirePlumber stores selected routes and user-adjusted volume here.
-  # A named volume survives container recreation and ordinary compose down/up.
-  pipewire-state:
+  # Keep WirePlumber state outside Compose lifecycle: `down -v` cannot remove it.
+  # Create once with: docker volume create jee-pi-radio-pipewire-state
+  jee-pi-radio-pipewire-state:
+    external: true
