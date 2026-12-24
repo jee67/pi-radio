@@ -93,13 +93,13 @@ Vereisten:
 - De groeps-ID van de hostgroep `audio`, ingesteld via `AUDIO_GID`. Vraag deze op met `getent group audio | cut -d: -f3`.
 - `PIPEWIRE_GID` kan normaal op `10001` blijven staan; dit is de gedeelde socketgroep in de containers.
 
-Start de PipeWire-modus:
+Start de PipeWire-modus vanuit de repositorymap:
 
 ```bash
-export AUDIO_GID="$(getent group audio | cut -d: -f3)"
-export PIPEWIRE_GID=10001
-docker compose -f compose.yaml -f compose.pipewire.yaml up -d --build --force-recreate
+bash scripts/start-pipewire.sh
 ```
+
+Het startscript controleert Docker en Compose, maakt het persistente WirePlumber-statusvolume aan als dit nog niet bestaat, bepaalt de groeps-ID van de hostgroep voor audio en start de PipeWire-deployment. Als de hostgroep een andere naam heeft of niet automatisch kan worden gevonden, stel dan vóór uitvoering zelf `AUDIO_GID` in. `PIPEWIRE_GID` heeft standaard waarde `10001` en kan eveneens worden overschreven. Het script kan veilig opnieuw worden uitgevoerd: een bestaand statusvolume wordt niet opnieuw aangemaakt of gereset.
 
 De audiocontainer draait PipeWire en WirePlumber onder een niet-geprivilegieerde gebruiker. Alleen deze container krijgt toegang tot `/dev/snd`; MPD krijgt uitsluitend de gedeelde, alleen-lezen Unix-socket en gebruikt de ALSA-PCM `pipewire` via `pipewire-alsa`. De socket wordt niet via TCP gepubliceerd. De PipeWire-image gebruikt PipeWire 1.6.9 en WirePlumber 0.5.12 uit Debian Trixie Backports voor zowel AMD64 als ARM64.
 
@@ -109,7 +109,7 @@ WirePlumber geeft de voorkeur aan de HiFiBerry DAC+ wanneer de stabiele ALSA-kaa
 docker volume create jee-pi-radio-pipewire-state
 ```
 
-Omdat het volume als `external` is gedeclareerd, beheert Compose de levenscyclus ervan niet. Ook `docker compose down -v` verwijdert dit volume dus niet. Het blijft beschikbaar bij het opnieuw aanmaken van containers en bij het afbreken van het Compose-project. Het volume kan nog wel expliciet worden verwijderd met `docker volume rm` of door ongebruikte Docker-volumes op te schonen; borg het daarom met de normale back-up- en volumebeheermaatregelen van de host.
+Omdat het volume als `external` is gedeclareerd, beheert Compose de levenscyclus ervan niet. Ook `docker compose down -v` verwijdert dit volume dus niet. Het blijft beschikbaar bij het opnieuw aanmaken van containers en bij het afbreken van het Compose-project. Het volume kan nog wel expliciet worden verwijderd met `docker volume rm`. Ook een prune-opdracht die ongebruikte benoemde volumes meeneemt (bijvoorbeeld `docker volume prune --all`) kan het verwijderen wanneer geen container het gebruikt. Borg het daarom met de normale back-up- en volumebeheermaatregelen van de host.
 
 Terugschakelen naar de oorspronkelijke directe ALSA-modus:
 
