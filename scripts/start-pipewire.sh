@@ -36,4 +36,4 @@ export AUDIO_GID
 export PIPEWIRE_GID="${PIPEWIRE_GID:-10001}"
 
 echo "Starting Pi Radio with PipeWire (AUDIO_GID=${AUDIO_GID}, PIPEWIRE_GID=${PIPEWIRE_GID})."
-exec docker compose -f compose.yaml -f compose.pipewire.yaml up -d --build --force-recreate
+exec docker compose -f compose.yaml -f compose.pipewire.yaml up -d --build
