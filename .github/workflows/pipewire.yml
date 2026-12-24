@@ -171,8 +171,29 @@ jobs:
 
           docker logs pi-radio-mpd-test
 
+      - name: Verify WirePlumber state survives audio-container recreation
+        run: |
+          docker stop pi-radio-mpd-test pi-radio-audio-test
+          docker rm pi-radio-mpd-test pi-radio-audio-test
+          docker run --detach \
+            --name pi-radio-audio-recreated-test \
+            --mount type=volume,source=pi-radio-pipewire-runtime-test,target=/run/pipewire \
+            --mount type=volume,source=pi-radio-pipewire-state-test,target=/home/radio/.local/state \
+            pi-radio-audio:test
+
+          attempt=0
+          until docker exec pi-radio-audio-recreated-test /usr/local/bin/pipewire-ready.sh; do
+            attempt=$((attempt + 1))
+            if [ "$attempt" -ge 30 ]; then
+              docker logs pi-radio-audio-recreated-test
+              exit 1
+            fi
+            sleep 1
+          done
+          docker exec pi-radio-audio-recreated-test test -f /home/radio/.local/state/.ci-volume-persistence-check
+
       - name: Stop test containers
         if: always()
         run: |
-          docker rm --force pi-radio-mpd-test pi-radio-audio-test 2>/dev/null || true
+          docker rm --force pi-radio-mpd-test pi-radio-audio-test pi-radio-audio-recreated-test 2>/dev/null || true
           docker volume rm pi-radio-pipewire-runtime-test pi-radio-pipewire-state-test 2>/dev/null || true
