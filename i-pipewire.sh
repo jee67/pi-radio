@@ -3,7 +3,7 @@ set -euo pipefail
 
 cd /opt/jee-pi-radio
 
-git pull --ff-only
+git pull --ff-only origin main
 
 export AUDIO_GID="$(getent group audio | cut -d: -f3)"
 export PIPEWIRE_GID=10001
