@@ -117,7 +117,7 @@ To return to the original direct-ALSA mode, run the original Compose project wit
 docker compose -f compose.yaml up -d --build --force-recreate --remove-orphans
 ```
 
-The PipeWire runtime volume is retained but is no longer used. CI builds and tests both architectures with a virtual null sink; final audio quality and the physical HiFiBerry device still require a test on the target Raspberry Pi.
+The PipeWire runtime volume is retained but is no longer used. CI validates daemon startup, the virtual-sink ALSA compatibility path and MPD-to-PipeWire streaming on AMD64 and ARM64. These tests do not prove physical audio output. On the Raspberry Pi, run the following only while the PipeWire Compose overlay is active:\n\n```bash\ndocker exec jee-pi-radio-audio /usr/local/bin/pipewire-hardware-test.sh\n```\n\nThe script verifies that the HiFiBerry card ID is exposed and selected as the default sink, then plays a 440 Hz test tone. Confirm that the tone is physically audible; a successful command alone cannot verify the amplifier, cabling or speakers.
 
 ## Security and network access
 
@@ -135,7 +135,7 @@ The API enforces the permitted HTTP method for each action. External station-log
 ## Project structure
 
 ```
-/opt/pi-radio/
+/opt/jee-pi-radio/
 ├── compose.yaml
 ├── .env
 ├── app/

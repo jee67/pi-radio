@@ -37,8 +37,10 @@ ENV HOME=/home/radio \
 COPY --chown=radio:radio wireplumber/wireplumber.conf.d/60-hifiberry.conf \
     /home/radio/.config/wireplumber/wireplumber.conf.d/60-hifiberry.conf
 COPY --chmod=0755 entrypoint.sh /usr/local/bin/entrypoint.sh
+COPY --chmod=0755 pipewire-ready.sh /usr/local/bin/pipewire-ready.sh
 COPY --chmod=0755 healthcheck.sh /usr/local/bin/healthcheck.sh
 COPY --chmod=0755 smoke-test.sh /usr/local/bin/pipewire-smoke-test.sh
+COPY --chmod=0755 hardware-test.sh /usr/local/bin/pipewire-hardware-test.sh
 
 USER radio:radio
 
