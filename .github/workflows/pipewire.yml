@@ -101,6 +101,19 @@ jobs:
             sleep 1
           done
 
+      - name: Wait for WirePlumber control interface
+        run: |
+          attempt=0
+          until docker exec pi-radio-audio-test wpctl status >/dev/null 2>&1; do
+            attempt=$((attempt + 1))
+            if [ "$attempt" -ge 30 ]; then
+              echo "WirePlumber control interface did not become ready" >&2
+              docker logs pi-radio-audio-test
+              exit 1
+            fi
+            sleep 1
+          done
+
       - name: Validate ALSA compatibility against a virtual sink
         run: |
           docker exec pi-radio-audio-test /usr/local/bin/pipewire-smoke-test.sh
