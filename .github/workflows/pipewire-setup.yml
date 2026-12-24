@@ -1,0 +1,34 @@
+name: PipeWire setup scripts
+
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - "i-pipewire.sh"
+      - "scripts/**"
+      - "tests/test-start-pipewire.sh"
+      - ".github/workflows/pipewire-setup.yml"
+  push:
+    branches: [main]
+    paths:
+      - "i-pipewire.sh"
+      - "scripts/**"
+      - "tests/test-start-pipewire.sh"
+      - ".github/workflows/pipewire-setup.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  setup:
+    name: PipeWire setup validation
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Validate Bash syntax
+        run: bash -n i-pipewire.sh scripts/start-pipewire.sh tests/test-start-pipewire.sh
+
+      - name: Test volume provisioning and failure handling
+        run: bash tests/test-start-pipewire.sh
