@@ -93,17 +93,19 @@ Vereisten:
 - De groeps-ID van de hostgroep `audio`, ingesteld via `AUDIO_GID`. Vraag deze op met `getent group audio | cut -d: -f3`.
 - `PIPEWIRE_GID` kan normaal op `10001` blijven staan; dit is de gedeelde socketgroep in de containers.
 
-Start de PipeWire-modus:
+Start de PipeWire-modus vanuit de repositorymap:
 
 ```bash
-export AUDIO_GID="$(getent group audio | cut -d: -f3)"
-export PIPEWIRE_GID=10001
-docker compose -f compose.yaml -f compose.pipewire.yaml up -d --build --force-recreate
+bash scripts/start-pipewire.sh
 ```
+
+Het startscript controleert Docker en Compose, maakt het persistente WirePlumber-statusvolume aan als dit nog niet bestaat, bepaalt de groeps-ID van de hostgroep voor audio en start de PipeWire-deployment. Als de hostgroep een andere naam heeft of niet automatisch kan worden gevonden, stel dan vóór uitvoering zelf `AUDIO_GID` in. `PIPEWIRE_GID` heeft standaard waarde `10001` en kan eveneens worden overschreven. Het script kan veilig opnieuw worden uitgevoerd: een bestaand statusvolume wordt niet opnieuw aangemaakt of gereset.
 
 De audiocontainer draait PipeWire en WirePlumber onder een niet-geprivilegieerde gebruiker. Alleen deze container krijgt toegang tot `/dev/snd`; MPD krijgt uitsluitend de gedeelde, alleen-lezen Unix-socket en gebruikt de ALSA-PCM `pipewire` via `pipewire-alsa`. De socket wordt niet via TCP gepubliceerd. De PipeWire-image gebruikt PipeWire 1.6.9 en WirePlumber 0.5.12 uit Debian Trixie Backports voor zowel AMD64 als ARM64.
 
-WirePlumber geeft de voorkeur aan de HiFiBerry DAC+ wanneer de ALSA-kaart-ID `sndrpihifiberry` is. De regel kent een hogere `priority.session` toe aan deze afspeelnode. Andere beschikbare audio-uitgangen blijven bruikbaar wanneer de HiFiBerry ontbreekt. Het profiel `main-embedded` is bedoeld voor headless gebruik en herstelt geen eerder gekozen standaardapparaat dat de ingestelde prioriteit zou overrulen.
+WirePlumber geeft de voorkeur aan de HiFiBerry DAC+ wanneer de stabiele ALSA-kaart-ID (`sndrpihifiberry`) aanwezig is. De regel herkent deze ID in het ALSA-objectpad en is dus niet afhankelijk van een numeriek ALSA-kaartnummer of een tijdelijk PipeWire-node-ID. Op andere hardware wordt de HiFiBerry-regel niet toegepast en blijft het normale selectiebeleid van WirePlumber actief. Het standaardvolume van de uitgang is expliciet ingesteld op 100%; daarmee voorkomen we de ingebouwde standaardwaarde van 40% wanneer nog geen volume voor een uitgang is opgeslagen. De statusmap van WirePlumber is gekoppeld aan het externe Docker-volume `jee-pi-radio-pipewire-state`. Daardoor blijven de gekozen uitgang en volumewaarden behouden wanneer de audiocontainer opnieuw wordt aangemaakt. Het startscript maakt dit volume automatisch aan als het nog niet bestaat; handmatige inrichting van het Docker-volume is niet nodig.
+
+Omdat het volume als `external` is gedeclareerd, beheert Compose de levenscyclus ervan niet. Ook `docker compose down -v` verwijdert dit volume dus niet. Het blijft beschikbaar bij het opnieuw aanmaken van containers en bij het afbreken van het Compose-project. Het volume kan nog wel expliciet worden verwijderd met `docker volume rm`. Ook een prune-opdracht die ongebruikte benoemde volumes meeneemt (bijvoorbeeld `docker volume prune --all`) kan het verwijderen wanneer geen container het gebruikt. Borg het daarom met de normale back-up- en volumebeheermaatregelen van de host.
 
 Terugschakelen naar de oorspronkelijke directe ALSA-modus:
 
