@@ -9,6 +9,8 @@ on:
       - "app/Dockerfile"
       - "compose.yaml"
       - "compose.pipewire.yaml"
+      - "i-pipewire.sh"
+      - "scripts/**"
   push:
     branches: [main]
     paths:
@@ -17,6 +19,8 @@ on:
       - "app/Dockerfile"
       - "compose.yaml"
       - "compose.pipewire.yaml"
+      - "i-pipewire.sh"
+      - "scripts/**"
   # Workflow changes can be validated explicitly with workflow_dispatch.
   workflow_dispatch:
 
@@ -39,6 +43,10 @@ jobs:
 
       - name: Set up Docker Buildx
         uses: docker/setup-buildx-action@v3
+
+      - name: Validate PipeWire setup scripts
+        run: |
+          bash -n i-pipewire.sh scripts/start-pipewire.sh
 
       - name: Validate Compose configuration
         run: |
