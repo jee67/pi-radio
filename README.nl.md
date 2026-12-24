@@ -103,7 +103,13 @@ docker compose -f compose.yaml -f compose.pipewire.yaml up -d --build --force-re
 
 De audiocontainer draait PipeWire en WirePlumber onder een niet-geprivilegieerde gebruiker. Alleen deze container krijgt toegang tot `/dev/snd`; MPD krijgt uitsluitend de gedeelde, alleen-lezen Unix-socket en gebruikt de ALSA-PCM `pipewire` via `pipewire-alsa`. De socket wordt niet via TCP gepubliceerd. De PipeWire-image gebruikt PipeWire 1.6.9 en WirePlumber 0.5.12 uit Debian Trixie Backports voor zowel AMD64 als ARM64.
 
-WirePlumber geeft de voorkeur aan de HiFiBerry DAC+ wanneer de stabiele ALSA-kaart-ID (`sndrpihifiberry`) aanwezig is. De regel herkent deze ID in het ALSA-objectpad en is dus niet afhankelijk van een numeriek ALSA-kaartnummer of een tijdelijk PipeWire-node-ID. Op andere hardware wordt de HiFiBerry-regel niet toegepast en blijft het normale selectiebeleid van WirePlumber actief. Het standaardvolume van de uitgang is expliciet ingesteld op 100%; daarmee voorkomen we de ingebouwde standaardwaarde van 40% wanneer nog geen volume voor een uitgang is opgeslagen. De statusmap van WirePlumber is gekoppeld aan het persistente Docker-volume `pipewire-state`. Daardoor blijven de gekozen uitgang en volumewaarden behouden wanneer de audiocontainer opnieuw wordt aangemaakt. Het volume blijft bestaan bij een normale `docker compose down` / `up`; gebruik geen `docker compose down -v` als je deze instellingen wilt behouden.
+WirePlumber geeft de voorkeur aan de HiFiBerry DAC+ wanneer de stabiele ALSA-kaart-ID (`sndrpihifiberry`) aanwezig is. De regel herkent deze ID in het ALSA-objectpad en is dus niet afhankelijk van een numeriek ALSA-kaartnummer of een tijdelijk PipeWire-node-ID. Op andere hardware wordt de HiFiBerry-regel niet toegepast en blijft het normale selectiebeleid van WirePlumber actief. Het standaardvolume van de uitgang is expliciet ingesteld op 100%; daarmee voorkomen we de ingebouwde standaardwaarde van 40% wanneer nog geen volume voor een uitgang is opgeslagen. De statusmap van WirePlumber is gekoppeld aan het externe Docker-volume `jee-pi-radio-pipewire-state`. Daardoor blijven de gekozen uitgang en volumewaarden behouden wanneer de audiocontainer opnieuw wordt aangemaakt. Maak dit volume eenmalig aan voordat je de PipeWire-modus start:
+
+```bash
+docker volume create jee-pi-radio-pipewire-state
+```
+
+Omdat het volume als `external` is gedeclareerd, beheert Compose de levenscyclus ervan niet. Ook `docker compose down -v` verwijdert dit volume dus niet. Het blijft beschikbaar bij het opnieuw aanmaken van containers en bij het afbreken van het Compose-project. Het volume kan nog wel expliciet worden verwijderd met `docker volume rm` of door ongebruikte Docker-volumes op te schonen; borg het daarom met de normale back-up- en volumebeheermaatregelen van de host.
 
 Terugschakelen naar de oorspronkelijke directe ALSA-modus:
 
