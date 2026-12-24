@@ -65,9 +65,11 @@ jobs:
       - name: Start PipeWire and validate daemon readiness
         run: |
           docker volume create pi-radio-pipewire-runtime-test
+          docker volume create pi-radio-pipewire-state-test
           docker run --detach \
             --name pi-radio-audio-test \
             --mount type=volume,source=pi-radio-pipewire-runtime-test,target=/run/pipewire \
+            --mount type=volume,source=pi-radio-pipewire-state-test,target=/home/radio/.local/state \
             pi-radio-audio:test
 
           attempt=0
@@ -83,6 +85,7 @@ jobs:
       - name: Validate ALSA compatibility against a virtual sink
         run: |
           docker exec pi-radio-audio-test /usr/local/bin/pipewire-smoke-test.sh
+          docker exec pi-radio-audio-test sh -ec 'touch "$XDG_STATE_HOME/.ci-volume-persistence-check"'
 
           attempt=0
           until docker exec pi-radio-audio-test /usr/local/bin/healthcheck.sh; do
@@ -172,4 +175,4 @@ jobs:
         if: always()
         run: |
           docker rm --force pi-radio-mpd-test pi-radio-audio-test 2>/dev/null || true
-          docker volume rm pi-radio-pipewire-runtime-test 2>/dev/null || true
+          docker volume rm pi-radio-pipewire-runtime-test pi-radio-pipewire-state-test 2>/dev/null || true
