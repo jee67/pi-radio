@@ -11,8 +11,8 @@ if grep -Eq 'wait[[:space:]]+-n' "$SCRIPT"; then
 fi
 grep -Fq 'dbus-daemon --system --fork --nopidfile' "$SCRIPT"
 grep -Fq 'while kill -0 "$NQPTP_PID"' "$SCRIPT"
-grep -Fq '-o pulseaudio' "$SCRIPT"
-if grep -Eq '-o[[:space:]]+pa([[:space:]]|$)' "$SCRIPT"; then
+grep -Fq -- '-o pulseaudio' "$SCRIPT"
+if grep -Eq -- '-o[[:space:]]+pa([[:space:]]|$)' "$SCRIPT"; then
   echo "Shairport Sync must use its supported pulseaudio backend name" >&2
   exit 1
 fi
