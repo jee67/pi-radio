@@ -1,5 +1,5 @@
 name: AirPlay 2 validation
-# Release 1.8.8: validate exclusive PipeWire source routing, clean pactl output parsing and rollback diagnostics.
+# Release 2.0.0: validate exclusive PipeWire source routing, clean pactl output parsing and rollback diagnostics.
 
 permissions:
   contents: read
@@ -9,6 +9,7 @@ on:
     tags: ["v*"]
   pull_request:
     branches: [main]
+  workflow_dispatch:
 
 jobs:
   syntax-and-compose:
