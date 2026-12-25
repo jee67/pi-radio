@@ -119,7 +119,13 @@ To return to the original direct-ALSA mode, run the original Compose project wit
 docker compose -f compose.yaml up -d --build --force-recreate --remove-orphans
 ```
 
-The PipeWire runtime volume is retained but is no longer used. CI validates daemon startup, the virtual-sink ALSA compatibility path and MPD-to-PipeWire streaming on AMD64 and ARM64. These tests do not prove physical audio output. On the Raspberry Pi, run the following only while the PipeWire Compose overlay is active:\n\n```bash\ndocker exec jee-pi-radio-audio /usr/local/bin/pipewire-hardware-test.sh\n```\n\nThe script verifies that the HiFiBerry card ID is exposed and selected as the default sink, then plays a 440 Hz test tone. Confirm that the tone is physically audible; a successful command alone cannot verify the amplifier, cabling or speakers.
+The PipeWire runtime volume is retained but is no longer used. CI validates daemon startup, the virtual-sink ALSA compatibility path and MPD-to-PipeWire streaming on AMD64 and ARM64. These tests do not prove physical audio output. On the Raspberry Pi, run the following only while the PipeWire Compose overlay is active:
+
+```bash
+docker exec jee-pi-radio-audio /usr/local/bin/pipewire-hardware-test.sh
+```
+
+The script verifies that the HiFiBerry card ID is exposed and selected as the default sink, then plays a 440 Hz test tone. Confirm that the tone is physically audible; a successful command alone cannot verify the amplifier, cabling or speakers.
 
 ### AirPlay 2 receiver
 
@@ -166,7 +172,9 @@ The API enforces the permitted HTTP method for each action. External station-log
 - **1.7.0** introduces the optional PipeWire audio backend for MPD, including a dedicated PipeWire/WirePlumber audio container and shared Unix-socket integration. Direct ALSA remains the default. CI builds and exercises the backend on AMD64 and ARM64; physical HiFiBerry playback still requires validation on the target Raspberry Pi.
 - **1.7.1** hardens the optional PipeWire playback chain with explicit daemon and default-sink readiness checks, improved process cleanup, a virtual-sink ALSA/MPD integration test in CI for AMD64 and ARM64, and a separate HiFiBerry hardware-test script. The default direct-ALSA deployment and its configuration remain unchanged.
 
-- **1.7.2** provisions the persistent external WirePlumber state volume automatically during both PipeWire installation and updates. A dedicated fast setup workflow validates volume creation, idempotent reruns and Docker failure handling; the full AMD64 and ARM64 integration matrix remains reserved for audio-stack changes.\n- **1.7.3** adds an always-on AirPlay 2 receiver to the PipeWire deployment. MPD keeps its pipewire-alsa output and targets radio_sink; Shairport Sync writes to airplay_sink through PipeWire-Pulse. The player selects which source is routed to the physical DAC. The direct-ALSA deployment remains unchanged.\n- **1.8.0** makes AirPlay 2 startup an explicit second phase: PipeWire and the core services must become healthy before the receiver is started. The startup helper waits for the receiver healthcheck before reporting success.
+- **1.7.2** provisions the persistent external WirePlumber state volume automatically during both PipeWire installation and updates. A dedicated fast setup workflow validates volume creation, idempotent reruns and Docker failure handling; the full AMD64 and ARM64 integration matrix remains reserved for audio-stack changes.
+- **1.7.3** adds an always-on AirPlay 2 receiver to the PipeWire deployment. MPD keeps its pipewire-alsa output and targets radio_sink; Shairport Sync writes to airplay_sink through PipeWire-Pulse. The player selects which source is routed to the physical DAC. The direct-ALSA deployment remains unchanged.
+- **1.8.0** makes AirPlay 2 startup an explicit second phase: PipeWire and the core services must become healthy before the receiver is started. The startup helper waits for the receiver healthcheck before reporting success.
 
 Software is managed manually from Linux on the Raspberry Pi. The current application version is **1.8.0** (defined centrally in `app/version.php` and returned by the `version` API action). Version numbers in this document describe application versions; an official GitHub release is published separately.
 ## Status
