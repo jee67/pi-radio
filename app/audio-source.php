@@ -139,14 +139,14 @@ try {
         }
 
         $routes = physicalLoopbacks($physicalSink);
-        // Remove every loopback to this DAC, not just the last recorded module ID.
-        // This also repairs duplicate routes left by earlier failed or partial switches.
-        foreach ($routes as $route) {
-            pactl(['unload-module', $route['id']]);
-        }
-
         $newId = '';
         try {
+            // Remove every loopback to this DAC, not just the last recorded module ID.
+            // This also repairs duplicate routes left by earlier failed or partial switches.
+            foreach ($routes as $route) {
+                pactl(['unload-module', $route['id']]);
+            }
+
             $newId = pactl([
                 'load-module', 'module-loopback',
                 'source=' . $source . '_sink.monitor',
