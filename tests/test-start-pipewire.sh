@@ -53,7 +53,137 @@ export PATH="${TMP_DIR}/bin:/usr/bin:/bin"
 # First run provisions the external volume before Compose starts.
 bash "${HELPER}"
 [[ "$(grep -c '^volume create jee-pi-radio-pipewire-state$' "$DOCKER_LOG")" == 1 ]]
-grep -q '^compose -f compose.yaml -f compose.pipewire.yaml up -d --build$' "$DOCKER_LOG"
+grep -q '^compose -f compose.yaml -f compose.pipewire.yaml up -d --build --wait --wait-timeout 120 audio mpd app
+
+# Repeated run reuses the volume and does not recreate or reset it.
+bash "${HELPER}"
+[[ "$(grep -c '^volume create jee-pi-radio-pipewire-state$' "$DOCKER_LOG")" == 1 ]]
+[[ "$(grep -c '^compose -f compose.yaml -f compose.pipewire.yaml up -d --build --wait --wait-timeout 120 audio mpd app
+
+# Docker daemon failure must stop before volume provisioning or Compose startup.
+export DOCKER_FAIL_INFO=1
+if bash "${HELPER}" >/dev/null 2>&1; then
+  echo "Expected startup helper to fail when Docker daemon is unavailable" >&2
+  exit 1
+fi
+[[ "$(grep -c '^volume create jee-pi-radio-pipewire-state$' "$DOCKER_LOG")" == 1 ]]
+[[ "$(grep -c '^compose -f compose.yaml -f compose.pipewire.yaml up -d --build$' "$DOCKER_LOG")" == 2 ]]
+
+echo "PipeWire setup tests passed: syntax, first-time volume creation, idempotent rerun, and Docker failure handling."
+ "$DOCKER_LOG"
+grep -q '^compose -f compose.yaml -f compose.pipewire.yaml up -d --build --wait --wait-timeout 120 airplay
+
+# Repeated run reuses the volume and does not recreate or reset it.
+bash "${HELPER}"
+[[ "$(grep -c '^volume create jee-pi-radio-pipewire-state$' "$DOCKER_LOG")" == 1 ]]
+[[ "$(grep -c '^compose -f compose.yaml -f compose.pipewire.yaml up -d --build$' "$DOCKER_LOG")" == 2 ]]
+
+# Docker daemon failure must stop before volume provisioning or Compose startup.
+export DOCKER_FAIL_INFO=1
+if bash "${HELPER}" >/dev/null 2>&1; then
+  echo "Expected startup helper to fail when Docker daemon is unavailable" >&2
+  exit 1
+fi
+[[ "$(grep -c '^volume create jee-pi-radio-pipewire-state$' "$DOCKER_LOG")" == 1 ]]
+[[ "$(grep -c '^compose -f compose.yaml -f compose.pipewire.yaml up -d --build$' "$DOCKER_LOG")" == 2 ]]
+
+echo "PipeWire setup tests passed: syntax, first-time volume creation, idempotent rerun, and Docker failure handling."
+ "$DOCKER_LOG"
+
+# Repeated run reuses the volume and does not recreate or reset it.
+bash "${HELPER}"
+[[ "$(grep -c '^volume create jee-pi-radio-pipewire-state$' "$DOCKER_LOG")" == 1 ]]
+[[ "$(grep -c '^compose -f compose.yaml -f compose.pipewire.yaml up -d --build$' "$DOCKER_LOG")" == 2 ]]
+
+# Docker daemon failure must stop before volume provisioning or Compose startup.
+export DOCKER_FAIL_INFO=1
+if bash "${HELPER}" >/dev/null 2>&1; then
+  echo "Expected startup helper to fail when Docker daemon is unavailable" >&2
+  exit 1
+fi
+[[ "$(grep -c '^volume create jee-pi-radio-pipewire-state$' "$DOCKER_LOG")" == 1 ]]
+[[ "$(grep -c '^compose -f compose.yaml -f compose.pipewire.yaml up -d --build$' "$DOCKER_LOG")" == 2 ]]
+
+echo "PipeWire setup tests passed: syntax, first-time volume creation, idempotent rerun, and Docker failure handling."
+ "$DOCKER_LOG")" == 2 ]]
+[[ "$(grep -c '^compose -f compose.yaml -f compose.pipewire.yaml up -d --build --wait --wait-timeout 120 airplay
+
+# Docker daemon failure must stop before volume provisioning or Compose startup.
+export DOCKER_FAIL_INFO=1
+if bash "${HELPER}" >/dev/null 2>&1; then
+  echo "Expected startup helper to fail when Docker daemon is unavailable" >&2
+  exit 1
+fi
+[[ "$(grep -c '^volume create jee-pi-radio-pipewire-state$' "$DOCKER_LOG")" == 1 ]]
+[[ "$(grep -c '^compose -f compose.yaml -f compose.pipewire.yaml up -d --build$' "$DOCKER_LOG")" == 2 ]]
+
+echo "PipeWire setup tests passed: syntax, first-time volume creation, idempotent rerun, and Docker failure handling."
+ "$DOCKER_LOG"
+grep -q '^compose -f compose.yaml -f compose.pipewire.yaml up -d --build --wait --wait-timeout 120 airplay
+
+# Repeated run reuses the volume and does not recreate or reset it.
+bash "${HELPER}"
+[[ "$(grep -c '^volume create jee-pi-radio-pipewire-state$' "$DOCKER_LOG")" == 1 ]]
+[[ "$(grep -c '^compose -f compose.yaml -f compose.pipewire.yaml up -d --build$' "$DOCKER_LOG")" == 2 ]]
+
+# Docker daemon failure must stop before volume provisioning or Compose startup.
+export DOCKER_FAIL_INFO=1
+if bash "${HELPER}" >/dev/null 2>&1; then
+  echo "Expected startup helper to fail when Docker daemon is unavailable" >&2
+  exit 1
+fi
+[[ "$(grep -c '^volume create jee-pi-radio-pipewire-state$' "$DOCKER_LOG")" == 1 ]]
+[[ "$(grep -c '^compose -f compose.yaml -f compose.pipewire.yaml up -d --build$' "$DOCKER_LOG")" == 2 ]]
+
+echo "PipeWire setup tests passed: syntax, first-time volume creation, idempotent rerun, and Docker failure handling."
+ "$DOCKER_LOG"
+
+# Repeated run reuses the volume and does not recreate or reset it.
+bash "${HELPER}"
+[[ "$(grep -c '^volume create jee-pi-radio-pipewire-state$' "$DOCKER_LOG")" == 1 ]]
+[[ "$(grep -c '^compose -f compose.yaml -f compose.pipewire.yaml up -d --build$' "$DOCKER_LOG")" == 2 ]]
+
+# Docker daemon failure must stop before volume provisioning or Compose startup.
+export DOCKER_FAIL_INFO=1
+if bash "${HELPER}" >/dev/null 2>&1; then
+  echo "Expected startup helper to fail when Docker daemon is unavailable" >&2
+  exit 1
+fi
+[[ "$(grep -c '^volume create jee-pi-radio-pipewire-state$' "$DOCKER_LOG")" == 1 ]]
+[[ "$(grep -c '^compose -f compose.yaml -f compose.pipewire.yaml up -d --build$' "$DOCKER_LOG")" == 2 ]]
+
+echo "PipeWire setup tests passed: syntax, first-time volume creation, idempotent rerun, and Docker failure handling."
+ "$DOCKER_LOG")" == 2 ]]
+
+# Docker daemon failure must stop before volume provisioning or Compose startup.
+export DOCKER_FAIL_INFO=1
+if bash "${HELPER}" >/dev/null 2>&1; then
+  echo "Expected startup helper to fail when Docker daemon is unavailable" >&2
+  exit 1
+fi
+[[ "$(grep -c '^volume create jee-pi-radio-pipewire-state$' "$DOCKER_LOG")" == 1 ]]
+[[ "$(grep -c '^compose -f compose.yaml -f compose.pipewire.yaml up -d --build$' "$DOCKER_LOG")" == 2 ]]
+
+echo "PipeWire setup tests passed: syntax, first-time volume creation, idempotent rerun, and Docker failure handling."
+ "$DOCKER_LOG"
+grep -q '^compose -f compose.yaml -f compose.pipewire.yaml up -d --build --wait --wait-timeout 120 airplay
+
+# Repeated run reuses the volume and does not recreate or reset it.
+bash "${HELPER}"
+[[ "$(grep -c '^volume create jee-pi-radio-pipewire-state$' "$DOCKER_LOG")" == 1 ]]
+[[ "$(grep -c '^compose -f compose.yaml -f compose.pipewire.yaml up -d --build$' "$DOCKER_LOG")" == 2 ]]
+
+# Docker daemon failure must stop before volume provisioning or Compose startup.
+export DOCKER_FAIL_INFO=1
+if bash "${HELPER}" >/dev/null 2>&1; then
+  echo "Expected startup helper to fail when Docker daemon is unavailable" >&2
+  exit 1
+fi
+[[ "$(grep -c '^volume create jee-pi-radio-pipewire-state$' "$DOCKER_LOG")" == 1 ]]
+[[ "$(grep -c '^compose -f compose.yaml -f compose.pipewire.yaml up -d --build$' "$DOCKER_LOG")" == 2 ]]
+
+echo "PipeWire setup tests passed: syntax, first-time volume creation, idempotent rerun, and Docker failure handling."
+ "$DOCKER_LOG"
 
 # Repeated run reuses the volume and does not recreate or reset it.
 bash "${HELPER}"
