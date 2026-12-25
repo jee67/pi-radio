@@ -76,19 +76,21 @@ function stopBrowserPlayback(){
  updateBrowserButton();
 }
 async function startBrowserPlayback(station){
- if(!station?.url)throw new Error('Geen stream-URL beschikbaar voor de geselecteerde zender.');
- const url=station.url;
+ const airplaySelected=window.JEE_AUDIO_SOURCE==='airplay';
+ if(!airplaySelected&&!station?.url)throw new Error('Geen stream-URL beschikbaar voor de geselecteerde zender.');
+ const url=airplaySelected?'airplay-stream.php':station.url;
+ const sourceKey=airplaySelected?'airplay-monitor':url;
  browserPlaybackEnabled=true;
  updateBrowserButton();
- if(browserPlayer.dataset.stationUrl===url){
-  if(browserStartingUrl===url&&browserStartPromise){await browserStartPromise;return;}
+ if(browserPlayer.dataset.stationUrl===sourceKey){
+  if(browserStartingUrl===sourceKey&&browserStartPromise){await browserStartPromise;return;}
   if(!browserPlayer.paused&&!browserPlayer.ended)return;
  }
  const generation=++browserSourceGeneration;
- browserStartingUrl=url;
+ browserStartingUrl=sourceKey;
  browserPlayer.pause();
- browserPlayer.dataset.stationUrl=url;
- browserPlayer.src='preview.php?url='+encodeURIComponent(url);
+ browserPlayer.dataset.stationUrl=sourceKey;
+ browserPlayer.src=airplaySelected?url:'preview.php?url='+encodeURIComponent(url);
  const attempt=browserPlayer.play();
  browserStartPromise=attempt;
  try{
@@ -105,8 +107,14 @@ async function startBrowserPlayback(station){
   }
  }
 }
-async function toggleBrowserPlayback(){try{if(browserPlaybackEnabled){stopBrowserPlayback();return;}if(!playerStatus?.station?.url)await refresh();if(!playerStatus?.station?.url)throw new Error('Selecteer eerst een zender.');await startBrowserPlayback(playerStatus.station);}catch(error){alert(error.message);}}
-let playerStatus=null;async function refresh(){try{const s=await request('status');playerStatus=s;document.getElementById('connection').textContent='Verbonden';document.getElementById('state').textContent=window.JEE_TRANSLATE?window.JEE_TRANSLATE(s.error?('Afspelen mislukt: '+s.error):(s.state==='play'?'Speelt':s.state==='pause'?'Gepauzeerd':'Gestopt')):(s.error?('Afspelen mislukt: '+s.error):(s.state==='play'?'Speelt':s.state==='pause'?'Gepauzeerd':'Gestopt'));document.getElementById('current').textContent=s.station?.name||s.song.Title||s.song.Name||'Geen zender geselecteerd';setStationIcon(s.station?.icon_url||'');if(browserPlaybackEnabled&&s.station?.url&&browserPlayer.dataset.stationUrl!==s.station.url){startBrowserPlayback(s.station).catch(e=>console.warn('Browserafspeler kon niet worden gestart:',e.message));}const track=[s.song.Artist,s.song.Title,s.song.Album].filter(Boolean).join(' — ');document.getElementById('track-info').textContent=track||'Internet radio';document.getElementById('play-button').textContent=s.state==='play'?'Ⅱ Pauze':'▶ Afspelen';document.getElementById('volume').value=s.volume;document.getElementById('voltext').textContent=s.volume+'%';document.getElementById('mute-button').textContent=s.volume===0?'Mute (0%)':'Mute';}catch(e){document.getElementById('connection').textContent='Niet verbonden';document.getElementById('state').textContent=e.message}}
+async function toggleBrowserPlayback(){try{if(browserPlaybackEnabled){stopBrowserPlayback();return;}if(window.JEE_AUDIO_SOURCE!=='airplay'&&!playerStatus?.station?.url)await refresh();if(window.JEE_AUDIO_SOURCE!=='airplay'&&!playerStatus?.station?.url)throw new Error('Selecteer eerst een zender.');await startBrowserPlayback(playerStatus?.station);}catch(error){alert(error.message);}}
+window.addEventListener('jee-audio-source-change',()=>{
+ if(browserPlaybackEnabled)startBrowserPlayback(playerStatus?.station).catch(error=>{
+  stopBrowserPlayback();
+  document.getElementById('state').textContent=window.JEE_TRANSLATE?window.JEE_TRANSLATE(error.message):error.message;
+ });
+});
+let playerStatus=null;async function refresh(){try{const s=await request('status');playerStatus=s;document.getElementById('connection').textContent='Verbonden';document.getElementById('state').textContent=window.JEE_TRANSLATE?window.JEE_TRANSLATE(s.error?('Afspelen mislukt: '+s.error):(s.state==='play'?'Speelt':s.state==='pause'?'Gepauzeerd':'Gestopt')):(s.error?('Afspelen mislukt: '+s.error):(s.state==='play'?'Speelt':s.state==='pause'?'Gepauzeerd':'Gestopt'));document.getElementById('current').textContent=s.station?.name||s.song.Title||s.song.Name||'Geen zender geselecteerd';setStationIcon(s.station?.icon_url||'');if(browserPlaybackEnabled&&window.JEE_AUDIO_SOURCE!=='airplay'&&s.station?.url&&browserPlayer.dataset.stationUrl!==s.station.url){startBrowserPlayback(s.station).catch(e=>console.warn('Browserafspeler kon niet worden gestart:',e.message));}const track=[s.song.Artist,s.song.Title,s.song.Album].filter(Boolean).join(' — ');document.getElementById('track-info').textContent=track||'Internet radio';document.getElementById('play-button').textContent=s.state==='play'?'Ⅱ Pauze':'▶ Afspelen';document.getElementById('volume').value=s.volume;document.getElementById('voltext').textContent=s.volume+'%';document.getElementById('mute-button').textContent=s.volume===0?'Mute (0%)':'Mute';}catch(e){document.getElementById('connection').textContent='Niet verbonden';document.getElementById('state').textContent=e.message}}
 let savedStations=[];
 let logoBackfillRunning=false;
 async function backfillMissingStationLogos(){
