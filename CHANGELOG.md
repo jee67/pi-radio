@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.8.3 — 2026-12-25
+
+- Fix AirPlay startup by selecting Shairport Sync's actual `pulseaudio` backend name; the previous `pa` value is not a supported backend.
+- Extend AirPlay regression validation to enforce the backend selection and verify PulseAudio support in the built Shairport Sync binary.
+
 ## 1.8.2 — 2026-12-25
 
 - Fix AirPlay startup under Debian `/bin/sh`: replace unsupported `wait -n` with POSIX-compatible child-process supervision.
