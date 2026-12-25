@@ -3,7 +3,8 @@
 ## 1.7.3 — 2026-12-25
 
 - Add an always-on AirPlay 2 receiver to the optional PipeWire deployment using Shairport Sync and NQPTP.
-- Separate internet radio and AirPlay into independent PulseAudio-compatible virtual sinks.
+- Keep MPD on its existing pipewire-alsa output, targeting the dedicated radio_sink with PIPEWIRE_NODE; Shairport Sync uses the PulseAudio-compatible airplay_sink.
+- Separate internet radio and AirPlay into independent virtual sinks.
 - Route only the selected source to the physical DAC; keep MPD playback and AirPlay reception independent.
 - Add a web-interface source selector with backend route validation and rollback on switch failure.
 - Preserve the standard direct-ALSA deployment; AirPlay is enabled with the PipeWire startup helper.
