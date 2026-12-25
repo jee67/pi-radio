@@ -1,5 +1,12 @@
 # Changelog
 
+## 1.8.0 — 2026-12-25
+
+- Make AirPlay 2 startup an explicit second phase in `scripts/start-pipewire.sh`.
+- Start PipeWire/WirePlumber and wait for the audio backend to become healthy before starting MPD and the web interface.
+- Start the AirPlay 2 service separately after the core services; wait for its Shairport Sync and NQPTP healthcheck before reporting success.
+- Keep the existing MPD `pipewire-alsa` output, independent virtual sinks, source selector and direct-ALSA deployment unchanged.
+
 ## 1.7.3 — 2026-12-25
 
 - Add an always-on AirPlay 2 receiver to the optional PipeWire deployment using Shairport Sync and NQPTP.
