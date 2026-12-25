@@ -3,7 +3,9 @@
 ## 1.8.3 — 2026-12-25
 
 - Fix AirPlay startup by selecting Shairport Sync's actual `pulseaudio` backend name; the previous `pa` value is not a supported backend.
-- Extend AirPlay regression validation to enforce the backend selection and verify PulseAudio support in the built Shairport Sync binary.
+- Explicitly configure Shairport Sync's PulseAudio sink as `airplay_sink`; `PULSE_SINK` is not consumed by this Shairport Sync backend and therefore did not guarantee the intended PipeWire route.
+- Wait for the shared PipeWire PulseAudio socket and the dedicated `airplay_sink` before starting Shairport Sync, and pass the dedicated configuration file with `-c`.
+- Extend regression validation to enforce the backend, config-file and virtual-sink contract. This validates configuration and startup logic; an actual AirPlay sender session and audible Raspberry Pi output still require hardware testing.
 
 ## 1.8.2 — 2026-12-25
 
