@@ -91,6 +91,14 @@ fi
 if ! sink_exists airplay_sink; then
     pactl load-module module-null-sink sink_name=airplay_sink sink_properties=device.description=PiRadio_AirPlay rate=44100 channels=2 >/dev/null
 fi
+
+# pipewire-alsa resolves PIPEWIRE_NODE against the PipeWire node.name.
+pipewire_node_exists() {
+    pw-cli ls Node | grep -F "node.name = \"$1\"" >/dev/null
+}
+wait_for "PipeWire radio_sink node for MPD/pipewire-alsa" pipewire_node_exists radio_sink
+wait_for "PipeWire airplay_sink node for Shairport Sync" pipewire_node_exists airplay_sink
+
 ROUTE_ID="$(pactl load-module module-loopback source=radio_sink.monitor sink="$PHYSICAL_SINK" latency_msec=40)"
 case "$ROUTE_ID" in
     ''|*[!0-9]*) echo "PipeWire returned an invalid initial route ID." >&2; exit 1 ;;
