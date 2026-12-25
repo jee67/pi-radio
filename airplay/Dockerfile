@@ -31,8 +31,11 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
 
 COPY --from=build /usr/local/bin/nqptp /usr/local/bin/nqptp
 COPY --from=build /out/usr/local/ /usr/local/
+COPY shairport-sync.conf /etc/shairport-sync.conf
 COPY start-airplay.sh /usr/local/bin/start-airplay
-RUN chmod 0755 /usr/local/bin/start-airplay \
+RUN chmod 0644 /etc/shairport-sync.conf \
+    && grep -Fq 'sink = "airplay_sink";' /etc/shairport-sync.conf \
+    && chmod 0755 /usr/local/bin/start-airplay \
     && ldd /usr/local/bin/nqptp \
     && ! ldd /usr/local/bin/nqptp | grep -q 'not found' \
     && ldd /usr/local/bin/shairport-sync \
