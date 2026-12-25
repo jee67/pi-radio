@@ -1,5 +1,5 @@
 name: AirPlay 2 validation
-# Release 1.8.6: validate exclusive PipeWire source routing and AirPlay startup.
+# Release 1.8.7: validate exclusive PipeWire source routing, route ID reconciliation and rollback diagnostics.
 
 permissions:
   contents: read
@@ -72,6 +72,9 @@ jobs:
           grep -Fq 'count($routes) !== 1' app/audio-source.php
           grep -Fq 'foreach ($routes as $route)' app/audio-source.php
           grep -Fq 'exact één actieve loopback' app/audio-source.php
+          grep -Fq 'PipeWire assigns module IDs at runtime' app/audio-source.php
+          grep -Fq 'herstel mislukt:' app/audio-source.php
+          grep -Fq 'Rollback succeeded; report the original switch failure' app/audio-source.php
 
   container-builds:
     name: Build AirPlay image (${{ matrix.platform }})
