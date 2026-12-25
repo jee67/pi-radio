@@ -133,6 +133,8 @@ De ontvanger blijft actief terwijl internetradio is geselecteerd. Gebruik de keu
 
 De knop **Browser aan** volgt eveneens de geselecteerde audiobron. Bij internetradio speelt de browser de geselecteerde zender af. Bij AirPlay 2 ontvangt de browser een afzonderlijke MP3-stream uit de monitorbron van `airplay_sink`. Deze stream leest alleen mee en verandert de routering naar de fysieke DAC niet. Deze functie is uitsluitend beschikbaar in de PipeWire-deployment; de standaarddeployment met directe ALSA blijft ongewijzigd.
 
+De knop **Browser aan** volgt eveneens de geselecteerde audiobron. Bij internetradio speelt de browser de geselecteerde zender af. Bij AirPlay 2 ontvangt de browser een afzonderlijke MP3-stream uit de monitorbron van `airplay_sink`. Deze stream leest alleen mee en verandert de routering naar de fysieke DAC niet. Deze functie is uitsluitend beschikbaar in de PipeWire-deployment; de standaarddeployment met directe ALSA blijft ongewijzigd.
+
 AirPlay 2 wordt door `bash scripts/start-pipewire.sh` expliciet gestart nadat de PipeWire-backend en de kernservices gezond zijn. De standaarddeployment met directe ALSA blijft ongewijzigd en start de ontvanger niet. Beperk AirPlay-discovery en afspelen tot het vertrouwde lokale netwerk.
 
 ## Beveiliging en netwerktoegang
