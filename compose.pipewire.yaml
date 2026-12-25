@@ -61,6 +61,9 @@ services:
       - pipewire-runtime:/run/pipewire
 
   app:
+    build:
+      args:
+        PIPEWIRE_GID: "${PIPEWIRE_GID:-10001}"
     group_add:
       - "${PIPEWIRE_GID:-10001}"
     environment:
