@@ -48,4 +48,4 @@ COMPOSE=(docker compose -f compose.yaml -f compose.pipewire.yaml)
 echo "Starting AirPlay 2 receiver (Shairport Sync + NQPTP)."
 "${COMPOSE[@]}" up -d --build --wait --wait-timeout 120 "$@" airplay
 
-echo "Pi Radio 1.8.8 is running. AirPlay 2 receiver is healthy."
+echo "Pi Radio 2.0.0 is running. AirPlay 2 receiver is healthy."
