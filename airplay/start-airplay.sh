@@ -17,7 +17,7 @@ dbus-daemon --system --fork --nopidfile
 avahi-daemon --no-chroot --daemonize
 nqptp &
 NQPTP_PID=$!
-shairport-sync -a "${AIRPLAY_NAME:-Pi Radio}" -o pa &
+shairport-sync -a "${AIRPLAY_NAME:-Pi Radio}" -o pulseaudio &
 SHAIRPORT_PID=$!
 printf '%s\n' "$NQPTP_PID" > /run/pipewire/nqptp.pid
 printf '%s\n' "$SHAIRPORT_PID" > /run/pipewire/shairport-sync.pid
