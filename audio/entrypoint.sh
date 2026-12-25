@@ -13,8 +13,12 @@ if [ ! -d "$XDG_RUNTIME_DIR" ] || [ ! -w "$XDG_RUNTIME_DIR" ]; then
     echo "PipeWire runtime directory is missing or not writable: $XDG_RUNTIME_DIR" >&2
     exit 1
 fi
+# The runtime path is a Docker named-volume mount. Its directory ownership
+# is established when the volume is created; an unprivileged process may be
+# allowed to write through group permissions without being allowed to chmod it.
+# Do not chmod either mount point here: doing so makes the container restart-loop
+# when the volume is owned by root or another UID.
 mkdir -p "$PULSE_RUNTIME_PATH"
-chmod 0770 "$XDG_RUNTIME_DIR" "$PULSE_RUNTIME_PATH"
 rm -f "$XDG_RUNTIME_DIR/pipewire.pid" "$XDG_RUNTIME_DIR/wireplumber.pid"
 
 PIPEWIRE_PID=
