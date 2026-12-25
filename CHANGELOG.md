@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.8.6 — 2026-12-25
+
+- Make DAC source selection exclusive: remove every existing loopback to the physical DAC before creating the selected source route, rather than unloading only the last recorded module ID.
+- Validate that exactly one loopback reaches the physical DAC and that its source and module ID match the selected source; surface duplicate or mismatched routes as an explicit status error.
+- Verify the newly created route before reporting a successful switch and retain rollback to the previous source on failure.
+
 ## 1.8.5 — 2026-12-25
 
 - Fix PHP access to PipeWire runtime state and control socket by adding Apache's `www-data` account to the configurable shared runtime group inside the app image; Compose `group_add` alone is not sufficient after Apache drops privileges.
