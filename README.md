@@ -1,6 +1,6 @@
 # Pi Radio
 
-**Current version: 2.0.0**
+**Current version: 2.0.1**
 
 
 Standalone internet radio for Raspberry Pi and other Linux computers, with a lightweight web interface and ALSA audio output.
@@ -107,7 +107,7 @@ bash scripts/start-pipewire.sh
 
 The startup helper checks Docker and Compose, creates the persistent WirePlumber state volume if it does not yet exist and determines the host audio-group ID. It then starts the PipeWire audio backend and waits for it to become healthy before starting MPD and the web interface. AirPlay 2 is started explicitly as a second phase; the helper waits until the Shairport Sync and NQPTP healthcheck passes before reporting success. If the host audio group has a different name or cannot be detected, set `AUDIO_GID` explicitly before running the script. `PIPEWIRE_GID` defaults to `10001` and can also be overridden. The helper is safe to run again; it does not recreate or reset an existing state volume.
 
-The audio container runs PipeWire, PipeWire-Pulse and WirePlumber as an unprivileged user. It alone receives `/dev/snd`. MPD retains its `pipewire-alsa` output and targets the virtual PipeWire node `radio_sink` through `PIPEWIRE_NODE`. Shairport Sync uses the shared PulseAudio-compatible Unix socket and writes to `airplay_sink`; the socket is not exposed over TCP. Only the selected virtual sink is looped back to the physical DAC. The PipeWire image uses PipeWire 1.6.9 and WirePlumber 0.5.12 from Debian Trixie Backports on both AMD64 and ARM64.
+The audio container runs PipeWire, PipeWire-Pulse and WirePlumber as an unprivileged user. It alone receives `/dev/snd`. MPD retains its `pipewire-alsa` output and targets the virtual PipeWire node `radio_sink` through `PIPEWIRE_NODE`. Shairport Sync uses the shared PulseAudio-compatible Unix socket and writes to `airplay_sink`; the socket is not exposed over TCP. The dedicated AirPlay sink and Shairport Sync PulseAudio output are both explicitly configured for 48 kHz, 32-bit little-endian stereo. The independent radio sink remains at 44.1 kHz stereo. This fixed AirPlay output format avoids leaving the PulseAudio stream format implicit; audible output quality must still be confirmed on the target hardware. Only the selected virtual sink is looped back to the physical DAC. The PipeWire image uses PipeWire 1.6.9 and WirePlumber 0.5.12 from Debian Trixie Backports on both AMD64 and ARM64.
 
 WirePlumber prefers the HiFiBerry DAC+ when its stable ALSA card ID (`sndrpihifiberry`) is present. The rule matches that ID in the ALSA object path, not a numeric ALSA card index or a transient PipeWire node ID. On other hardware, the HiFiBerry rule simply does not match and WirePlumber's normal device-selection policy remains in effect. The default sink volume is explicitly configured to 100%; this avoids WirePlumber's built-in 40% default for a sink without a stored volume. WirePlumber's state directory is mounted on the external Docker volume `jee-pi-radio-pipewire-state`, retaining user-selected routes and volume levels when the audio container is recreated. The startup helper creates this volume automatically when it is missing; no manual Docker volume setup is required.
 
@@ -165,6 +165,8 @@ The API enforces the permitted HTTP method for each action. External station-log
 
 ## Release policy
 
+- **2.0.1** explicitly configures the AirPlay virtual sink and Shairport Sync PulseAudio output for 48 kHz, 32-bit stereo. The radio sink and standard direct-ALSA deployment remain unchanged. Hardware playback validation is still required to confirm the audible result.
+
 - **2.0.0** is the stable release of the optional PipeWire deployment with its always-on AirPlay 2 receiver. Radio and AirPlay use independent virtual sinks; the web selector routes the selected source exclusively to the physical DAC, with route validation and rollback. The standard direct-ALSA deployment and MPD playback configuration remain unchanged. End-to-end source switching has been confirmed on the target Raspberry Pi.
 
 - **1.8.3** fixes AirPlay startup by selecting Shairport Sync's compiled `pulseaudio` backend and explicitly configuring its PulseAudio output to the dedicated PipeWire `airplay_sink`. The receiver waits for that sink and the shared PulseAudio socket before starting; the `PULSE_SINK` environment variable is not used as a substitute for Shairport Sync's own sink configuration.
@@ -185,7 +187,7 @@ The API enforces the permitted HTTP method for each action. External station-log
 - **1.7.3** adds an always-on AirPlay 2 receiver to the PipeWire deployment. MPD keeps its pipewire-alsa output and targets radio_sink; Shairport Sync writes to airplay_sink through PipeWire-Pulse. The player selects which source is routed to the physical DAC. The direct-ALSA deployment remains unchanged.
 - **1.8.2** makes AirPlay 2 startup an explicit second phase: PipeWire and the core services must become healthy before the receiver is started. The startup helper waits for the receiver healthcheck before reporting success.
 
-Software is managed manually from Linux on the Raspberry Pi. The current application version is **2.0.0** (defined centrally in `app/version.php` and returned by the `version` API action). Version numbers in this document describe application versions; an official GitHub release is published separately.
+Software is managed manually from Linux on the Raspberry Pi. The current application version is **2.0.1** (defined centrally in `app/version.php` and returned by the `version` API action). Version numbers in this document describe application versions; an official GitHub release is published separately.
 - **1.8.8** separates `pactl` stdout and stderr so non-fatal PulseAudio cookie warnings cannot corrupt numeric module IDs during source switching.
 - **1.8.7** reconciles stale PipeWire route IDs and reports the original switching error separately from any rollback failure.
 
@@ -217,4 +219,4 @@ Check the container status with `docker compose ps`, then verify the running app
 curl -fsS "http://127.0.0.1:${APP_PORT:-8080}/api.php?action=version"
 ```
 
-The response must contain `{"version":"2.0.0"}`. This confirms the version served by the running web container, not merely the version present in the working tree or build cache. Reopen the web interface afterwards. Git access to the private repository is managed by the Linux user; no Git credential file is required in the Docker configuration.
+The response must contain `{"version":"2.0.1"}`. This confirms the version served by the running web container, not merely the version present in the working tree or build cache. Reopen the web interface afterwards. Git access to the private repository is managed by the Linux user; no Git credential file is required in the Docker configuration.
