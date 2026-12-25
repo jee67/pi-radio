@@ -5,7 +5,7 @@ permissions:
 
 on:
   push:
-    branches: ["feat/airplay2-receiver-1.7.3"]
+    branches: ["feat/airplay2-1.8.0"]
   pull_request:
     branches: [main]
 
@@ -33,6 +33,8 @@ jobs:
           sh -n audio/healthcheck.sh
           sh -n airplay/start-airplay.sh
           bash -n scripts/start-pipewire.sh
+          grep -Fq 'up -d --build --wait --wait-timeout 120 "$@" audio mpd app' scripts/start-pipewire.sh
+          grep -Fq 'up -d --build --wait --wait-timeout 120 "$@" airplay' scripts/start-pipewire.sh
       - name: Compose configuration
         run: |
           cp .env.example .env
