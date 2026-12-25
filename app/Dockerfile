@@ -6,7 +6,7 @@ FROM php:8.3-apache
 ARG PIPEWIRE_GID=10001
 RUN groupadd --gid "${PIPEWIRE_GID}" pipewire-runtime \
     && usermod --append --groups pipewire-runtime www-data
-RUN apt-get update && apt-get install -y --no-install-recommends libsqlite3-dev libcurl4-openssl-dev pulseaudio-utils \
+RUN apt-get update && apt-get install -y --no-install-recommends libsqlite3-dev libcurl4-openssl-dev pulseaudio-utils ffmpeg \
     && docker-php-ext-install pdo_sqlite sockets curl \
     && rm -rf /var/lib/apt/lists/*
 RUN a2enmod headers
