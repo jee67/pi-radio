@@ -15,7 +15,9 @@ until pactl info >/dev/null 2>&1; do
 done
 
 mkdir -p /run/dbus
-dbus-daemon --system --fork
+# /run/pipewire is a persistent shared volume. Do not leave a D-Bus pidfile
+# there: a previous container run may leave a stale pidfile behind.
+dbus-daemon --system --fork --nopidfile
 avahi-daemon --no-chroot --daemonize
 
 nqptp &
@@ -35,6 +37,12 @@ cleanup() {
 trap cleanup EXIT
 trap 'exit 0' TERM INT HUP
 
-wait -n "$NQPTP_PID" "$SHAIRPORT_PID"
+# POSIX /bin/sh (Debian dash) has no wait -n. Poll both children instead;
+# fail the container if either daemon exits so Docker can restart the service.
+while kill -0 "$NQPTP_PID" 2>/dev/null &&
+      kill -0 "$SHAIRPORT_PID" 2>/dev/null; do
+    sleep 1
+done
+
 echo "NQPTP or Shairport Sync exited unexpectedly." >&2
 exit 1
