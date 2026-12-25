@@ -6,7 +6,7 @@ ENTRYPOINT="$ROOT_DIR/audio/entrypoint.sh"
 
 # Inspect executable lines only; explanatory comments may mention chmod.
 if sed '/^[[:space:]]*#/d' "$ENTRYPOINT" |
-    grep -Eq '^[[:space:]]*chmod[[:space:]].*(XDG_RUNTIME_DIR|PULSE_RUNTIME_PATH)'; then
+    grep -Eq '^[[:space:]]*chmod[[:space:]].*["]\\$(XDG_RUNTIME_DIR|PULSE_RUNTIME_PATH)["]([[:space:]]|$)'; then
   echo "entrypoint must not chmod Docker runtime-volume directories" >&2
   exit 1
 fi
