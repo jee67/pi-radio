@@ -4,6 +4,7 @@
 
   const buttons = [...panel.querySelectorAll('[data-audio-source]')];
   const status = document.getElementById('audio-source-status');
+  panel.hidden = true;
 
   async function refresh() {
     try {
@@ -12,6 +13,7 @@
       if (!response.ok || !result.available) {
         throw new Error(result.error || 'Audiomatrix niet beschikbaar');
       }
+      panel.hidden = false;
       buttons.forEach(button => {
         const active = button.dataset.audioSource === result.source;
         button.classList.toggle('active', active);
@@ -21,6 +23,7 @@
         ? 'AirPlay 2 geselecteerd'
         : 'Internetradio geselecteerd';
     } catch (error) {
+      panel.hidden = true;
       status.textContent = 'Audiobronstatus niet beschikbaar: ' + error.message;
     }
   }
