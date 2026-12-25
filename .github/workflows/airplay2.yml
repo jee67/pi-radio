@@ -72,6 +72,8 @@ jobs:
           grep -Fq 'count($routes) !== 1' app/audio-source.php
           grep -Fq 'foreach ($routes as $route)' app/audio-source.php
           grep -Fq 'exact één actieve loopback' app/audio-source.php
+          grep -Fq 'runtime-generated' app/audio-source.php
+          grep -Fq 'Het actuele DAC-route-ID kan niet worden bijgewerkt' app/audio-source.php
 
   container-builds:
     name: Build AirPlay image (${{ matrix.platform }})

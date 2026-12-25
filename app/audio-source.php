@@ -102,8 +102,16 @@ function sourceStatus(): array {
         throw new RuntimeException('Onjuiste DAC-routering: verwacht exact één actieve loopback, gevonden: ' . count($routes) . '.');
     }
     $expectedSource = $source . '_sink.monitor';
-    if ($routes[0]['id'] !== $routeId || $routes[0]['source'] !== $expectedSource) {
-        throw new RuntimeException('De actieve DAC-loopback komt niet overeen met de geselecteerde audiobron.');
+    if ($routes[0]['source'] !== $expectedSource) {
+        throw new RuntimeException('De actieve DAC-loopback gebruikt een andere audiobron dan geselecteerd.');
+    }
+    // PipeWire module IDs are runtime-generated and can change when a route is
+    // recreated. With exactly one correctly sourced DAC loopback, reconcile
+    // stale metadata rather than reporting a false routing failure.
+    if ($routes[0]['id'] !== $routeId) {
+        if (file_put_contents(ROUTE_ID_FILE, $routes[0]['id'] . "\n", LOCK_EX) === false) {
+            throw new RuntimeException('Het actuele DAC-route-ID kan niet worden bijgewerkt.');
+        }
     }
     return ['available' => true, 'source' => $source];
 }
