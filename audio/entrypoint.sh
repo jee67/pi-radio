@@ -93,7 +93,7 @@ if ! sink_exists radio_sink; then
     pactl load-module module-null-sink sink_name=radio_sink sink_properties=device.description=PiRadio_Radio rate=44100 channels=2 >/dev/null
 fi
 if ! sink_exists airplay_sink; then
-    pactl load-module module-null-sink sink_name=airplay_sink sink_properties=device.description=PiRadio_AirPlay rate=44100 channels=2 >/dev/null
+    pactl load-module module-null-sink sink_name=airplay_sink sink_properties=device.description=PiRadio_AirPlay format=s32le rate=48000 channels=2 >/dev/null
 fi
 
 # pipewire-alsa resolves PIPEWIRE_NODE against the PipeWire node.name.
