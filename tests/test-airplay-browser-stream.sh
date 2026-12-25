@@ -10,6 +10,6 @@ grep -Fq "ffmpeg" app/Dockerfile
 grep -Fq "airplay-stream.php" app/index.php
 grep -Fq "jee-audio-source-change" app/index.php
 grep -Fq "jee-audio-source-change" app/audio-source.js
-grep -Fq "APP_VERSION, '2.0.2'" app/version.php
+grep -Fq "define('APP_VERSION', '2.0.2')" app/version.php
 
 echo "AirPlay browser-stream integration contract: OK"
