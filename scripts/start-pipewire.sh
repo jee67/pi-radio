@@ -35,5 +35,17 @@ fi
 export AUDIO_GID
 export PIPEWIRE_GID="${PIPEWIRE_GID:-10001}"
 
-echo "Starting Pi Radio with PipeWire (AUDIO_GID=${AUDIO_GID}, PIPEWIRE_GID=${PIPEWIRE_GID})."
-exec docker compose -f compose.yaml -f compose.pipewire.yaml up -d --build "$@"
+echo "Starting Pi Radio core services with PipeWire (AUDIO_GID=${AUDIO_GID}, PIPEWIRE_GID=${PIPEWIRE_GID})."
+COMPOSE=(docker compose -f compose.yaml -f compose.pipewire.yaml)
+
+# Bring up PipeWire/WirePlumber first and wait until the audio service is healthy.
+# MPD and the web app are started only after the audio backend is ready.
+"${COMPOSE[@]}" up -d --build --wait --wait-timeout 120 "$@" audio mpd app
+
+# Start the AirPlay 2 receiver as an explicit second phase. Its Compose
+# dependency requires the healthy PipeWire audio service; --wait also checks
+# the Shairport Sync and NQPTP process healthcheck before returning.
+echo "Starting AirPlay 2 receiver (Shairport Sync + NQPTP)."
+"${COMPOSE[@]}" up -d --build --wait --wait-timeout 120 "$@" airplay
+
+echo "Pi Radio 1.8.0 is running. AirPlay 2 receiver is healthy."
