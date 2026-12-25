@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.8.1 — 2026-12-25
+
+- Fix PipeWire startup on existing Docker runtime volumes: do not attempt to chmod mounted runtime directories as the unprivileged `radio` user. Preserve provisioned ownership and rely on writable group permissions.
+
 ## 1.8.0 — 2026-12-25
 
 - Make AirPlay 2 startup an explicit second phase in `scripts/start-pipewire.sh`.
