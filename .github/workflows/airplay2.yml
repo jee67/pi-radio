@@ -1,4 +1,5 @@
 name: AirPlay 2 validation
+# Release 1.8.0: validate health-gated, explicit AirPlay 2 startup.
 
 permissions:
   contents: read
