@@ -1,0 +1,162 @@
+<?php
+declare(strict_types=1);
+
+header('Content-Type: application/json; charset=utf-8');
+header('Cache-Control: no-store, no-cache, must-revalidate');
+header('Pragma: no-cache');
+
+const PIPEWIRE_RUNTIME = '/run/pipewire';
+const ROUTE_ID_FILE = PIPEWIRE_RUNTIME . '/route-module-id';
+const SOURCE_FILE = PIPEWIRE_RUNTIME . '/active-source';
+const PHYSICAL_SINK_FILE = PIPEWIRE_RUNTIME . '/physical-sink';
+
+function respond(array $data, int $status = 200): never {
+    http_response_code($status);
+    echo json_encode($data, JSON_UNESCAPED_UNICODE | JSON_INVALID_UTF8_SUBSTITUTE);
+    exit;
+}
+
+function pactl(array $args): string {
+    $socket = getenv('PULSE_SERVER') ?: 'unix:/run/pipewire/pulse/native';
+    $command = 'env PULSE_SERVER=' . escapeshellarg($socket)
+        . ' /usr/bin/pactl ' . implode(' ', array_map('escapeshellarg', $args)) . ' 2>&1';
+    $output = [];
+    $code = 0;
+    exec($command, $output, $code);
+    if ($code !== 0) {
+        throw new RuntimeException('PipeWire-opdracht mislukt: ' . implode(' ', $output));
+    }
+    return trim(implode("\n", $output));
+}
+
+function readState(string $path): string {
+    $value = @file_get_contents($path);
+    if ($value === false) {
+        throw new RuntimeException('Audiostatus ontbreekt: ' . basename($path));
+    }
+    return trim($value);
+}
+
+function sourceStatus(): array {
+    $sinks = pactl(['list', 'short', 'sinks']);
+    $found = ['radio_sink' => false, 'airplay_sink' => false];
+    foreach (preg_split('/\r?\n/', $sinks) as $line) {
+        $parts = preg_split('/\s+/', trim($line));
+        if (isset($found[$parts[1] ?? ''])) {
+            $found[$parts[1]] = true;
+        }
+    }
+    if (!$found['radio_sink'] || !$found['airplay_sink']) {
+        throw new RuntimeException('De virtuele radio- of AirPlay-sink ontbreekt.');
+    }
+
+    $source = readState(SOURCE_FILE);
+    $routeId = readState(ROUTE_ID_FILE);
+    $physicalSink = readState(PHYSICAL_SINK_FILE);
+    if (!in_array($source, ['radio', 'airplay'], true) || !ctype_digit($routeId) || $physicalSink === '') {
+        throw new RuntimeException('De vastgelegde audiobron of DAC-route is ongeldig.');
+    }
+
+    $modules = pactl(['list', 'short', 'modules']);
+    $routeExists = false;
+    foreach (preg_split('/\r?\n/', $modules) as $line) {
+        $parts = preg_split('/\s+/', trim($line));
+        if (($parts[0] ?? '') === $routeId && ($parts[1] ?? '') === 'module-loopback') {
+            $routeExists = true;
+            break;
+        }
+    }
+    if (!$routeExists) {
+        throw new RuntimeException('De actieve verbinding naar de fysieke DAC ontbreekt.');
+    }
+    $sinkLines = pactl(['list', 'short', 'sinks']);
+    $physicalExists = false;
+    foreach (preg_split('/\r?\n/', $sinkLines) as $line) {
+        $parts = preg_split('/\s+/', trim($line));
+        if (($parts[1] ?? '') === $physicalSink) {
+            $physicalExists = true;
+            break;
+        }
+    }
+    if (!$physicalExists) {
+        throw new RuntimeException('De vastgelegde fysieke DAC-uitgang is niet beschikbaar.');
+    }
+    return ['available' => true, 'source' => $source];
+}
+
+$method = $_SERVER['REQUEST_METHOD'] ?? 'GET';
+$action = $_GET['action'] ?? 'status';
+
+try {
+    if ($action === 'status' && $method === 'GET') {
+        respond(sourceStatus());
+    }
+    if ($action !== 'select' || $method !== 'POST') {
+        header('Allow: GET, POST');
+        respond(['error' => 'Niet toegestane actie of HTTP-methode.'], 405);
+    }
+
+    $input = json_decode(file_get_contents('php://input') ?: '', true);
+    $source = is_array($input) ? ($input['source'] ?? '') : '';
+    if (!in_array($source, ['radio', 'airplay'], true)) {
+        respond(['error' => 'Ongeldige audiobron.'], 422);
+    }
+
+    $lock = fopen(PIPEWIRE_RUNTIME . '/source-switch.lock', 'c');
+    if ($lock === false || !flock($lock, LOCK_EX)) {
+        throw new RuntimeException('De audiobron kan niet veilig worden vergrendeld.');
+    }
+
+    try {
+        $current = sourceStatus();
+        if ($current['source'] === $source) {
+            respond(['ok' => true, 'source' => $source]);
+        }
+
+        $oldSource = $current['source'];
+        $oldId = readState(ROUTE_ID_FILE);
+        $physicalSink = readState(PHYSICAL_SINK_FILE);
+
+        pactl(['unload-module', $oldId]);
+        $newId = '';
+        try {
+            $newId = pactl([
+                'load-module', 'module-loopback',
+                'source=' . $source . '_sink.monitor',
+                'sink=' . $physicalSink,
+                'latency_msec=40'
+            ]);
+            if (!ctype_digit($newId)) {
+                throw new RuntimeException('PipeWire gaf geen geldig route-ID terug.');
+            }
+            if (file_put_contents(ROUTE_ID_FILE, $newId . "\n", LOCK_EX) === false
+                || file_put_contents(SOURCE_FILE, $source . "\n", LOCK_EX) === false) {
+                throw new RuntimeException('De nieuwe audiobron kon niet worden vastgelegd.');
+            }
+        } catch (Throwable $switchError) {
+            if (ctype_digit($newId)) {
+                try { pactl(['unload-module', $newId]); } catch (Throwable $ignored) {}
+            }
+            $restoreId = pactl([
+                'load-module', 'module-loopback',
+                'source=' . $oldSource . '_sink.monitor',
+                'sink=' . $physicalSink,
+                'latency_msec=40'
+            ]);
+            if (!ctype_digit($restoreId)
+                || file_put_contents(ROUTE_ID_FILE, $restoreId . "\n", LOCK_EX) === false
+                || file_put_contents(SOURCE_FILE, $oldSource . "\n", LOCK_EX) === false) {
+                throw new RuntimeException('Omschakelen mislukte en de vorige route kon niet worden hersteld.', 0, $switchError);
+            }
+            throw $switchError;
+        }
+    } finally {
+        flock($lock, LOCK_UN);
+        fclose($lock);
+    }
+
+    respond(['ok' => true, 'source' => $source]);
+} catch (Throwable $error) {
+    error_log('Pi Radio audio-source error: ' . $error->getMessage());
+    respond(['available' => false, 'error' => $error->getMessage()], 503);
+}

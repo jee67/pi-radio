@@ -1,6 +1,6 @@
 # Pi Radio
 
-**Current version: 1.7.2**
+**Current version: 1.8.0**
 
 
 Standalone internet radio for Raspberry Pi and other Linux computers, with a lightweight web interface and ALSA audio output.
@@ -105,9 +105,9 @@ Start the PipeWire mode from the repository directory:
 bash scripts/start-pipewire.sh
 ```
 
-The startup helper checks Docker and Compose, creates the persistent WirePlumber state volume if it does not yet exist, determines the host audio-group ID and starts the PipeWire Compose deployment. If the host audio group has a different name or cannot be detected, set `AUDIO_GID` explicitly before running the script. `PIPEWIRE_GID` defaults to `10001` and can also be overridden. The helper is safe to run again; it does not recreate or reset an existing state volume.
+The startup helper checks Docker and Compose, creates the persistent WirePlumber state volume if it does not yet exist and determines the host audio-group ID. It then starts the PipeWire audio backend and waits for it to become healthy before starting MPD and the web interface. AirPlay 2 is started explicitly as a second phase; the helper waits until the Shairport Sync and NQPTP healthcheck passes before reporting success. If the host audio group has a different name or cannot be detected, set `AUDIO_GID` explicitly before running the script. `PIPEWIRE_GID` defaults to `10001` and can also be overridden. The helper is safe to run again; it does not recreate or reset an existing state volume.
 
-The audio container runs PipeWire and WirePlumber as an unprivileged user. It alone receives `/dev/snd`; MPD receives only the shared, read-only Unix socket and uses the `pipewire-alsa` ALSA PCM. The socket is not exposed over TCP. The PipeWire image uses PipeWire 1.6.9 and WirePlumber 0.5.12 from Debian Trixie Backports on both AMD64 and ARM64.
+The audio container runs PipeWire, PipeWire-Pulse and WirePlumber as an unprivileged user. It alone receives `/dev/snd`. MPD retains its `pipewire-alsa` output and targets the virtual PipeWire node `radio_sink` through `PIPEWIRE_NODE`. Shairport Sync uses the shared PulseAudio-compatible Unix socket and writes to `airplay_sink`; the socket is not exposed over TCP. Only the selected virtual sink is looped back to the physical DAC. The PipeWire image uses PipeWire 1.6.9 and WirePlumber 0.5.12 from Debian Trixie Backports on both AMD64 and ARM64.
 
 WirePlumber prefers the HiFiBerry DAC+ when its stable ALSA card ID (`sndrpihifiberry`) is present. The rule matches that ID in the ALSA object path, not a numeric ALSA card index or a transient PipeWire node ID. On other hardware, the HiFiBerry rule simply does not match and WirePlumber's normal device-selection policy remains in effect. The default sink volume is explicitly configured to 100%; this avoids WirePlumber's built-in 40% default for a sink without a stored volume. WirePlumber's state directory is mounted on the external Docker volume `jee-pi-radio-pipewire-state`, retaining user-selected routes and volume levels when the audio container is recreated. The startup helper creates this volume automatically when it is missing; no manual Docker volume setup is required.
 
@@ -119,7 +119,21 @@ To return to the original direct-ALSA mode, run the original Compose project wit
 docker compose -f compose.yaml up -d --build --force-recreate --remove-orphans
 ```
 
-The PipeWire runtime volume is retained but is no longer used. CI validates daemon startup, the virtual-sink ALSA compatibility path and MPD-to-PipeWire streaming on AMD64 and ARM64. These tests do not prove physical audio output. On the Raspberry Pi, run the following only while the PipeWire Compose overlay is active:\n\n```bash\ndocker exec jee-pi-radio-audio /usr/local/bin/pipewire-hardware-test.sh\n```\n\nThe script verifies that the HiFiBerry card ID is exposed and selected as the default sink, then plays a 440 Hz test tone. Confirm that the tone is physically audible; a successful command alone cannot verify the amplifier, cabling or speakers.
+The PipeWire runtime volume is retained but is no longer used. CI validates daemon startup, the virtual-sink ALSA compatibility path and MPD-to-PipeWire streaming on AMD64 and ARM64. These tests do not prove physical audio output. On the Raspberry Pi, run the following only while the PipeWire Compose overlay is active:
+
+```bash
+docker exec jee-pi-radio-audio /usr/local/bin/pipewire-hardware-test.sh
+```
+
+The script verifies that the HiFiBerry card ID is exposed and selected as the default sink, then plays a 440 Hz test tone. Confirm that the tone is physically audible; a successful command alone cannot verify the amplifier, cabling or speakers.
+
+### AirPlay 2 receiver
+
+The PipeWire deployment starts an AirPlay 2 receiver automatically. It uses Shairport Sync (built with AirPlay 2 support) and NQPTP. The receiver advertises the name configured by `AIRPLAY_NAME` (default: `Pi Radio`) through Avahi/Bonjour. The AirPlay container uses host networking so mDNS discovery and the AirPlay network ports are available on the LAN.
+
+The receiver remains active while internet radio is selected. Use the **Internetradio / AirPlay 2** selector in the player to route one source to the physical DAC. MPD and the AirPlay receiver remain independent; switching sources does not stop or reconfigure MPD. The source-control endpoint verifies the virtual sinks, current route and physical DAC, serializes concurrent switches, and restores the previous route if a switch fails.
+
+AirPlay 2 is started explicitly after the PipeWire backend and core services are healthy by `bash scripts/start-pipewire.sh`. The standard direct-ALSA deployment remains unchanged and does not start the receiver. Keep AirPlay discovery and playback restricted to the trusted local network.
 
 ## Security and network access
 
@@ -159,8 +173,10 @@ The API enforces the permitted HTTP method for each action. External station-log
 - **1.7.1** hardens the optional PipeWire playback chain with explicit daemon and default-sink readiness checks, improved process cleanup, a virtual-sink ALSA/MPD integration test in CI for AMD64 and ARM64, and a separate HiFiBerry hardware-test script. The default direct-ALSA deployment and its configuration remain unchanged.
 
 - **1.7.2** provisions the persistent external WirePlumber state volume automatically during both PipeWire installation and updates. A dedicated fast setup workflow validates volume creation, idempotent reruns and Docker failure handling; the full AMD64 and ARM64 integration matrix remains reserved for audio-stack changes.
+- **1.7.3** adds an always-on AirPlay 2 receiver to the PipeWire deployment. MPD keeps its pipewire-alsa output and targets radio_sink; Shairport Sync writes to airplay_sink through PipeWire-Pulse. The player selects which source is routed to the physical DAC. The direct-ALSA deployment remains unchanged.
+- **1.8.0** makes AirPlay 2 startup an explicit second phase: PipeWire and the core services must become healthy before the receiver is started. The startup helper waits for the receiver healthcheck before reporting success.
 
-Software is managed manually from Linux on the Raspberry Pi. The current application version is **1.7.2** (defined centrally in `app/version.php` and returned by the `version` API action). Version numbers in this document describe application versions; an official GitHub release is published separately.
+Software is managed manually from Linux on the Raspberry Pi. The current application version is **1.8.0** (defined centrally in `app/version.php` and returned by the `version` API action). Version numbers in this document describe application versions; an official GitHub release is published separately.
 ## Status
 
 Project in active use.
@@ -189,4 +205,4 @@ Check the container status with `docker compose ps`, then verify the running app
 curl -fsS "http://127.0.0.1:${APP_PORT:-8080}/api.php?action=version"
 ```
 
-The response must contain `{"version":"1.7.2"}`. This confirms the version served by the running web container, not merely the version present in the working tree or build cache. Reopen the web interface afterwards. Git access to the private repository is managed by the Linux user; no Git credential file is required in the Docker configuration.
+The response must contain `{"version":"1.8.0"}`. This confirms the version served by the running web container, not merely the version present in the working tree or build cache. Reopen the web interface afterwards. Git access to the private repository is managed by the Linux user; no Git credential file is required in the Docker configuration.
