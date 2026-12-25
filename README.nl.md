@@ -1,6 +1,6 @@
 # Pi Radio
 
-**Huidige versie: 1.8.4**
+**Huidige versie: 1.8.5**
 
 
 Zelfstandige internetradio voor Raspberry Pi en andere Linux-computers, met een lichte webinterface en audio via ALSA.
@@ -158,6 +158,7 @@ De API controleert de HTTP-methode per actie. Het ophalen van externe stationlog
 └── README.md
 ```
 
+- **1.8.5** herstelt de groepsrechten voor de Apache/PHP-gebruiker op de gedeelde PipeWire-runtimebestanden en -socket. De ingestelde `PIPEWIRE_GID` wordt ook tijdens het bouwen van de app-image gebruikt. Ontbrekende en onleesbare statusbestanden krijgen afzonderlijke foutmeldingen.
 - **1.8.4** houdt de audiobronkeuze zichtbaar wanneer de backendstatus niet kan worden opgehaald en toont de foutmelding, zonder de server-side routevalidatie te omzeilen.
 
 ## Releasebeleid
@@ -182,7 +183,7 @@ De API controleert de HTTP-methode per actie. Het ophalen van externe stationlog
 - **1.7.3** voegt een permanent beschikbare AirPlay 2-ontvanger toe aan de PipeWire-deployment. MPD behoudt pipewire-alsa en schrijft naar radio_sink; Shairport Sync schrijft via PipeWire-Pulse naar airplay_sink. De speler bepaalt welke bron naar de fysieke DAC wordt gerouteerd. De directe ALSA-deployment blijft ongewijzigd.
 - **1.8.2** maakt het starten van AirPlay 2 een expliciete tweede stap: eerst moeten PipeWire en de kernservices gezond zijn. Het startscript wacht op de healthcheck van de ontvanger voordat het succes meldt.
 
-Software wordt handmatig beheerd via Linux op de Raspberry Pi. De huidige applicatieversie is **1.8.3** (centraal vastgelegd in `app/version.php` en beschikbaar via de `version`-API-actie). De versienummers in deze documentatie beschrijven de applicatieversies; een officiële GitHub-release wordt afzonderlijk gepubliceerd.
+Software wordt handmatig beheerd via Linux op de Raspberry Pi. De huidige applicatieversie is **1.8.5** (centraal vastgelegd in `app/version.php` en beschikbaar via de `version`-API-actie). De versienummers in deze documentatie beschrijven de applicatieversies; een officiële GitHub-release wordt afzonderlijk gepubliceerd.
 ## Status
 
 Project in actief gebruik.
@@ -211,4 +212,4 @@ Controleer daarna de containerstatus met `docker compose ps` en verifieer de ver
 curl -fsS "http://127.0.0.1:${APP_PORT:-8080}/api.php?action=version"
 ```
 
-De response moet `{"version":"1.8.3"}` bevatten. Hiermee controleer je de versie vanuit de actieve webcontainer, niet alleen de versie in de werkmap of buildcache. Open daarna de webinterface opnieuw. De Git-toegang tot de private repository wordt door de Linux-gebruiker geregeld; er is geen Git-credentialbestand in de Docker-configuratie nodig.
+De response moet `{"version":"1.8.5"}` bevatten. Hiermee controleer je de versie vanuit de actieve webcontainer, niet alleen de versie in de werkmap of buildcache. Open daarna de webinterface opnieuw. De Git-toegang tot de private repository wordt door de Linux-gebruiker geregeld; er is geen Git-credentialbestand in de Docker-configuratie nodig.

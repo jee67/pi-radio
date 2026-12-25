@@ -1,5 +1,13 @@
 # Changelog
 
+## 1.8.5 — 2026-12-25
+
+- Fix PHP access to PipeWire runtime state and control socket by adding Apache's `www-data` account to the configurable shared runtime group inside the app image; Compose `group_add` alone is not sufficient after Apache drops privileges.
+- Pass `PIPEWIRE_GID` as an app-image build argument so the image group matches the audio container's runtime group.
+- Report missing and unreadable audio state files as distinct diagnostics instead of conflating permission failures with missing files.
+- Add CI coverage for the Apache runtime user's effective group membership and read/write access to group-owned runtime state files.
+
+
 ## 1.8.4 — 2026-12-25
 
 - Keep the radio/AirPlay source selector visible when the backend status request fails; show the diagnostic in the live status area so users can recover or retry instead of losing the controls.
