@@ -1,6 +1,6 @@
 # Pi Radio
 
-**Huidige versie: 2.0.1**
+**Huidige versie: 2.0.2**
 
 
 Zelfstandige internetradio voor Raspberry Pi en andere Linux-computers, met een lichte webinterface en audio via ALSA.
@@ -131,6 +131,8 @@ De PipeWire-deployment start automatisch een AirPlay 2-ontvanger. Deze gebruikt 
 
 De ontvanger blijft actief terwijl internetradio is geselecteerd. Gebruik de keuzeknoppen **Internetradio / AirPlay 2** in de speler om één bron naar de fysieke DAC te routeren. MPD en de AirPlay-ontvanger blijven onafhankelijk van elkaar actief; omschakelen stopt MPD niet en wijzigt de MPD-configuratie niet. De bronbeheer-API controleert de virtuele sinks, de actieve route en de fysieke DAC, voorkomt gelijktijdige omschakelingen en herstelt de vorige route als een omschakeling mislukt.
 
+De knop **Browser aan** volgt eveneens de geselecteerde audiobron. Bij internetradio speelt de browser de geselecteerde zender af. Bij AirPlay 2 ontvangt de browser een afzonderlijke MP3-stream uit de monitorbron van `airplay_sink`. Deze stream leest alleen mee en verandert de audi routering naar de fysieke DAC niet. Deze functie is uitsluitend beschikbaar in de PipeWire-deployment; de standaarddeployment met directe ALSA blijft ongewijzigd.
+
 AirPlay 2 wordt door `bash scripts/start-pipewire.sh` expliciet gestart nadat de PipeWire-backend en de kernservices gezond zijn. De standaarddeployment met directe ALSA blijft ongewijzigd en start de ontvanger niet. Beperk AirPlay-discovery en afspelen tot het vertrouwde lokale netwerk.
 
 ## Beveiliging en netwerktoegang
@@ -164,7 +166,7 @@ De API controleert de HTTP-methode per actie. Het ophalen van externe stationlog
 
 ## Releasebeleid
 
-- **2.0.1** stelt de AirPlay-virtuele sink en de PulseAudio-uitvoer van Shairport Sync expliciet in op 48 kHz, 32-bit stereo. De radio-sink en de standaarddeployment met directe ALSA blijven ongewijzigd. De hoorbare werking moet nog op de doelhardware worden gevalideerd.
+- **2.0.2** stelt de AirPlay-virtuele sink en de PulseAudio-uitvoer van Shairport Sync expliciet in op 48 kHz, 32-bit stereo. De radio-sink en de standaarddeployment met directe ALSA blijven ongewijzigd. De hoorbare werking moet nog op de doelhardware worden gevalideerd.
 
 - **2.0.0** is de stabiele release van de optionele PipeWire-deployment met permanent actieve AirPlay 2-ontvanger. Internetradio en AirPlay gebruiken afzonderlijke virtuele sinks; de bronkeuze in de webinterface routeert uitsluitend de geselecteerde bron naar de fysieke DAC, met routevalidatie en herstel bij fouten. De standaarddeployment met directe ALSA en de MPD-afspeelconfiguratie blijven ongewijzigd. De volledige bronwisseling is op de Raspberry Pi bevestigd.
 
@@ -188,7 +190,7 @@ De API controleert de HTTP-methode per actie. Het ophalen van externe stationlog
 - **1.7.3** voegt een permanent beschikbare AirPlay 2-ontvanger toe aan de PipeWire-deployment. MPD behoudt pipewire-alsa en schrijft naar radio_sink; Shairport Sync schrijft via PipeWire-Pulse naar airplay_sink. De speler bepaalt welke bron naar de fysieke DAC wordt gerouteerd. De directe ALSA-deployment blijft ongewijzigd.
 - **1.8.2** maakt het starten van AirPlay 2 een expliciete tweede stap: eerst moeten PipeWire en de kernservices gezond zijn. Het startscript wacht op de healthcheck van de ontvanger voordat het succes meldt.
 
-Software wordt handmatig beheerd via Linux op de Raspberry Pi. De huidige applicatieversie is **2.0.1** (centraal vastgelegd in `app/version.php` en beschikbaar via de `version`-API-actie). De versienummers in deze documentatie beschrijven de applicatieversies; een officiële GitHub-release wordt afzonderlijk gepubliceerd.
+Software wordt handmatig beheerd via Linux op de Raspberry Pi. De huidige applicatieversie is **2.0.2** (centraal vastgelegd in `app/version.php` en beschikbaar via de `version`-API-actie). De versienummers in deze documentatie beschrijven de applicatieversies; een officiële GitHub-release wordt afzonderlijk gepubliceerd.
 - **1.8.8** scheidt stdout en stderr van `pactl`, zodat niet-fatale PulseAudio-cookiewaarschuwingen de numerieke module-ID's bij het omschakelen niet vervuilen.
 - **1.8.7** synchroniseert verouderde PipeWire-route-ID's en registreert de oorspronkelijke omschakelfout afzonderlijk van een eventuele herstelstoring.
 
@@ -220,4 +222,4 @@ Controleer daarna de containerstatus met `docker compose ps` en verifieer de ver
 curl -fsS "http://127.0.0.1:${APP_PORT:-8080}/api.php?action=version"
 ```
 
-De response moet `{"version":"2.0.1"}` bevatten. Hiermee controleer je de versie vanuit de actieve webcontainer, niet alleen de versie in de werkmap of buildcache. Open daarna de webinterface opnieuw. De Git-toegang tot de private repository wordt door de Linux-gebruiker geregeld; er is geen Git-credentialbestand in de Docker-configuratie nodig.
+De response moet `{"version":"2.0.2"}` bevatten. Hiermee controleer je de versie vanuit de actieve webcontainer, niet alleen de versie in de werkmap of buildcache. Open daarna de webinterface opnieuw. De Git-toegang tot de private repository wordt door de Linux-gebruiker geregeld; er is geen Git-credentialbestand in de Docker-configuratie nodig.
