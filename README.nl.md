@@ -113,7 +113,13 @@ Terugschakelen naar de oorspronkelijke directe ALSA-modus:
 docker compose -f compose.yaml up -d --build --force-recreate --remove-orphans
 ```
 
-Het PipeWire-runtimevolume blijft bestaan, maar wordt niet meer gebruikt. CI valideert het starten van de daemons, de ALSA-compatibiliteitsroute via een virtuele sink en de MPD-naar-PipeWire-stream voor AMD64 en ARM64. Deze tests bewijzen geen fysieke audio-uitvoer. Voer op de Raspberry Pi, uitsluitend wanneer de PipeWire-Compose-overlay actief is, deze test uit:\n\n```bash\ndocker exec jee-pi-radio-audio /usr/local/bin/pipewire-hardware-test.sh\n```\n\nHet script controleert of de HiFiBerry-kaart-ID door PipeWire wordt herkend en als standaarduitgang is geselecteerd. Daarna speelt het een testtoon van 440 Hz af. Controleer zelf of de toon daadwerkelijk hoorbaar is; alleen een succesvolle opdracht bewijst niet dat versterker, bekabeling en luidsprekers functioneren.
+Het PipeWire-runtimevolume blijft bestaan, maar wordt niet meer gebruikt. CI valideert het starten van de daemons, de ALSA-compatibiliteitsroute via een virtuele sink en de MPD-naar-PipeWire-stream voor AMD64 en ARM64. Deze tests bewijzen geen fysieke audio-uitvoer. Voer op de Raspberry Pi, uitsluitend wanneer de PipeWire-Compose-overlay actief is, deze test uit:
+
+```bash
+docker exec jee-pi-radio-audio /usr/local/bin/pipewire-hardware-test.sh
+```
+
+Het script controleert of de HiFiBerry-kaart-ID door PipeWire wordt herkend en als standaarduitgang is geselecteerd. Daarna speelt het een testtoon van 440 Hz af. Controleer zelf of de toon daadwerkelijk hoorbaar is; alleen een succesvolle opdracht bewijst niet dat versterker, bekabeling en luidsprekers functioneren.
 
 ## Taalinstelling
 
@@ -164,7 +170,9 @@ De API controleert de HTTP-methode per actie. Het ophalen van externe stationlog
 - **1.7.0** introduceert de optionele PipeWire-audiobackend voor MPD, met een afzonderlijke PipeWire/WirePlumber-audiocontainer en integratie via een gedeelde Unix-socket. Directe ALSA blijft de standaard. CI bouwt en test de backend voor AMD64 en ARM64; fysieke weergave via de HiFiBerry moet nog op de betreffende Raspberry Pi worden gevalideerd.
 - **1.7.1** maakt de optionele PipeWire-afspeelketen robuuster met expliciete readiness-controles voor de daemons en standaarduitgang, verbeterde opruiming van processen, een CI-integratietest met virtuele sink voor ALSA en MPD op AMD64 en ARM64, en een afzonderlijk hardwarescript voor de HiFiBerry. De standaarddeployment met directe ALSA en de bijbehorende configuratie blijven ongewijzigd.
 
-- **1.7.2** maakt het persistente externe WirePlumber-statusvolume automatisch aan bij zowel de installatie als updates van PipeWire. Een afzonderlijke snelle setupworkflow test de volume-aanmaak, herhaalde uitvoering en foutafhandeling bij een niet-beschikbare Docker-daemon. De volledige AMD64- en ARM64-integratiematrix blijft gereserveerd voor wijzigingen aan de audiostack.\n- **1.7.3** voegt een permanent beschikbare AirPlay 2-ontvanger toe aan de PipeWire-deployment. MPD behoudt pipewire-alsa en schrijft naar radio_sink; Shairport Sync schrijft via PipeWire-Pulse naar airplay_sink. De speler bepaalt welke bron naar de fysieke DAC wordt gerouteerd. De directe ALSA-deployment blijft ongewijzigd.\n- **1.8.0** maakt het starten van AirPlay 2 een expliciete tweede stap: eerst moeten PipeWire en de kernservices gezond zijn. Het startscript wacht op de healthcheck van de ontvanger voordat het succes meldt.
+- **1.7.2** maakt het persistente externe WirePlumber-statusvolume automatisch aan bij zowel de installatie als updates van PipeWire. Een afzonderlijke snelle setupworkflow test de volume-aanmaak, herhaalde uitvoering en foutafhandeling bij een niet-beschikbare Docker-daemon. De volledige AMD64- en ARM64-integratiematrix blijft gereserveerd voor wijzigingen aan de audiostack.
+- **1.7.3** voegt een permanent beschikbare AirPlay 2-ontvanger toe aan de PipeWire-deployment. MPD behoudt pipewire-alsa en schrijft naar radio_sink; Shairport Sync schrijft via PipeWire-Pulse naar airplay_sink. De speler bepaalt welke bron naar de fysieke DAC wordt gerouteerd. De directe ALSA-deployment blijft ongewijzigd.
+- **1.8.0** maakt het starten van AirPlay 2 een expliciete tweede stap: eerst moeten PipeWire en de kernservices gezond zijn. Het startscript wacht op de healthcheck van de ontvanger voordat het succes meldt.
 
 Software wordt handmatig beheerd via Linux op de Raspberry Pi. De huidige applicatieversie is **1.8.0** (centraal vastgelegd in `app/version.php` en beschikbaar via de `version`-API-actie). De versienummers in deze documentatie beschrijven de applicatieversies; een officiële GitHub-release wordt afzonderlijk gepubliceerd.
 ## Status
