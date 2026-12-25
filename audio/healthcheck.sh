@@ -20,6 +20,8 @@ for service in pipewire wireplumber pipewire-pulse; do
 done
 pactl info >/dev/null
 pactl list short sinks | awk '$2=="radio_sink"{r=1} $2=="airplay_sink"{a=1} END{exit !(r&&a)}'
+pw-cli ls Node | grep -F 'node.name = "radio_sink"' >/dev/null
+pw-cli ls Node | grep -F 'node.name = "airplay_sink"' >/dev/null
 test -s /run/pipewire/route-module-id
 test -s /run/pipewire/physical-sink
 test -s /run/pipewire/active-source
