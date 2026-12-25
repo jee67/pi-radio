@@ -160,9 +160,11 @@ De API controleert de HTTP-methode per actie. Het ophalen van externe stationlog
 
 ## Releasebeleid
 
-- **1.8.3** herstelt het starten van AirPlay door de door Shairport Sync ondersteunde backendnaam `pulseaudio` te gebruiken in plaats van de ongeldige alias `pa`.
+- **1.8.3** herstelt het starten en routeren van AirPlay: Shairport Sync gebruikt de ondersteunde backendnaam `pulseaudio` en krijgt expliciet de virtuele PipeWire-sink `airplay_sink` toegewezen. De ontvanger wacht op de gedeelde PulseAudio-socket en deze sink voordat hij start. De omgevingsvariabele `PULSE_SINK` vervangt de eigen sinkconfiguratie van Shairport Sync niet.
 
-- **1.8.1** herstelt het starten van PipeWire op Docker-runtimevolumes waarvan de directory niet eigendom is van de niet-geprivilegieerde audiogebruiker. Het startproces probeert de rechten van gekoppelde runtime-directories niet langer te wijzigen.
+- **1.8.2** herstelt het starten van AirPlay onder Debian `/bin/sh`: de niet-POSIX-optie `wait -n` is vervangen door POSIX-compatibele procesbewaking en D-Bus wordt zonder persistent pidbestand gestart.
+
+- **1.8.1** herstelt PipeWire-start op bestaande Docker-runtimevolumes: het startproces probeert de rechten van gekoppelde runtime-directories niet langer te wijzigen.
 
 - **1.0.0** markeert de eerste stabiele basisrelease.
 - **1.1.0** voegt onafhankelijke browserweergave van de geselecteerde zender toe en bewaart de Radio Browser-filter- en sorteerinstellingen lokaal per browser.
