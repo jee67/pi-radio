@@ -43,7 +43,7 @@ jobs:
           grep -q 'module-null-sink.*airplay_sink' audio/entrypoint.sh
           grep -q 'PIPEWIRE_NODE: radio_sink' compose.pipewire.yaml
           grep -q 'PULSE_SINK: airplay_sink' compose.pipewire.yaml
-          grep -q 'device \\"pipewire\\"' mpd/mpd-pipewire.conf
+          grep -q 'device "pipewire"' mpd/mpd-pipewire.conf
           grep -q -- '--with-airplay-2' airplay/Dockerfile
           grep -q 'nqptp' airplay/start-airplay.sh
 
