@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.8.7 — 2026-12-25
+
+- Reconcile stale PipeWire loopback module IDs when exactly one active route reaches the physical DAC and its source matches the selected source.
+- Preserve the original source-switch failure and the rollback failure separately in server logs and the API response, rather than masking both behind a generic recovery message.
+- Verify the restored route and persist its actual runtime-generated module ID.
+
 ## 1.8.6 — 2026-12-25
 
 - Make DAC source selection exclusive: remove every existing loopback to the physical DAC before creating the selected source route, rather than unloading only the last recorded module ID.
