@@ -38,8 +38,7 @@ services:
       MPD_HOST: mpd
       MPD_PORT: 6600
       DB_PATH: /var/www/html/data/radio.sqlite
-      PULSE_SERVER: unix:/run/pipewire/pulse/native
-      PULSE_SINK: radio_sink
+      PIPEWIRE_NODE: radio_sink
     volumes:
       - ./data/mpd:/var/lib/mpd
       - ./mpd/mpd-pipewire.conf:/etc/mpd-pipewire.conf:ro
