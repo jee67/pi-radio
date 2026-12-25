@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.8.4 — 2026-12-25
+
+- Keep the radio/AirPlay source selector visible when the backend status request fails; show the diagnostic in the live status area so users can recover or retry instead of losing the controls.
+- Preserve the backend's strict route validation and rollback behavior; this UI change does not bypass PipeWire safety checks. Backend selection failures remain visible to the user.
+
+
 ## 1.8.3 — 2026-12-25
 
 - Fix AirPlay startup by selecting Shairport Sync's actual `pulseaudio` backend name; the previous `pa` value is not a supported backend.
