@@ -162,7 +162,7 @@ The API enforces the permitted HTTP method for each action. External station-log
 
 ## Release policy
 
-- **1.8.3** fixes AirPlay startup by selecting Shairport Sync's compiled `pulseaudio` backend instead of the invalid `pa` alias.
+- **1.8.3** fixes AirPlay startup by selecting Shairport Sync's compiled `pulseaudio` backend and explicitly configuring its PulseAudio output to the dedicated PipeWire `airplay_sink`. The receiver waits for that sink and the shared PulseAudio socket before starting; the `PULSE_SINK` environment variable is not used as a substitute for Shairport Sync's own sink configuration.
 
 - **1.8.2** fixes PipeWire startup on Docker runtime volumes whose directory ownership does not belong to the unprivileged audio user. Startup no longer attempts to change permissions on mounted runtime directories.
 
