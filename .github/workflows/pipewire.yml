@@ -29,12 +29,11 @@ permissions:
 jobs:
   pipewire:
     name: PipeWire integration (${{ matrix.platform }})
-    if: (github.event_name == 'pull_request' && matrix.platform == 'linux/amd64') || (github.event_name == 'push' && startsWith(github.ref, 'refs/tags/v')) || (github.event_name == 'push' && !startsWith(github.ref, 'refs/tags/v') && matrix.platform == 'linux/amd64') || github.event_name == 'workflow_dispatch'
     runs-on: ubuntu-latest
     strategy:
       fail-fast: false
       matrix:
-        platform: [linux/amd64, linux/arm64]
+        platform: ${{ github.event_name == 'push' && startsWith(github.ref, 'refs/tags/v') && fromJSON('["linux/amd64","linux/arm64"]') || fromJSON('["linux/amd64"]') }}
     steps:
       - uses: actions/checkout@v4
 
