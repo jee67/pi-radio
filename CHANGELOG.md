@@ -1,5 +1,11 @@
 # Changelog
 
+## 2.0.0 — 2026-12-25
+
+- Promote the optional PipeWire deployment with its always-on AirPlay 2 receiver to the 2.0.0 stable release after end-to-end operation and source switching were confirmed on the Raspberry Pi.
+- Provide independent radio and AirPlay virtual sinks, exclusive routing to the physical DAC, validated source switching and rollback while preserving the default direct-ALSA deployment and MPD playback configuration.
+- Align the application version, startup banner and documentation on 2.0.0; retain the detailed 1.8.x implementation history below.
+
 ## 1.8.8 — 2026-12-25
 
 - Fix PipeWire source switching when `pactl` emits a non-fatal PulseAudio cookie warning on stderr. Capture stdout and stderr separately so warning text cannot be mistaken for the numeric module ID returned by `load-module`.

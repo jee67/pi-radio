@@ -1,14 +1,16 @@
 name: AirPlay 2 validation
-# Release 1.8.8: validate exclusive PipeWire source routing, clean pactl output parsing and rollback diagnostics.
+# Release 2.0.0: validate exclusive PipeWire source routing, clean pactl output parsing and rollback diagnostics.
 
 permissions:
   contents: read
 
 on:
   push:
+    branches: ["**"]
     tags: ["v*"]
   pull_request:
     branches: [main]
+  workflow_dispatch:
 
 jobs:
   syntax-and-compose:
@@ -81,7 +83,7 @@ jobs:
 
   container-builds:
     name: Build AirPlay image (${{ matrix.platform }})
-    if: (github.event_name == 'pull_request' && matrix.platform == 'linux/amd64') || (github.event_name == 'push' && startsWith(github.ref, 'refs/tags/v')) || github.event_name == 'workflow_dispatch'
+    if: (github.event_name == 'pull_request' && matrix.platform == 'linux/amd64') || (github.event_name == 'push' && startsWith(github.ref, 'refs/tags/v')) || (github.event_name == 'push' && !startsWith(github.ref, 'refs/tags/v') && matrix.platform == 'linux/amd64') || github.event_name == 'workflow_dispatch'
     runs-on: ubuntu-latest
     strategy:
       fail-fast: false
