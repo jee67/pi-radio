@@ -1,0 +1,101 @@
+name: AirPlay 2 validation
+
+permissions:
+  contents: read
+
+on:
+  push:
+    branches: ["feat/airplay2-receiver-1.7.3"]
+  pull_request:
+    branches: [main]
+
+jobs:
+  syntax-and-compose:
+    name: Syntax and Compose validation
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: "8.3"
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - name: PHP syntax
+        run: find app -name '*.php' -print0 | xargs -0 -n1 php -l
+      - name: JavaScript syntax
+        run: |
+          node --check app/i18n.js
+          node --check app/audio-source.js
+      - name: Shell syntax
+        run: |
+          sh -n audio/entrypoint.sh
+          sh -n audio/healthcheck.sh
+          sh -n airplay/start-airplay.sh
+          bash -n scripts/start-pipewire.sh
+      - name: Compose configuration
+        run: |
+          cp .env.example .env
+          docker compose -f compose.yaml -f compose.pipewire.yaml config --quiet
+      - name: Verify source routing contract
+        run: |
+          grep -q 'module-null-sink.*radio_sink' audio/entrypoint.sh
+          grep -q 'module-null-sink.*airplay_sink' audio/entrypoint.sh
+          grep -q 'PULSE_SINK: radio_sink' compose.pipewire.yaml
+          grep -q 'PULSE_SINK: airplay_sink' compose.pipewire.yaml
+          grep -q -- '--with-airplay-2' airplay/Dockerfile
+          grep -q 'nqptp' airplay/start-airplay.sh
+
+  container-builds:
+    name: Build ${{ matrix.image }} (${{ matrix.platform }})
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - image: app
+            context: ./app
+            dockerfile: ./app/Dockerfile
+            platform: linux/amd64
+          - image: app
+            context: ./app
+            dockerfile: ./app/Dockerfile
+            platform: linux/arm64
+          - image: mpd
+            context: ./mpd
+            dockerfile: ./mpd/Dockerfile.pipewire
+            platform: linux/amd64
+          - image: mpd
+            context: ./mpd
+            dockerfile: ./mpd/Dockerfile.pipewire
+            platform: linux/arm64
+          - image: audio
+            context: ./audio
+            dockerfile: ./audio/Dockerfile
+            platform: linux/amd64
+          - image: audio
+            context: ./audio
+            dockerfile: ./audio/Dockerfile
+            platform: linux/arm64
+          - image: airplay
+            context: ./airplay
+            dockerfile: ./airplay/Dockerfile
+            platform: linux/amd64
+          - image: airplay
+            context: ./airplay
+            dockerfile: ./airplay/Dockerfile
+            platform: linux/arm64
+    steps:
+      - uses: actions/checkout@v4
+      - uses: docker/setup-qemu-action@v3
+        with:
+          platforms: arm64
+      - uses: docker/setup-buildx-action@v3
+      - name: Build image
+        uses: docker/build-push-action@v6
+        with:
+          context: ${{ matrix.context }}
+          file: ${{ matrix.dockerfile }}
+          platforms: ${{ matrix.platform }}
+          push: false
+          tags: pi-radio-${{ matrix.image }}:airplay2-validation
