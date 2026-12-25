@@ -21,7 +21,7 @@ RUN git clone https://github.com/mikebrady/shairport-sync.git /tmp/shairport-syn
 
 FROM debian:trixie-slim
 RUN apt-get update && apt-get install -y --no-install-recommends \
-    libpulse0 libpopt0 libssl3 libconfig11 libsoxr0 libavahi-client3 avahi-daemon dbus \
+    libpulse0 pulseaudio-utils libpopt0 libssl3 libconfig11 libsoxr0 libavahi-client3 avahi-daemon dbus \
     libplist-2.0-4 libsodium23 libgcrypt20 libuuid1 libavutil59 libavcodec61 \
     libavformat61 libswresample5 libcap2 tini ca-certificates \
     && rm -rf /var/lib/apt/lists/*
