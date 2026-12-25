@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.8.7 — 2026-12-25
+
+- Reconcile a stale stored PipeWire loopback module ID when exactly one active loopback reaches the physical DAC and its source matches the selected source. PipeWire runtime module IDs may change when routes are recreated; this is metadata drift, not by itself an audio-routing failure.
+- Continue to reject multiple DAC loopbacks or a loopback connected to the wrong source.
+
 ## 1.8.6 — 2026-12-25
 
 - Make DAC source selection exclusive: remove every existing loopback to the physical DAC before creating the selected source route, rather than unloading only the last recorded module ID.
