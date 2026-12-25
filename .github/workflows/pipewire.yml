@@ -7,6 +7,13 @@ on:
       - "audio/**"
       - "mpd/**"
       - "app/Dockerfile"
+      - "app/audio-source.php"
+      - "app/audio-source.js"
+      - "app/version.php"
+      - "airplay/**"
+      - "scripts/start-pipewire.sh"
+      - "tests/**"
+      - ".github/workflows/pipewire.yml"
       - "compose.yaml"
       - "compose.pipewire.yaml"
   push:
