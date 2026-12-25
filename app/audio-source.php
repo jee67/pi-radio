@@ -43,6 +43,28 @@ function readState(string $path): string {
     return trim($value);
 }
 
+/** Return every loopback module connected to the physical DAC, including stale duplicates. */
+function physicalLoopbacks(string $physicalSink): array {
+    $modules = pactl(['list', 'short', 'modules']);
+    $routes = [];
+    foreach (preg_split('/\r?\n/', $modules) as $line) {
+        $parts = preg_split('/\s+/', trim($line), 3);
+        if (($parts[1] ?? '') !== 'module-loopback' || !isset($parts[2])) {
+            continue;
+        }
+        if (preg_match('/(?:^|\s)sink=([^\s]+)/', $parts[2], $sinkMatch) !== 1
+            || $sinkMatch[1] !== $physicalSink) {
+            continue;
+        }
+        preg_match('/(?:^|\s)source=([^\s]+)/', $parts[2], $sourceMatch);
+        $routes[] = [
+            'id' => $parts[0],
+            'source' => $sourceMatch[1] ?? '',
+        ];
+    }
+    return $routes;
+}
+
 function sourceStatus(): array {
     $sinks = pactl(['list', 'short', 'sinks']);
     $found = ['radio_sink' => false, 'airplay_sink' => false];
@@ -63,29 +85,25 @@ function sourceStatus(): array {
         throw new RuntimeException('De vastgelegde audiobron of DAC-route is ongeldig.');
     }
 
-    $modules = pactl(['list', 'short', 'modules']);
-    $routeExists = false;
-    foreach (preg_split('/\r?\n/', $modules) as $line) {
-        $parts = preg_split('/\s+/', trim($line));
-        if (($parts[0] ?? '') === $routeId && ($parts[1] ?? '') === 'module-loopback') {
-            $routeExists = true;
-            break;
-        }
-    }
-    if (!$routeExists) {
-        throw new RuntimeException('De actieve verbinding naar de fysieke DAC ontbreekt.');
-    }
-    $sinkLines = pactl(['list', 'short', 'sinks']);
-    $physicalExists = false;
-    foreach (preg_split('/\r?\n/', $sinkLines) as $line) {
+    $sinkExists = false;
+    foreach (preg_split('/\r?\n/', $sinks) as $line) {
         $parts = preg_split('/\s+/', trim($line));
         if (($parts[1] ?? '') === $physicalSink) {
-            $physicalExists = true;
+            $sinkExists = true;
             break;
         }
     }
-    if (!$physicalExists) {
+    if (!$sinkExists) {
         throw new RuntimeException('De vastgelegde fysieke DAC-uitgang is niet beschikbaar.');
+    }
+
+    $routes = physicalLoopbacks($physicalSink);
+    if (count($routes) !== 1) {
+        throw new RuntimeException('Onjuiste DAC-routering: verwacht exact één actieve loopback, gevonden: ' . count($routes) . '.');
+    }
+    $expectedSource = $source . '_sink.monitor';
+    if ($routes[0]['id'] !== $routeId || $routes[0]['source'] !== $expectedSource) {
+        throw new RuntimeException('De actieve DAC-loopback komt niet overeen met de geselecteerde audiobron.');
     }
     return ['available' => true, 'source' => $source];
 }
@@ -114,16 +132,19 @@ try {
     }
 
     try {
-        $current = sourceStatus();
-        if ($current['source'] === $source) {
-            respond(['ok' => true, 'source' => $source]);
+        $oldSource = readState(SOURCE_FILE);
+        $physicalSink = readState(PHYSICAL_SINK_FILE);
+        if (!in_array($oldSource, ['radio', 'airplay'], true) || $physicalSink === '') {
+            throw new RuntimeException('De huidige audiobron of fysieke DAC-route is ongeldig.');
         }
 
-        $oldSource = $current['source'];
-        $oldId = readState(ROUTE_ID_FILE);
-        $physicalSink = readState(PHYSICAL_SINK_FILE);
+        $routes = physicalLoopbacks($physicalSink);
+        // Remove every loopback to this DAC, not just the last recorded module ID.
+        // This also repairs duplicate routes left by earlier failed or partial switches.
+        foreach ($routes as $route) {
+            pactl(['unload-module', $route['id']]);
+        }
 
-        pactl(['unload-module', $oldId]);
         $newId = '';
         try {
             $newId = pactl([
@@ -139,9 +160,18 @@ try {
                 || file_put_contents(SOURCE_FILE, $source . "\n", LOCK_EX) === false) {
                 throw new RuntimeException('De nieuwe audiobron kon niet worden vastgelegd.');
             }
+            $verified = physicalLoopbacks($physicalSink);
+            if (count($verified) !== 1 || $verified[0]['id'] !== $newId
+                || $verified[0]['source'] !== $source . '_sink.monitor') {
+                throw new RuntimeException('De nieuwe DAC-routering kon niet exclusief worden bevestigd.');
+            }
         } catch (Throwable $switchError) {
             if (ctype_digit($newId)) {
                 try { pactl(['unload-module', $newId]); } catch (Throwable $ignored) {}
+            }
+            // Clear any partial route before restoring the previous source.
+            foreach (physicalLoopbacks($physicalSink) as $route) {
+                try { pactl(['unload-module', $route['id']]); } catch (Throwable $ignored) {}
             }
             $restoreId = pactl([
                 'load-module', 'module-loopback',
