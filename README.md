@@ -1,6 +1,6 @@
 # Pi Radio
 
-**Current version: 1.8.1**
+**Current version: 1.8.2**
 
 
 Standalone internet radio for Raspberry Pi and other Linux computers, with a lightweight web interface and ALSA audio output.
@@ -162,7 +162,7 @@ The API enforces the permitted HTTP method for each action. External station-log
 
 ## Release policy
 
-- **1.8.1** fixes PipeWire startup on Docker runtime volumes whose directory ownership does not belong to the unprivileged audio user. Startup no longer attempts to change permissions on mounted runtime directories.
+- **1.8.2** fixes PipeWire startup on Docker runtime volumes whose directory ownership does not belong to the unprivileged audio user. Startup no longer attempts to change permissions on mounted runtime directories.
 
 - **1.0.0** marks the first stable baseline.
 - **1.1.0** adds independent browser playback of the selected station and stores Radio Browser filter and sorting preferences locally per browser.
@@ -176,9 +176,9 @@ The API enforces the permitted HTTP method for each action. External station-log
 
 - **1.7.2** provisions the persistent external WirePlumber state volume automatically during both PipeWire installation and updates. A dedicated fast setup workflow validates volume creation, idempotent reruns and Docker failure handling; the full AMD64 and ARM64 integration matrix remains reserved for audio-stack changes.
 - **1.7.3** adds an always-on AirPlay 2 receiver to the PipeWire deployment. MPD keeps its pipewire-alsa output and targets radio_sink; Shairport Sync writes to airplay_sink through PipeWire-Pulse. The player selects which source is routed to the physical DAC. The direct-ALSA deployment remains unchanged.
-- **1.8.1** makes AirPlay 2 startup an explicit second phase: PipeWire and the core services must become healthy before the receiver is started. The startup helper waits for the receiver healthcheck before reporting success.
+- **1.8.2** makes AirPlay 2 startup an explicit second phase: PipeWire and the core services must become healthy before the receiver is started. The startup helper waits for the receiver healthcheck before reporting success.
 
-Software is managed manually from Linux on the Raspberry Pi. The current application version is **1.8.1** (defined centrally in `app/version.php` and returned by the `version` API action). Version numbers in this document describe application versions; an official GitHub release is published separately.
+Software is managed manually from Linux on the Raspberry Pi. The current application version is **1.8.2** (defined centrally in `app/version.php` and returned by the `version` API action). Version numbers in this document describe application versions; an official GitHub release is published separately.
 ## Status
 
 Project in active use.
@@ -207,4 +207,4 @@ Check the container status with `docker compose ps`, then verify the running app
 curl -fsS "http://127.0.0.1:${APP_PORT:-8080}/api.php?action=version"
 ```
 
-The response must contain `{"version":"1.8.1"}`. This confirms the version served by the running web container, not merely the version present in the working tree or build cache. Reopen the web interface afterwards. Git access to the private repository is managed by the Linux user; no Git credential file is required in the Docker configuration.
+The response must contain `{"version":"1.8.2"}`. This confirms the version served by the running web container, not merely the version present in the working tree or build cache. Reopen the web interface afterwards. Git access to the private repository is managed by the Linux user; no Git credential file is required in the Docker configuration.

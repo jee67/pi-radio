@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.8.2 — 2026-12-25
+
+- Fix AirPlay startup under Debian `/bin/sh`: replace unsupported `wait -n` with POSIX-compatible child-process supervision.
+- Prevent stale D-Bus pidfiles in the persistent shared runtime volume by starting the system bus without a pidfile.
+
 ## 1.8.1 — 2026-12-25
 
 - Fix PipeWire startup on existing Docker runtime volumes: do not attempt to chmod mounted runtime directories as the unprivileged `radio` user. Preserve provisioned ownership and rely on writable group permissions.

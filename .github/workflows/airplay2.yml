@@ -33,6 +33,8 @@ jobs:
           sh -n audio/entrypoint.sh
           sh -n audio/healthcheck.sh
           sh -n airplay/start-airplay.sh
+          bash -n tests/test-airplay-entrypoint.sh
+          bash tests/test-airplay-entrypoint.sh
           bash -n scripts/start-pipewire.sh
           grep -Fq 'up -d --build --wait --wait-timeout 120 "$@" audio mpd app' scripts/start-pipewire.sh
           grep -Fq 'up -d --build --wait --wait-timeout 120 "$@" airplay' scripts/start-pipewire.sh
