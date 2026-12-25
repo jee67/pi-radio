@@ -20,10 +20,14 @@ jobs:
       - name: Lint PHP
         run: find app -name '*.php' -print0 | xargs -0 -n1 php -l
       - name: Check JavaScript syntax
-        run: node --check app/i18n.js
+        run: |
+          node --check app/i18n.js
+          node --check app/audio-source.js
       - name: Check shell syntax
         run: |
           bash -n scripts/*.sh tests/*.sh
           sh -n audio/*.sh
       - name: Test PipeWire runtime-volume permissions
         run: bash tests/test-audio-runtime-permissions.sh
+      - name: Test AirPlay browser-stream integration contract
+        run: bash tests/test-airplay-browser-stream.sh

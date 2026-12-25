@@ -1,5 +1,11 @@
 # Changelog
 
+## 2.0.2 — 2026-12-25
+
+- Make the browser HTML5 player follow the selected audio source: internet radio continues to use the selected station preview, while AirPlay 2 uses a dedicated read-only MP3 stream from `airplay_sink.monitor`.
+- Add an isolated PHP streaming endpoint and FFmpeg encoding in the app container. The endpoint only reads the existing PipeWire monitor and is available only while AirPlay is selected; it does not change PipeWire routing, Shairport Sync, MPD or the physical DAC path.
+- Preserve the standard direct-ALSA deployment. Browser streaming through the AirPlay monitor requires the optional PipeWire deployment and still requires end-to-end browser validation on the target Raspberry Pi.
+
 ## 2.0.1 — 2026-12-25
 
 - Configure the dedicated AirPlay PipeWire-Pulse sink as 48 kHz, 32-bit little-endian stereo, matching Shairport Sync's explicit PulseAudio output format. The radio sink and direct-ALSA deployment remain unchanged.

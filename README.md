@@ -1,6 +1,6 @@
 # Pi Radio
 
-**Current version: 2.0.1**
+**Current version: 2.0.2**
 
 
 Standalone internet radio for Raspberry Pi and other Linux computers, with a lightweight web interface and ALSA audio output.
@@ -133,6 +133,8 @@ The PipeWire deployment starts an AirPlay 2 receiver automatically. It uses Shai
 
 The receiver remains active while internet radio is selected. Use the **Internetradio / AirPlay 2** selector in the player to route one source to the physical DAC. MPD and the AirPlay receiver remain independent; switching sources does not stop or reconfigure MPD. The source-control endpoint verifies the virtual sinks, current route and physical DAC, serializes concurrent switches, and restores the previous route if a switch fails.
 
+The **Browser audio on** control follows the selected audio source as well. For internet radio, the browser plays the selected station. For AirPlay 2, the browser receives a separate MP3 stream read from the `airplay_sink` monitor source. This is a read-only tap and does not change audio routing to the physical DAC. The feature is available only in the PipeWire deployment; the standard direct-ALSA deployment remains unchanged.
+
 AirPlay 2 is started explicitly after the PipeWire backend and core services are healthy by `bash scripts/start-pipewire.sh`. The standard direct-ALSA deployment remains unchanged and does not start the receiver. Keep AirPlay discovery and playback restricted to the trusted local network.
 
 ## Security and network access
@@ -165,6 +167,8 @@ The API enforces the permitted HTTP method for each action. External station-log
 
 ## Release policy
 
+- **2.0.2** makes the browser HTML5 player follow the selected audio source. AirPlay playback is exposed through a separate MP3 stream read from `airplay_sink.monitor`; existing DAC routing, MPD and Shairport Sync remain unchanged. The standard direct-ALSA deployment remains unchanged. Browser-stream behavior still requires end-to-end validation on target hardware.
+
 - **2.0.1** explicitly configures the AirPlay virtual sink and Shairport Sync PulseAudio output for 48 kHz, 32-bit stereo. The radio sink and standard direct-ALSA deployment remain unchanged. Hardware playback validation is still required to confirm the audible result.
 
 - **2.0.0** is the stable release of the optional PipeWire deployment with its always-on AirPlay 2 receiver. Radio and AirPlay use independent virtual sinks; the web selector routes the selected source exclusively to the physical DAC, with route validation and rollback. The standard direct-ALSA deployment and MPD playback configuration remain unchanged. End-to-end source switching has been confirmed on the target Raspberry Pi.
@@ -187,7 +191,7 @@ The API enforces the permitted HTTP method for each action. External station-log
 - **1.7.3** adds an always-on AirPlay 2 receiver to the PipeWire deployment. MPD keeps its pipewire-alsa output and targets radio_sink; Shairport Sync writes to airplay_sink through PipeWire-Pulse. The player selects which source is routed to the physical DAC. The direct-ALSA deployment remains unchanged.
 - **1.8.2** makes AirPlay 2 startup an explicit second phase: PipeWire and the core services must become healthy before the receiver is started. The startup helper waits for the receiver healthcheck before reporting success.
 
-Software is managed manually from Linux on the Raspberry Pi. The current application version is **2.0.1** (defined centrally in `app/version.php` and returned by the `version` API action). Version numbers in this document describe application versions; an official GitHub release is published separately.
+Software is managed manually from Linux on the Raspberry Pi. The current application version is **2.0.2** (defined centrally in `app/version.php` and returned by the `version` API action). Version numbers in this document describe application versions; an official GitHub release is published separately.
 - **1.8.8** separates `pactl` stdout and stderr so non-fatal PulseAudio cookie warnings cannot corrupt numeric module IDs during source switching.
 - **1.8.7** reconciles stale PipeWire route IDs and reports the original switching error separately from any rollback failure.
 
@@ -219,4 +223,4 @@ Check the container status with `docker compose ps`, then verify the running app
 curl -fsS "http://127.0.0.1:${APP_PORT:-8080}/api.php?action=version"
 ```
 
-The response must contain `{"version":"2.0.1"}`. This confirms the version served by the running web container, not merely the version present in the working tree or build cache. Reopen the web interface afterwards. Git access to the private repository is managed by the Linux user; no Git credential file is required in the Docker configuration.
+The response must contain `{"version":"2.0.2"}`. This confirms the version served by the running web container, not merely the version present in the working tree or build cache. Reopen the web interface afterwards. Git access to the private repository is managed by the Linux user; no Git credential file is required in the Docker configuration.

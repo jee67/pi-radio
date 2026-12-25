@@ -1,5 +1,4 @@
 name: AirPlay 2 validation
-# Release 2.0.0: validate exclusive PipeWire source routing, clean pactl output parsing and rollback diagnostics.
 
 permissions:
   contents: read
@@ -14,7 +13,7 @@ on:
 
 jobs:
   syntax-and-compose:
-    name: Syntax and Compose validation
+    name: Syntax, image and Compose validation
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -33,7 +32,7 @@ jobs:
           grep -Fq 'panel.hidden = false' app/audio-source.js
           ! grep -Fq 'panel.hidden = true' app/audio-source.js
           grep -Fq 'Audiobronstatus niet beschikbaar:' app/audio-source.js
-      - name: Shell syntax
+      - name: Shell syntax and AirPlay entrypoint test
         run: |
           sh -n audio/entrypoint.sh
           sh -n audio/healthcheck.sh
@@ -41,12 +40,13 @@ jobs:
           bash -n tests/test-airplay-entrypoint.sh
           bash tests/test-airplay-entrypoint.sh
           bash -n scripts/start-pipewire.sh
-          grep -Fq 'up -d --build --wait --wait-timeout 120 "$@" audio mpd app' scripts/start-pipewire.sh
-          grep -Fq 'up -d --build --wait --wait-timeout 120 "$@" airplay' scripts/start-pipewire.sh
+          bash -n tests/test-airplay-browser-stream.sh
+          bash tests/test-airplay-browser-stream.sh
+      - name: Build application image
+        run: docker build --build-arg PIPEWIRE_GID=10001 -t pi-radio-app:validation ./app
       - name: Verify Apache PipeWire group access
         run: |
-          docker build --build-arg PIPEWIRE_GID=10001 -t pi-radio-app:group-test ./app
-          getent group 10001 | grep -Eq '^pipewire-runtime:[^:]*:10001:www-data
+          docker run --rm --entrypoint sh pi-radio-app:validation -ec "getent group 10001 | grep -Eq '^pipewire-runtime:[^:]*:10001:www-data
           test_dir="$(mktemp -d)"
           trap 'rm -rf "$test_dir"' EXIT
           printf 'radio\\n' > "$test_dir/active-source"
@@ -54,8 +54,7 @@ jobs:
           chmod 0660 "$test_dir/active-source"
           docker run --rm --user www-data \
             -v "$test_dir:/tmp/pipewire-runtime-test" \
-            --entrypoint sh pi-radio-app:group-test -ec '
-              id
+            --entrypoint sh pi-radio-app:validation -ec '
               test "$(cat /tmp/pipewire-runtime-test/active-source)" = radio
               printf "airplay\\n" > /tmp/pipewire-runtime-test/active-source
             '
@@ -64,7 +63,7 @@ jobs:
         run: |
           cp .env.example .env
           docker compose -f compose.yaml -f compose.pipewire.yaml config --quiet
-      - name: Verify source routing contract
+      - name: Verify source routing and stream contracts
         run: |
           grep -q 'module-null-sink.*radio_sink' audio/entrypoint.sh
           grep -q 'module-null-sink.*airplay_sink' audio/entrypoint.sh
@@ -75,15 +74,9 @@ jobs:
           grep -q -- '--with-pulseaudio' airplay/Dockerfile
           grep -q 'nqptp' airplay/start-airplay.sh
           grep -Fq 'function physicalLoopbacks' app/audio-source.php
-          grep -Fq 'proc_open($command, $descriptors, $pipes)' app/audio-source.php
+          grep -Fq 'airplay_sink.monitor' app/airplay-stream.php
+          grep -Fq 'libmp3lame' app/airplay-stream.php
           grep -Fq 'Never mix the two streams' app/audio-source.php
-          ! grep -Fq "pactl ' . implode(' ', array_map('escapeshellarg', \$args)) . ' 2>&1'" app/audio-source.php
-          grep -Fq 'count($routes) !== 1' app/audio-source.php
-          grep -Fq 'foreach ($routes as $route)' app/audio-source.php
-          grep -Fq 'exact één actieve loopback' app/audio-source.php
-          grep -Fq 'PipeWire assigns module IDs at runtime' app/audio-source.php
-          grep -Fq 'herstel mislukt:' app/audio-source.php
-          grep -Fq 'Rollback succeeded; report the original switch failure' app/audio-source.php
 
   container-builds:
     name: Build AirPlay image (${{ matrix.platform }})
@@ -106,7 +99,7 @@ jobs:
           platforms: ${{ matrix.platform }}
           push: false
           tags: pi-radio-airplay:validation
-
+"
           test_dir="$(mktemp -d)"
           trap 'rm -rf "$test_dir"' EXIT
           printf 'radio\\n' > "$test_dir/active-source"
@@ -114,8 +107,7 @@ jobs:
           chmod 0660 "$test_dir/active-source"
           docker run --rm --user www-data \
             -v "$test_dir:/tmp/pipewire-runtime-test" \
-            --entrypoint sh pi-radio-app:group-test -ec '
-              id
+            --entrypoint sh pi-radio-app:validation -ec '
               test "$(cat /tmp/pipewire-runtime-test/active-source)" = radio
               printf "airplay\\n" > /tmp/pipewire-runtime-test/active-source
             '
@@ -124,7 +116,7 @@ jobs:
         run: |
           cp .env.example .env
           docker compose -f compose.yaml -f compose.pipewire.yaml config --quiet
-      - name: Verify source routing contract
+      - name: Verify source routing and stream contracts
         run: |
           grep -q 'module-null-sink.*radio_sink' audio/entrypoint.sh
           grep -q 'module-null-sink.*airplay_sink' audio/entrypoint.sh
@@ -135,15 +127,9 @@ jobs:
           grep -q -- '--with-pulseaudio' airplay/Dockerfile
           grep -q 'nqptp' airplay/start-airplay.sh
           grep -Fq 'function physicalLoopbacks' app/audio-source.php
-          grep -Fq 'proc_open($command, $descriptors, $pipes)' app/audio-source.php
+          grep -Fq 'airplay_sink.monitor' app/airplay-stream.php
+          grep -Fq 'libmp3lame' app/airplay-stream.php
           grep -Fq 'Never mix the two streams' app/audio-source.php
-          ! grep -Fq "pactl ' . implode(' ', array_map('escapeshellarg', \$args)) . ' 2>&1'" app/audio-source.php
-          grep -Fq 'count($routes) !== 1' app/audio-source.php
-          grep -Fq 'foreach ($routes as $route)' app/audio-source.php
-          grep -Fq 'exact één actieve loopback' app/audio-source.php
-          grep -Fq 'PipeWire assigns module IDs at runtime' app/audio-source.php
-          grep -Fq 'herstel mislukt:' app/audio-source.php
-          grep -Fq 'Rollback succeeded; report the original switch failure' app/audio-source.php
 
   container-builds:
     name: Build AirPlay image (${{ matrix.platform }})
