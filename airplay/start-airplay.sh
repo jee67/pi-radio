@@ -22,11 +22,15 @@ nqptp &
 NQPTP_PID=$!
 shairport-sync -a "${AIRPLAY_NAME:-Pi Radio}" -o pa &
 SHAIRPORT_PID=$!
+printf '%s\n' "$NQPTP_PID" > /run/pipewire/nqptp.pid
+printf '%s\n' "$SHAIRPORT_PID" > /run/pipewire/shairport-sync.pid
+chmod 0666 /run/pipewire/nqptp.pid /run/pipewire/shairport-sync.pid
 
 cleanup() {
     trap - EXIT TERM INT HUP
     kill "$SHAIRPORT_PID" "$NQPTP_PID" 2>/dev/null || true
     wait "$SHAIRPORT_PID" "$NQPTP_PID" 2>/dev/null || true
+    rm -f /run/pipewire/nqptp.pid /run/pipewire/shairport-sync.pid
 }
 trap cleanup EXIT
 trap 'exit 0' TERM INT HUP
