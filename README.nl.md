@@ -1,6 +1,6 @@
 # Pi Radio
 
-**Huidige versie: 1.8.2**
+**Huidige versie: 1.8.3**
 
 
 Zelfstandige internetradio voor Raspberry Pi en andere Linux-computers, met een lichte webinterface en audio via ALSA.
@@ -160,7 +160,9 @@ De API controleert de HTTP-methode per actie. Het ophalen van externe stationlog
 
 ## Releasebeleid
 
-- **1.8.2** herstelt het starten van PipeWire op Docker-runtimevolumes waarvan de directory niet eigendom is van de niet-geprivilegieerde audiogebruiker. Het startproces probeert de rechten van gekoppelde runtime-directories niet langer te wijzigen.
+- **1.8.3** herstelt het starten van AirPlay door de door Shairport Sync ondersteunde backendnaam `pulseaudio` te gebruiken in plaats van de ongeldige alias `pa`.
+
+- **1.8.3** herstelt het starten van PipeWire op Docker-runtimevolumes waarvan de directory niet eigendom is van de niet-geprivilegieerde audiogebruiker. Het startproces probeert de rechten van gekoppelde runtime-directories niet langer te wijzigen.
 
 - **1.0.0** markeert de eerste stabiele basisrelease.
 - **1.1.0** voegt onafhankelijke browserweergave van de geselecteerde zender toe en bewaart de Radio Browser-filter- en sorteerinstellingen lokaal per browser.
@@ -174,9 +176,9 @@ De API controleert de HTTP-methode per actie. Het ophalen van externe stationlog
 
 - **1.7.2** maakt het persistente externe WirePlumber-statusvolume automatisch aan bij zowel de installatie als updates van PipeWire. Een afzonderlijke snelle setupworkflow test de volume-aanmaak, herhaalde uitvoering en foutafhandeling bij een niet-beschikbare Docker-daemon. De volledige AMD64- en ARM64-integratiematrix blijft gereserveerd voor wijzigingen aan de audiostack.
 - **1.7.3** voegt een permanent beschikbare AirPlay 2-ontvanger toe aan de PipeWire-deployment. MPD behoudt pipewire-alsa en schrijft naar radio_sink; Shairport Sync schrijft via PipeWire-Pulse naar airplay_sink. De speler bepaalt welke bron naar de fysieke DAC wordt gerouteerd. De directe ALSA-deployment blijft ongewijzigd.
-- **1.8.2** maakt het starten van AirPlay 2 een expliciete tweede stap: eerst moeten PipeWire en de kernservices gezond zijn. Het startscript wacht op de healthcheck van de ontvanger voordat het succes meldt.
+- **1.8.3** maakt het starten van AirPlay 2 een expliciete tweede stap: eerst moeten PipeWire en de kernservices gezond zijn. Het startscript wacht op de healthcheck van de ontvanger voordat het succes meldt.
 
-Software wordt handmatig beheerd via Linux op de Raspberry Pi. De huidige applicatieversie is **1.8.2** (centraal vastgelegd in `app/version.php` en beschikbaar via de `version`-API-actie). De versienummers in deze documentatie beschrijven de applicatieversies; een officiële GitHub-release wordt afzonderlijk gepubliceerd.
+Software wordt handmatig beheerd via Linux op de Raspberry Pi. De huidige applicatieversie is **1.8.3** (centraal vastgelegd in `app/version.php` en beschikbaar via de `version`-API-actie). De versienummers in deze documentatie beschrijven de applicatieversies; een officiële GitHub-release wordt afzonderlijk gepubliceerd.
 ## Status
 
 Project in actief gebruik.
@@ -205,4 +207,4 @@ Controleer daarna de containerstatus met `docker compose ps` en verifieer de ver
 curl -fsS "http://127.0.0.1:${APP_PORT:-8080}/api.php?action=version"
 ```
 
-De response moet `{"version":"1.8.2"}` bevatten. Hiermee controleer je de versie vanuit de actieve webcontainer, niet alleen de versie in de werkmap of buildcache. Open daarna de webinterface opnieuw. De Git-toegang tot de private repository wordt door de Linux-gebruiker geregeld; er is geen Git-credentialbestand in de Docker-configuratie nodig.
+De response moet `{"version":"1.8.3"}` bevatten. Hiermee controleer je de versie vanuit de actieve webcontainer, niet alleen de versie in de werkmap of buildcache. Open daarna de webinterface opnieuw. De Git-toegang tot de private repository wordt door de Linux-gebruiker geregeld; er is geen Git-credentialbestand in de Docker-configuratie nodig.
