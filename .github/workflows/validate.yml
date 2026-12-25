@@ -21,3 +21,9 @@ jobs:
         run: find app -name '*.php' -print0 | xargs -0 -n1 php -l
       - name: Check JavaScript syntax
         run: node --check app/i18n.js
+      - name: Check shell syntax
+        run: |
+          bash -n scripts/*.sh tests/*.sh
+          sh -n audio/*.sh
+      - name: Test PipeWire runtime-volume permissions
+        run: bash tests/test-audio-runtime-permissions.sh
