@@ -73,6 +73,16 @@ pipewire-pulse &
 PULSE_PID=$!
 wait_for "PipeWire PulseAudio protocol socket" pactl info
 
+# Capture the physical default selected by WirePlumber before creating
+# virtual sinks; never allow a virtual sink to become the DAC target.
+PHYSICAL_SINK="$(pactl get-default-sink)"
+case "$PHYSICAL_SINK" in
+    ""|radio_sink|airplay_sink)
+        echo "WirePlumber did not expose a physical default audio sink; refusing to route." >&2
+        exit 1
+        ;;
+esac
+
 # Create independent sources. MPD and Shairport Sync never write directly
 # to the physical DAC; only the selected source is looped back to that sink.
 if ! sink_exists radio_sink; then
@@ -81,14 +91,6 @@ fi
 if ! sink_exists airplay_sink; then
     pactl load-module module-null-sink sink_name=airplay_sink sink_properties=device.description=PiRadio_AirPlay rate=44100 channels=2 >/dev/null
 fi
-
-PHYSICAL_SINK="$(pactl get-default-sink)"
-case "$PHYSICAL_SINK" in
-    ""|radio_sink|airplay_sink)
-        echo "WirePlumber did not expose a physical default audio sink; refusing to route." >&2
-        exit 1
-        ;;
-esac
 ROUTE_ID="$(pactl load-module module-loopback source=radio_sink.monitor sink="$PHYSICAL_SINK" latency_msec=40)"
 case "$ROUTE_ID" in
     ''|*[!0-9]*) echo "PipeWire returned an invalid initial route ID." >&2; exit 1 ;;
