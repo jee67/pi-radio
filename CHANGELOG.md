@@ -1,5 +1,11 @@
 # Changelog
 
+## 2.0.1 — 2026-12-25
+
+- Configure the dedicated AirPlay PipeWire-Pulse sink as 48 kHz, 32-bit little-endian stereo, matching Shairport Sync's explicit PulseAudio output format. The radio sink and direct-ALSA deployment remain unchanged.
+- Pin Shairport Sync's PulseAudio output to 48 kHz, `S32_LE` and two channels so AirPlay 2 does not negotiate an unspecified output format against the fixed virtual sink.
+- This is a controlled format/compatibility change for the AirPlay route; audible improvement and absence of clipping still require playback validation on the target Raspberry Pi.
+
 ## 2.0.0 — 2026-12-25
 
 - Promote the optional PipeWire deployment with its always-on AirPlay 2 receiver to the 2.0.0 stable release after end-to-end operation and source switching were confirmed on the Raspberry Pi.
