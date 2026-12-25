@@ -18,15 +18,42 @@ function respond(array $data, int $status = 200): never {
 
 function pactl(array $args): string {
     $socket = getenv('PULSE_SERVER') ?: 'unix:/run/pipewire/pulse/native';
-    $command = 'env PULSE_SERVER=' . escapeshellarg($socket)
-        . ' /usr/bin/pactl ' . implode(' ', array_map('escapeshellarg', $args)) . ' 2>&1';
-    $output = [];
-    $code = 0;
-    exec($command, $output, $code);
-    if ($code !== 0) {
-        throw new RuntimeException('PipeWire-opdracht mislukt: ' . implode(' ', $output));
+    $command = array_merge(
+        ['/usr/bin/env', 'PULSE_SERVER=' . $socket, '/usr/bin/pactl'],
+        $args
+    );
+    $descriptors = [
+        0 => ['pipe', 'r'],
+        1 => ['pipe', 'w'],
+        2 => ['pipe', 'w'],
+    ];
+    $process = proc_open($command, $descriptors, $pipes);
+    if (!is_resource($process)) {
+        throw new RuntimeException('PipeWire-opdracht kon niet worden gestart.');
     }
-    return trim(implode("\n", $output));
+
+    fclose($pipes[0]);
+    $stdout = stream_get_contents($pipes[1]);
+    $stderr = stream_get_contents($pipes[2]);
+    fclose($pipes[1]);
+    fclose($pipes[2]);
+    $code = proc_close($process);
+
+    if ($code !== 0) {
+        $details = trim((string) $stderr);
+        if ($details === '') {
+            $details = trim((string) $stdout);
+        }
+        throw new RuntimeException('PipeWire-opdracht mislukt (exit ' . $code . '): ' . $details);
+    }
+
+    // pactl may emit a harmless cookie warning on stderr while successfully
+    // returning a numeric module ID on stdout. Never mix the two streams:
+    // callers such as load-module validate stdout with ctype_digit().
+    if (trim((string) $stderr) !== '') {
+        error_log('Pi Radio pactl warning: ' . trim((string) $stderr));
+    }
+    return trim((string) $stdout);
 }
 
 function readState(string $path): string {
