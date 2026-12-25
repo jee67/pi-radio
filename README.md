@@ -1,6 +1,6 @@
 # Pi Radio
 
-**Current version: 1.8.6**
+**Current version: 1.8.7**
 
 
 Standalone internet radio for Raspberry Pi and other Linux computers, with a lightweight web interface and ALSA audio output.
@@ -183,7 +183,9 @@ The API enforces the permitted HTTP method for each action. External station-log
 - **1.7.3** adds an always-on AirPlay 2 receiver to the PipeWire deployment. MPD keeps its pipewire-alsa output and targets radio_sink; Shairport Sync writes to airplay_sink through PipeWire-Pulse. The player selects which source is routed to the physical DAC. The direct-ALSA deployment remains unchanged.
 - **1.8.2** makes AirPlay 2 startup an explicit second phase: PipeWire and the core services must become healthy before the receiver is started. The startup helper waits for the receiver healthcheck before reporting success.
 
-Software is managed manually from Linux on the Raspberry Pi. The current application version is **1.8.6** (defined centrally in `app/version.php` and returned by the `version` API action). Version numbers in this document describe application versions; an official GitHub release is published separately.
+Software is managed manually from Linux on the Raspberry Pi. The current application version is **1.8.7** (defined centrally in `app/version.php` and returned by the `version` API action). Version numbers in this document describe application versions; an official GitHub release is published separately.
+- **1.8.7** reconciles stale PipeWire route IDs and reports the original switching error separately from any rollback failure.
+
 ## Status
 
 Project in active use.
@@ -212,4 +214,4 @@ Check the container status with `docker compose ps`, then verify the running app
 curl -fsS "http://127.0.0.1:${APP_PORT:-8080}/api.php?action=version"
 ```
 
-The response must contain `{"version":"1.8.6"}`. This confirms the version served by the running web container, not merely the version present in the working tree or build cache. Reopen the web interface afterwards. Git access to the private repository is managed by the Linux user; no Git credential file is required in the Docker configuration.
+The response must contain `{"version":"1.8.7"}`. This confirms the version served by the running web container, not merely the version present in the working tree or build cache. Reopen the web interface afterwards. Git access to the private repository is managed by the Linux user; no Git credential file is required in the Docker configuration.
