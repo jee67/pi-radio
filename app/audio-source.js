@@ -15,6 +15,11 @@
       if (!response.ok || !result.available) {
         throw new Error(result.error || 'Audiomatrix niet beschikbaar');
       }
+      const previousSource = window.JEE_AUDIO_SOURCE;
+      window.JEE_AUDIO_SOURCE = result.source;
+      if (previousSource !== result.source) {
+        window.dispatchEvent(new CustomEvent('jee-audio-source-change', { detail: { source: result.source } }));
+      }
       buttons.forEach(button => {
         const active = button.dataset.audioSource === result.source;
         button.classList.toggle('active', active);
