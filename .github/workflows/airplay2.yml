@@ -28,6 +28,9 @@ jobs:
         run: |
           node --check app/i18n.js
           node --check app/audio-source.js
+          grep -Fq 'panel.hidden = false' app/audio-source.js
+          ! grep -Fq 'panel.hidden = true' app/audio-source.js
+          grep -Fq 'Audiobronstatus niet beschikbaar:' app/audio-source.js
       - name: Shell syntax
         run: |
           sh -n audio/entrypoint.sh

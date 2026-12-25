@@ -1,6 +1,6 @@
 # Pi Radio
 
-**Huidige versie: 1.8.3**
+**Huidige versie: 1.8.4**
 
 
 Zelfstandige internetradio voor Raspberry Pi en andere Linux-computers, met een lichte webinterface en audio via ALSA.
@@ -157,6 +157,8 @@ De API controleert de HTTP-methode per actie. Het ophalen van externe stationlog
 ├── data/
 └── README.md
 ```
+
+- **1.8.4** houdt de audiobronkeuze zichtbaar wanneer de backendstatus niet kan worden opgehaald en toont de foutmelding, zonder de server-side routevalidatie te omzeilen.
 
 ## Releasebeleid
 

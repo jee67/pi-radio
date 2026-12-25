@@ -4,7 +4,9 @@
 
   const buttons = [...panel.querySelectorAll('[data-audio-source]')];
   const status = document.getElementById('audio-source-status');
-  panel.hidden = true;
+  // Keep the selector available even when status discovery fails. Hiding it here
+  // made the recovery action impossible precisely when the backend needed attention.
+  panel.hidden = false;
 
   async function refresh() {
     try {
@@ -13,7 +15,6 @@
       if (!response.ok || !result.available) {
         throw new Error(result.error || 'Audiomatrix niet beschikbaar');
       }
-      panel.hidden = false;
       buttons.forEach(button => {
         const active = button.dataset.audioSource === result.source;
         button.classList.toggle('active', active);
@@ -23,7 +24,8 @@
         ? 'AirPlay 2 geselecteerd'
         : 'Internetradio geselecteerd';
     } catch (error) {
-      panel.hidden = true;
+      // Do not hide the controls on a status error: allow the user to retry a
+      // source switch and expose the backend error in the live status region.
       status.textContent = 'Audiobronstatus niet beschikbaar: ' + error.message;
     }
   }
