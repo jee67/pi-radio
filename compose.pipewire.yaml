@@ -57,7 +57,6 @@ services:
     environment:
       AIRPLAY_NAME: "${AIRPLAY_NAME:-Pi Radio}"
       PULSE_SERVER: unix:/run/pipewire/pulse/native
-      PULSE_SINK: airplay_sink
     volumes:
       - pipewire-runtime:/run/pipewire
 

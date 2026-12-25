@@ -17,7 +17,10 @@ RUN git clone https://github.com/mikebrady/shairport-sync.git /tmp/shairport-syn
     && cd /tmp/shairport-sync && git checkout "${SHAIRPORT_SYNC_REF}" \
     && autoreconf -fi \
     && ./configure --prefix=/usr/local --with-airplay-2 --with-avahi --with-pulseaudio --with-ssl=openssl --with-soxr \
-    && make -j"$(nproc)" && make install DESTDIR=/out
+    && make -j"$(nproc)" \
+    && shairport_version="$(/tmp/shairport-sync/shairport-sync -V 2>&1)" \
+    && printf '%s\n' "$shairport_version" | grep -q "PulseAudio" \
+    && make install DESTDIR=/out
 
 FROM debian:trixie-slim
 RUN apt-get update && apt-get install -y --no-install-recommends \
@@ -28,8 +31,11 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
 
 COPY --from=build /usr/local/bin/nqptp /usr/local/bin/nqptp
 COPY --from=build /out/usr/local/ /usr/local/
+COPY shairport-sync.conf /etc/shairport-sync.conf
 COPY start-airplay.sh /usr/local/bin/start-airplay
-RUN chmod 0755 /usr/local/bin/start-airplay \
+RUN chmod 0644 /etc/shairport-sync.conf \
+    && grep -Fq 'sink = "airplay_sink";' /etc/shairport-sync.conf \
+    && chmod 0755 /usr/local/bin/start-airplay \
     && ldd /usr/local/bin/nqptp \
     && ! ldd /usr/local/bin/nqptp | grep -q 'not found' \
     && ldd /usr/local/bin/shairport-sync \

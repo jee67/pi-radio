@@ -1,5 +1,5 @@
 name: AirPlay 2 validation
-# Release 1.8.0: validate health-gated, explicit AirPlay 2 startup.
+# Release 1.8.3: validate the compiled PulseAudio backend and dedicated PipeWire sink routing.
 
 permissions:
   contents: read
@@ -47,9 +47,10 @@ jobs:
           grep -q 'module-null-sink.*radio_sink' audio/entrypoint.sh
           grep -q 'module-null-sink.*airplay_sink' audio/entrypoint.sh
           grep -q 'PIPEWIRE_NODE: radio_sink' compose.pipewire.yaml
-          grep -q 'PULSE_SINK: airplay_sink' compose.pipewire.yaml
+          grep -q 'sink = "airplay_sink";' airplay/shairport-sync.conf
           grep -q 'device "pipewire"' mpd/mpd-pipewire.conf
           grep -q -- '--with-airplay-2' airplay/Dockerfile
+          grep -q -- '--with-pulseaudio' airplay/Dockerfile
           grep -q 'nqptp' airplay/start-airplay.sh
 
   container-builds:

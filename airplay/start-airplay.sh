@@ -1,12 +1,21 @@
 #!/bin/sh
 set -eu
 export PULSE_SERVER="${PULSE_SERVER:-unix:/run/pipewire/pulse/native}"
-export PULSE_SINK="${PULSE_SINK:-airplay_sink}"
 attempt=0
 until pactl info >/dev/null 2>&1; do
     attempt=$((attempt + 1))
     if [ "$attempt" -ge 60 ]; then
         echo "Timed out waiting for the shared PipeWire PulseAudio socket." >&2
+        exit 1
+    fi
+    sleep 1
+done
+# The PipeWire audio service creates this sink before the AirPlay service starts.
+attempt=0
+until pactl list short sinks | awk '$2 == "airplay_sink" { found=1 } END { exit !found }'; do
+    attempt=$((attempt + 1))
+    if [ "$attempt" -ge 30 ]; then
+        echo "Timed out waiting for the dedicated airplay_sink." >&2
         exit 1
     fi
     sleep 1
@@ -17,7 +26,7 @@ dbus-daemon --system --fork --nopidfile
 avahi-daemon --no-chroot --daemonize
 nqptp &
 NQPTP_PID=$!
-shairport-sync -a "${AIRPLAY_NAME:-Pi Radio}" -o pa &
+shairport-sync -c /etc/shairport-sync.conf -a "${AIRPLAY_NAME:-Pi Radio}" -o pulseaudio &
 SHAIRPORT_PID=$!
 printf '%s\n' "$NQPTP_PID" > /run/pipewire/nqptp.pid
 printf '%s\n' "$SHAIRPORT_PID" > /run/pipewire/shairport-sync.pid
