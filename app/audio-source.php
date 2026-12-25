@@ -30,9 +30,15 @@ function pactl(array $args): string {
 }
 
 function readState(string $path): string {
-    $value = @file_get_contents($path);
+    if (!is_file($path)) {
+        throw new RuntimeException('Audiostatusbestand ontbreekt: ' . basename($path));
+    }
+    if (!is_readable($path)) {
+        throw new RuntimeException('Geen leesrechten voor audiostatusbestand: ' . basename($path));
+    }
+    $value = file_get_contents($path);
     if ($value === false) {
-        throw new RuntimeException('Audiostatus ontbreekt: ' . basename($path));
+        throw new RuntimeException('Audiostatusbestand kan niet worden gelezen: ' . basename($path));
     }
     return trim($value);
 }
