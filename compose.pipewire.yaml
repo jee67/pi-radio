@@ -1,7 +1,5 @@
-# Optional PipeWire backend.
-# Start with:
-#   docker compose -f compose.yaml -f compose.pipewire.yaml up -d --build
-#
+# Optional PipeWire backend with an always-on AirPlay 2 receiver.
+# Start with: bash scripts/start-pipewire.sh
 # Requires Docker Compose v2.24.0+ for the !reset tag used below.
 
 services:
@@ -18,6 +16,8 @@ services:
       XDG_STATE_HOME: /home/radio/.local/state
       PIPEWIRE_RUNTIME_DIR: /run/pipewire
       PIPEWIRE_REMOTE: pipewire-0
+      PULSE_RUNTIME_PATH: /run/pipewire/pulse
+      PULSE_SERVER: unix:/run/pipewire/pulse/native
     volumes:
       - pipewire-runtime:/run/pipewire
       - jee-pi-radio-pipewire-state:/home/radio/.local/state
@@ -38,17 +38,40 @@ services:
       MPD_HOST: mpd
       MPD_PORT: 6600
       DB_PATH: /var/www/html/data/radio.sqlite
-      XDG_RUNTIME_DIR: /run/pipewire
-      PIPEWIRE_RUNTIME_DIR: /run/pipewire
-      PIPEWIRE_REMOTE: pipewire-0
+      PULSE_SERVER: unix:/run/pipewire/pulse/native
+      PULSE_SINK: radio_sink
     volumes:
       - ./data/mpd:/var/lib/mpd
       - ./mpd/mpd-pipewire.conf:/etc/mpd-pipewire.conf:ro
       - pipewire-runtime:/run/pipewire:ro
 
+  airplay:
+    build: ./airplay
+    container_name: jee-pi-radio-airplay
+    restart: unless-stopped
+    depends_on:
+      audio:
+        condition: service_healthy
+    network_mode: host
+    cap_add:
+      - SYS_NICE
+    environment:
+      AIRPLAY_NAME: "${AIRPLAY_NAME:-Pi Radio}"
+      PULSE_SERVER: unix:/run/pipewire/pulse/native
+      PULSE_SINK: airplay_sink
+    volumes:
+      - pipewire-runtime:/run/pipewire
+
+  app:
+    group_add:
+      - "${PIPEWIRE_GID:-10001}"
+    environment:
+      PULSE_SERVER: unix:/run/pipewire/pulse/native
+    volumes:
+      - pipewire-runtime:/run/pipewire
+
 volumes:
   pipewire-runtime:
-  # Keep WirePlumber state outside Compose lifecycle: `down -v` cannot remove it.
-  # Create once with: docker volume create jee-pi-radio-pipewire-state
+  # Keep WirePlumber state outside Compose lifecycle.
   jee-pi-radio-pipewire-state:
     external: true
