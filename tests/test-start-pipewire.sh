@@ -52,8 +52,11 @@ export PATH="$TMP_DIR/bin:/usr/bin:/bin"
 
 assert_start_sequence() {
   local expected_runs="$1"
-  [[ "$(grep -c '^compose -f compose.yaml -f compose.pipewire.yaml up -d --build --wait --wait-timeout 120 audio mpd app$' "$DOCKER_LOG")" == "$expected_runs" ]]
-  [[ "$(grep -c '^compose -f compose.yaml -f compose.pipewire.yaml up -d --build --wait --wait-timeout 120 airplay$' "$DOCKER_LOG")" == "$expected_runs" ]]
+  local core='compose -f compose.yaml -f compose.pipewire.yaml up -d --build --wait --wait-timeout 120 audio mpd app'
+  local airplay='compose -f compose.yaml -f compose.pipewire.yaml up -d --build --wait --wait-timeout 120 airplay'
+  [[ "$(grep -c "^$core$" "$DOCKER_LOG")" == "$expected_runs" ]]
+  [[ "$(grep -c "^$airplay$" "$DOCKER_LOG")" == "$expected_runs" ]]
+  [[ "$(grep '^compose -f compose.yaml -f compose.pipewire.yaml up ' "$DOCKER_LOG" | tail -n 2)" == "$(printf '%s\n%s' "$core" "$airplay")" ]]
 }
 
 # First run provisions the persistent volume and starts core services before AirPlay.
