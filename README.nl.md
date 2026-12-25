@@ -1,6 +1,6 @@
 # Pi Radio
 
-**Huidige versie: 1.7.3**
+**Huidige versie: 1.8.0**
 
 
 Zelfstandige internetradio voor Raspberry Pi en andere Linux-computers, met een lichte webinterface en audio via ALSA.
@@ -99,7 +99,7 @@ Start de PipeWire-modus vanuit de repositorymap:
 bash scripts/start-pipewire.sh
 ```
 
-Het startscript controleert Docker en Compose, maakt het persistente WirePlumber-statusvolume aan als dit nog niet bestaat, bepaalt de groeps-ID van de hostgroep voor audio en start de PipeWire-deployment. Als de hostgroep een andere naam heeft of niet automatisch kan worden gevonden, stel dan vóór uitvoering zelf `AUDIO_GID` in. `PIPEWIRE_GID` heeft standaard waarde `10001` en kan eveneens worden overschreven. Het script kan veilig opnieuw worden uitgevoerd: een bestaand statusvolume wordt niet opnieuw aangemaakt of gereset.
+Het startscript controleert Docker en Compose, maakt het persistente WirePlumber-statusvolume aan als dit nog niet bestaat en bepaalt de groeps-ID van de hostgroep voor audio. Vervolgens start het eerst de PipeWire-audiobackend en wacht het tot deze gezond is. Daarna start het MPD en de webinterface. AirPlay 2 wordt als afzonderlijke tweede stap gestart; het script wacht tot de healthcheck van Shairport Sync en NQPTP slaagt voordat het succes meldt. Als de hostgroep een andere naam heeft of niet automatisch kan worden gevonden, stel dan vóór uitvoering zelf `AUDIO_GID` in. `PIPEWIRE_GID` heeft standaard waarde `10001` en kan eveneens worden overschreven. Het script kan veilig opnieuw worden uitgevoerd: een bestaand statusvolume wordt niet opnieuw aangemaakt of gereset.
 
 De audiocontainer draait PipeWire, PipeWire-Pulse en WirePlumber onder een niet-geprivilegieerde gebruiker. Alleen deze container krijgt toegang tot `/dev/snd`. MPD behoudt zijn `pipewire-alsa`-uitgang en richt deze via `PIPEWIRE_NODE` op de virtuele PipeWire-node `radio_sink`. Shairport Sync gebruikt de gedeelde PulseAudio-compatibele Unix-socket en schrijft naar `airplay_sink`; deze socket wordt niet via TCP gepubliceerd. Alleen de geselecteerde virtuele sink wordt naar de fysieke DAC gerouteerd. De PipeWire-image gebruikt PipeWire 1.6.9 en WirePlumber 0.5.12 uit Debian Trixie Backports voor zowel AMD64 als ARM64.
 
@@ -125,7 +125,7 @@ De PipeWire-deployment start automatisch een AirPlay 2-ontvanger. Deze gebruikt 
 
 De ontvanger blijft actief terwijl internetradio is geselecteerd. Gebruik de keuzeknoppen **Internetradio / AirPlay 2** in de speler om één bron naar de fysieke DAC te routeren. MPD en de AirPlay-ontvanger blijven onafhankelijk van elkaar actief; omschakelen stopt MPD niet en wijzigt de MPD-configuratie niet. De bronbeheer-API controleert de virtuele sinks, de actieve route en de fysieke DAC, voorkomt gelijktijdige omschakelingen en herstelt de vorige route als een omschakeling mislukt.
 
-AirPlay 2 wordt geactiveerd wanneer de PipeWire-overlay actief is via `bash scripts/start-pipewire.sh`. De standaarddeployment met directe ALSA blijft ongewijzigd en start de ontvanger niet. Beperk AirPlay-discovery en afspelen tot het vertrouwde lokale netwerk.
+AirPlay 2 wordt door `bash scripts/start-pipewire.sh` expliciet gestart nadat de PipeWire-backend en de kernservices gezond zijn. De standaarddeployment met directe ALSA blijft ongewijzigd en start de ontvanger niet. Beperk AirPlay-discovery en afspelen tot het vertrouwde lokale netwerk.
 
 ## Beveiliging en netwerktoegang
 
@@ -164,9 +164,9 @@ De API controleert de HTTP-methode per actie. Het ophalen van externe stationlog
 - **1.7.0** introduceert de optionele PipeWire-audiobackend voor MPD, met een afzonderlijke PipeWire/WirePlumber-audiocontainer en integratie via een gedeelde Unix-socket. Directe ALSA blijft de standaard. CI bouwt en test de backend voor AMD64 en ARM64; fysieke weergave via de HiFiBerry moet nog op de betreffende Raspberry Pi worden gevalideerd.
 - **1.7.1** maakt de optionele PipeWire-afspeelketen robuuster met expliciete readiness-controles voor de daemons en standaarduitgang, verbeterde opruiming van processen, een CI-integratietest met virtuele sink voor ALSA en MPD op AMD64 en ARM64, en een afzonderlijk hardwarescript voor de HiFiBerry. De standaarddeployment met directe ALSA en de bijbehorende configuratie blijven ongewijzigd.
 
-- **1.7.2** maakt het persistente externe WirePlumber-statusvolume automatisch aan bij zowel de installatie als updates van PipeWire. Een afzonderlijke snelle setupworkflow test de volume-aanmaak, herhaalde uitvoering en foutafhandeling bij een niet-beschikbare Docker-daemon. De volledige AMD64- en ARM64-integratiematrix blijft gereserveerd voor wijzigingen aan de audiostack.\n- **1.7.3** voegt een permanent beschikbare AirPlay 2-ontvanger toe aan de PipeWire-deployment. MPD behoudt pipewire-alsa en schrijft naar radio_sink; Shairport Sync schrijft via PipeWire-Pulse naar airplay_sink. De speler bepaalt welke bron naar de fysieke DAC wordt gerouteerd. De directe ALSA-deployment blijft ongewijzigd.
+- **1.7.2** maakt het persistente externe WirePlumber-statusvolume automatisch aan bij zowel de installatie als updates van PipeWire. Een afzonderlijke snelle setupworkflow test de volume-aanmaak, herhaalde uitvoering en foutafhandeling bij een niet-beschikbare Docker-daemon. De volledige AMD64- en ARM64-integratiematrix blijft gereserveerd voor wijzigingen aan de audiostack.\n- **1.7.3** voegt een permanent beschikbare AirPlay 2-ontvanger toe aan de PipeWire-deployment. MPD behoudt pipewire-alsa en schrijft naar radio_sink; Shairport Sync schrijft via PipeWire-Pulse naar airplay_sink. De speler bepaalt welke bron naar de fysieke DAC wordt gerouteerd. De directe ALSA-deployment blijft ongewijzigd.\n- **1.8.0** maakt het starten van AirPlay 2 een expliciete tweede stap: eerst moeten PipeWire en de kernservices gezond zijn. Het startscript wacht op de healthcheck van de ontvanger voordat het succes meldt.
 
-Software wordt handmatig beheerd via Linux op de Raspberry Pi. De huidige applicatieversie is **1.7.3** (centraal vastgelegd in `app/version.php` en beschikbaar via de `version`-API-actie). De versienummers in deze documentatie beschrijven de applicatieversies; een officiële GitHub-release wordt afzonderlijk gepubliceerd.
+Software wordt handmatig beheerd via Linux op de Raspberry Pi. De huidige applicatieversie is **1.8.0** (centraal vastgelegd in `app/version.php` en beschikbaar via de `version`-API-actie). De versienummers in deze documentatie beschrijven de applicatieversies; een officiële GitHub-release wordt afzonderlijk gepubliceerd.
 ## Status
 
 Project in actief gebruik.
@@ -195,4 +195,4 @@ Controleer daarna de containerstatus met `docker compose ps` en verifieer de ver
 curl -fsS "http://127.0.0.1:${APP_PORT:-8080}/api.php?action=version"
 ```
 
-De response moet `{"version":"1.7.3"}` bevatten. Hiermee controleer je de versie vanuit de actieve webcontainer, niet alleen de versie in de werkmap of buildcache. Open daarna de webinterface opnieuw. De Git-toegang tot de private repository wordt door de Linux-gebruiker geregeld; er is geen Git-credentialbestand in de Docker-configuratie nodig.
+De response moet `{"version":"1.8.0"}` bevatten. Hiermee controleer je de versie vanuit de actieve webcontainer, niet alleen de versie in de werkmap of buildcache. Open daarna de webinterface opnieuw. De Git-toegang tot de private repository wordt door de Linux-gebruiker geregeld; er is geen Git-credentialbestand in de Docker-configuratie nodig.
