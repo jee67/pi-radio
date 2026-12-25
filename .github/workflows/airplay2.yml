@@ -46,7 +46,126 @@ jobs:
       - name: Verify Apache PipeWire group access
         run: |
           docker build --build-arg PIPEWIRE_GID=10001 -t pi-radio-app:group-test ./app
-          getent group 10001 | grep -Eq '^pipewire-runtime:[^:]*:10001:www-data
+          getent group 10001 | grep -Eq '^pipewire-runtime:[^:]*:10001:www-data          test_dir="$(mktemp -d)"
+          trap 'rm -rf "$test_dir"' EXIT
+          printf 'radio\\n' > "$test_dir/active-source"
+          sudo chown 10001:10001 "$test_dir/active-source"
+          chmod 0660 "$test_dir/active-source"
+          docker run --rm --user www-data \
+            -v "$test_dir:/tmp/pipewire-runtime-test" \
+            --entrypoint sh pi-radio-app:group-test -ec '
+              id
+              test "$(cat /tmp/pipewire-runtime-test/active-source)" = radio
+              printf "airplay\\n" > /tmp/pipewire-runtime-test/active-source
+            '
+          test "$(cat "$test_dir/active-source")" = airplay
+      - name: Compose configuration
+        run: |
+          cp .env.example .env
+          docker compose -f compose.yaml -f compose.pipewire.yaml config --quiet
+      - name: Verify source routing contract
+        run: |
+          grep -q 'module-null-sink.*radio_sink' audio/entrypoint.sh
+          grep -q 'module-null-sink.*airplay_sink' audio/entrypoint.sh
+          grep -q 'PIPEWIRE_NODE: radio_sink' compose.pipewire.yaml
+          grep -q 'sink = "airplay_sink";' airplay/shairport-sync.conf
+          grep -q 'device "pipewire"' mpd/mpd-pipewire.conf
+          grep -q -- '--with-airplay-2' airplay/Dockerfile
+          grep -q -- '--with-pulseaudio' airplay/Dockerfile
+          grep -q 'nqptp' airplay/start-airplay.sh
+          grep -Fq 'function physicalLoopbacks' app/audio-source.php
+          grep -Fq 'proc_open($command, $descriptors, $pipes)' app/audio-source.php
+          grep -Fq 'Never mix the two streams' app/audio-source.php
+          ! grep -Fq "pactl ' . implode(' ', array_map('escapeshellarg', \$args)) . ' 2>&1'" app/audio-source.php
+          grep -Fq 'count($routes) !== 1' app/audio-source.php
+          grep -Fq 'foreach ($routes as $route)' app/audio-source.php
+          grep -Fq 'exact één actieve loopback' app/audio-source.php
+          grep -Fq 'PipeWire assigns module IDs at runtime' app/audio-source.php
+          grep -Fq 'herstel mislukt:' app/audio-source.php
+          grep -Fq 'Rollback succeeded; report the original switch failure' app/audio-source.php
+
+  container-builds:
+    name: Build AirPlay image (${{ matrix.platform }})
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        platform: ${{ github.event_name == 'push' && startsWith(github.ref, 'refs/tags/v') && fromJSON('["linux/amd64","linux/arm64"]') || fromJSON('["linux/amd64"]') }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: docker/setup-qemu-action@v3
+        with:
+          platforms: arm64
+      - uses: docker/setup-buildx-action@v3
+      - name: Build AirPlay image
+        uses: docker/build-push-action@v6
+        with:
+          context: ./airplay
+          file: ./airplay/Dockerfile
+          platforms: ${{ matrix.platform }}
+          push: false
+          tags: pi-radio-airplay:validation
+
+          test_dir="$(mktemp -d)"
+          trap 'rm -rf "$test_dir"' EXIT
+          printf 'radio\\n' > "$test_dir/active-source"
+          sudo chown 10001:10001 "$test_dir/active-source"
+          chmod 0660 "$test_dir/active-source"
+          docker run --rm --user www-data \
+            -v "$test_dir:/tmp/pipewire-runtime-test" \
+            --entrypoint sh pi-radio-app:group-test -ec '
+              id
+              test "$(cat /tmp/pipewire-runtime-test/active-source)" = radio
+              printf "airplay\\n" > /tmp/pipewire-runtime-test/active-source
+            '
+          test "$(cat "$test_dir/active-source")" = airplay
+      - name: Compose configuration
+        run: |
+          cp .env.example .env
+          docker compose -f compose.yaml -f compose.pipewire.yaml config --quiet
+      - name: Verify source routing contract
+        run: |
+          grep -q 'module-null-sink.*radio_sink' audio/entrypoint.sh
+          grep -q 'module-null-sink.*airplay_sink' audio/entrypoint.sh
+          grep -q 'PIPEWIRE_NODE: radio_sink' compose.pipewire.yaml
+          grep -q 'sink = "airplay_sink";' airplay/shairport-sync.conf
+          grep -q 'device "pipewire"' mpd/mpd-pipewire.conf
+          grep -q -- '--with-airplay-2' airplay/Dockerfile
+          grep -q -- '--with-pulseaudio' airplay/Dockerfile
+          grep -q 'nqptp' airplay/start-airplay.sh
+          grep -Fq 'function physicalLoopbacks' app/audio-source.php
+          grep -Fq 'proc_open($command, $descriptors, $pipes)' app/audio-source.php
+          grep -Fq 'Never mix the two streams' app/audio-source.php
+          ! grep -Fq "pactl ' . implode(' ', array_map('escapeshellarg', \$args)) . ' 2>&1'" app/audio-source.php
+          grep -Fq 'count($routes) !== 1' app/audio-source.php
+          grep -Fq 'foreach ($routes as $route)' app/audio-source.php
+          grep -Fq 'exact één actieve loopback' app/audio-source.php
+          grep -Fq 'PipeWire assigns module IDs at runtime' app/audio-source.php
+          grep -Fq 'herstel mislukt:' app/audio-source.php
+          grep -Fq 'Rollback succeeded; report the original switch failure' app/audio-source.php
+
+  container-builds:
+    name: Build AirPlay image (${{ matrix.platform }})
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        platform: ${{ github.event_name == 'push' && startsWith(github.ref, 'refs/tags/v') && fromJSON('["linux/amd64","linux/arm64"]') || fromJSON('["linux/amd64"]') }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: docker/setup-qemu-action@v3
+        with:
+          platforms: arm64
+      - uses: docker/setup-buildx-action@v3
+      - name: Build AirPlay image
+        uses: docker/build-push-action@v6
+        with:
+          context: ./airplay
+          file: ./airplay/Dockerfile
+          platforms: ${{ matrix.platform }}
+          push: false
+          tags: pi-radio-airplay:validation
+
           test_dir="$(mktemp -d)"
           trap 'rm -rf "$test_dir"' EXIT
           printf 'radio\\n' > "$test_dir/active-source"
