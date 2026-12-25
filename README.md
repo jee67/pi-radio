@@ -135,6 +135,8 @@ The receiver remains active while internet radio is selected. Use the **Internet
 
 The **Browser audio on** control follows the selected audio source as well. For internet radio, the browser plays the selected station. For AirPlay 2, the browser receives a separate MP3 stream read from the `airplay_sink` monitor source. This is a read-only tap and does not change audio routing to the physical DAC. The feature is available only in the PipeWire deployment; the standard direct-ALSA deployment remains unchanged.
 
+The **Browser audio on** control follows the selected audio source as well. For internet radio, the browser plays the selected station. For AirPlay 2, the browser receives a separate MP3 stream read from the `airplay_sink` monitor source. This is a read-only tap and does not change audio routing to the physical DAC. The feature is available only in the PipeWire deployment; the standard direct-ALSA deployment remains unchanged.
+
 AirPlay 2 is started explicitly after the PipeWire backend and core services are healthy by `bash scripts/start-pipewire.sh`. The standard direct-ALSA deployment remains unchanged and does not start the receiver. Keep AirPlay discovery and playback restricted to the trusted local network.
 
 ## Security and network access
