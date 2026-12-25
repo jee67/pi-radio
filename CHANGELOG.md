@@ -1,9 +1,15 @@
 # Changelog
 
+## 1.8.8 — 2026-12-25
+
+- Fix PipeWire source switching when `pactl` emits a non-fatal PulseAudio cookie warning on stderr. Capture stdout and stderr separately so warning text cannot be mistaken for the numeric module ID returned by `load-module`.
+- Include stderr details when a PipeWire command actually exits unsuccessfully, while retaining successful stdout output for module-ID validation.
+
 ## 1.8.7 — 2026-12-25
 
-- Reconcile a stale stored PipeWire loopback module ID when exactly one active loopback reaches the physical DAC and its source matches the selected source. PipeWire runtime module IDs may change when routes are recreated; this is metadata drift, not by itself an audio-routing failure.
-- Continue to reject multiple DAC loopbacks or a loopback connected to the wrong source.
+- Reconcile stale PipeWire loopback module IDs when exactly one active route reaches the physical DAC and its source matches the selected source.
+- Preserve the original source-switch failure and the rollback failure separately in server logs and the API response, rather than masking both behind a generic recovery message.
+- Verify the restored route and persist its actual runtime-generated module ID.
 
 ## 1.8.6 — 2026-12-25
 
