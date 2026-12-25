@@ -17,6 +17,7 @@ on:
       - "compose.yaml"
       - "compose.pipewire.yaml"
   push:
+    branches: ["**"]
     tags: ["v*"]
   # PRs run the integration flow on AMD64; full multi-architecture checks run on version tags.
   # Workflow changes can be validated explicitly with workflow_dispatch.
@@ -28,7 +29,7 @@ permissions:
 jobs:
   pipewire:
     name: PipeWire integration (${{ matrix.platform }})
-    if: (github.event_name == 'pull_request' && matrix.platform == 'linux/amd64') || (github.event_name == 'push' && startsWith(github.ref, 'refs/tags/v')) || github.event_name == 'workflow_dispatch'
+    if: (github.event_name == 'pull_request' && matrix.platform == 'linux/amd64') || (github.event_name == 'push' && startsWith(github.ref, 'refs/tags/v')) || (github.event_name == 'push' && !startsWith(github.ref, 'refs/tags/v') && matrix.platform == 'linux/amd64') || github.event_name == 'workflow_dispatch'
     runs-on: ubuntu-latest
     strategy:
       fail-fast: false
