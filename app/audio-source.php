@@ -102,8 +102,17 @@ function sourceStatus(): array {
         throw new RuntimeException('Onjuiste DAC-routering: verwacht exact één actieve loopback, gevonden: ' . count($routes) . '.');
     }
     $expectedSource = $source . '_sink.monitor';
-    if ($routes[0]['id'] !== $routeId || $routes[0]['source'] !== $expectedSource) {
-        throw new RuntimeException('De actieve DAC-loopback komt niet overeen met de geselecteerde audiobron.');
+    if ($routes[0]['source'] !== $expectedSource) {
+        throw new RuntimeException(
+            'De actieve DAC-loopback gebruikt ' . ($routes[0]['source'] ?: 'een onbekende bron')
+            . ', terwijl ' . $expectedSource . ' is geselecteerd.'
+        );
+    }
+    // PipeWire assigns module IDs at runtime. Reconcile stale persisted metadata
+    // when the sole DAC route is otherwise verified instead of blocking the UI.
+    if ($routes[0]['id'] !== $routeId
+        && file_put_contents(ROUTE_ID_FILE, $routes[0]['id'] . "\n", LOCK_EX) === false) {
+        throw new RuntimeException('Het actuele DAC-route-ID kan niet worden opgeslagen.');
     }
     return ['available' => true, 'source' => $source];
 }
@@ -166,24 +175,54 @@ try {
                 throw new RuntimeException('De nieuwe DAC-routering kon niet exclusief worden bevestigd.');
             }
         } catch (Throwable $switchError) {
+            $cleanupErrors = [];
             if (ctype_digit($newId)) {
-                try { pactl(['unload-module', $newId]); } catch (Throwable $ignored) {}
+                try {
+                    pactl(['unload-module', $newId]);
+                } catch (Throwable $cleanupError) {
+                    $cleanupErrors[] = 'verwijderen nieuwe route: ' . $cleanupError->getMessage();
+                }
             }
-            // Clear any partial route before restoring the previous source.
-            foreach (physicalLoopbacks($physicalSink) as $route) {
-                try { pactl(['unload-module', $route['id']]); } catch (Throwable $ignored) {}
+
+            // Remove all remaining routes to this DAC before restoring the previous source.
+            try {
+                foreach (physicalLoopbacks($physicalSink) as $route) {
+                    pactl(['unload-module', $route['id']]);
+                }
+            } catch (Throwable $cleanupError) {
+                $cleanupErrors[] = 'opruimen DAC-routes: ' . $cleanupError->getMessage();
             }
-            $restoreId = pactl([
-                'load-module', 'module-loopback',
-                'source=' . $oldSource . '_sink.monitor',
-                'sink=' . $physicalSink,
-                'latency_msec=40'
-            ]);
-            if (!ctype_digit($restoreId)
-                || file_put_contents(ROUTE_ID_FILE, $restoreId . "\n", LOCK_EX) === false
-                || file_put_contents(SOURCE_FILE, $oldSource . "\n", LOCK_EX) === false) {
-                throw new RuntimeException('Omschakelen mislukte en de vorige route kon niet worden hersteld.', 0, $switchError);
+
+            try {
+                $restoreId = pactl([
+                    'load-module', 'module-loopback',
+                    'source=' . $oldSource . '_sink.monitor',
+                    'sink=' . $physicalSink,
+                    'latency_msec=40'
+                ]);
+                if (!ctype_digit($restoreId)) {
+                    throw new RuntimeException('PipeWire gaf geen geldig module-ID terug: ' . $restoreId);
+                }
+                if (file_put_contents(ROUTE_ID_FILE, $restoreId . "\n", LOCK_EX) === false
+                    || file_put_contents(SOURCE_FILE, $oldSource . "\n", LOCK_EX) === false) {
+                    throw new RuntimeException('Statusbestanden konden niet worden bijgewerkt.');
+                }
+                $restored = physicalLoopbacks($physicalSink);
+                if (count($restored) !== 1 || $restored[0]['id'] !== $restoreId
+                    || $restored[0]['source'] !== $oldSource . '_sink.monitor') {
+                    throw new RuntimeException('De herstelde DAC-route kon niet worden geverifieerd.');
+                }
+            } catch (Throwable $restoreError) {
+                $details = 'Omschakelen mislukt: ' . $switchError->getMessage()
+                    . '; herstel mislukt: ' . $restoreError->getMessage();
+                if ($cleanupErrors !== []) {
+                    $details .= '; opruimen: ' . implode('; ', $cleanupErrors);
+                }
+                error_log('Pi Radio audio-source rollback failure: ' . $details);
+                throw new RuntimeException($details, 0, $switchError);
             }
+
+            // Rollback succeeded; report the original switch failure without hiding it.
             throw $switchError;
         }
     } finally {
