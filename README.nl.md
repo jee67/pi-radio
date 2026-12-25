@@ -131,7 +131,7 @@ De PipeWire-deployment start automatisch een AirPlay 2-ontvanger. Deze gebruikt 
 
 De ontvanger blijft actief terwijl internetradio is geselecteerd. Gebruik de keuzeknoppen **Internetradio / AirPlay 2** in de speler om één bron naar de fysieke DAC te routeren. MPD en de AirPlay-ontvanger blijven onafhankelijk van elkaar actief; omschakelen stopt MPD niet en wijzigt de MPD-configuratie niet. De bronbeheer-API controleert de virtuele sinks, de actieve route en de fysieke DAC, voorkomt gelijktijdige omschakelingen en herstelt de vorige route als een omschakeling mislukt.
 
-De knop **Browser aan** volgt eveneens de geselecteerde audiobron. Bij internetradio speelt de browser de geselecteerde zender af. Bij AirPlay 2 ontvangt de browser een afzonderlijke MP3-stream uit de monitorbron van `airplay_sink`. Deze stream leest alleen mee en verandert de audi routering naar de fysieke DAC niet. Deze functie is uitsluitend beschikbaar in de PipeWire-deployment; de standaarddeployment met directe ALSA blijft ongewijzigd.
+De knop **Browser aan** volgt eveneens de geselecteerde audiobron. Bij internetradio speelt de browser de geselecteerde zender af. Bij AirPlay 2 ontvangt de browser een afzonderlijke MP3-stream uit de monitorbron van `airplay_sink`. Deze stream leest alleen mee en verandert de routering naar de fysieke DAC niet. Deze functie is uitsluitend beschikbaar in de PipeWire-deployment; de standaarddeployment met directe ALSA blijft ongewijzigd.
 
 AirPlay 2 wordt door `bash scripts/start-pipewire.sh` expliciet gestart nadat de PipeWire-backend en de kernservices gezond zijn. De standaarddeployment met directe ALSA blijft ongewijzigd en start de ontvanger niet. Beperk AirPlay-discovery en afspelen tot het vertrouwde lokale netwerk.
 
@@ -166,7 +166,9 @@ De API controleert de HTTP-methode per actie. Het ophalen van externe stationlog
 
 ## Releasebeleid
 
-- **2.0.2** stelt de AirPlay-virtuele sink en de PulseAudio-uitvoer van Shairport Sync expliciet in op 48 kHz, 32-bit stereo. De radio-sink en de standaarddeployment met directe ALSA blijven ongewijzigd. De hoorbare werking moet nog op de doelhardware worden gevalideerd.
+- **2.0.2** laat de browser HTML5-speler de geselecteerde audiobron volgen. Bij AirPlay 2 wordt een afzonderlijke MP3-stream van `airplay_sink.monitor` aangeboden; de bestaande DAC-routering, MPD en Shairport Sync blijven ongewijzigd. De standaarddeployment met directe ALSA blijft ongewijzigd. De browserstream vereist nog praktijktests op de doelhardware.
+
+- **2.0.1** stelt de AirPlay-virtuele sink en de PulseAudio-uitvoer van Shairport Sync expliciet in op 48 kHz, 32-bit stereo. De radio-sink en de standaarddeployment met directe ALSA blijven ongewijzigd. De hoorbare werking moet nog op de doelhardware worden gevalideerd.
 
 - **2.0.0** is de stabiele release van de optionele PipeWire-deployment met permanent actieve AirPlay 2-ontvanger. Internetradio en AirPlay gebruiken afzonderlijke virtuele sinks; de bronkeuze in de webinterface routeert uitsluitend de geselecteerde bron naar de fysieke DAC, met routevalidatie en herstel bij fouten. De standaarddeployment met directe ALSA en de MPD-afspeelconfiguratie blijven ongewijzigd. De volledige bronwisseling is op de Raspberry Pi bevestigd.
 
