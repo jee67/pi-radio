@@ -36,4 +36,6 @@ RUN chmod 0755 /usr/local/bin/start-airplay \
     && ! ldd /usr/local/bin/shairport-sync | grep -q 'not found'
 
 ENV PULSE_SERVER=unix:/run/pipewire/pulse/native
+HEALTHCHECK --interval=10s --timeout=3s --start-period=20s --retries=3 \
+    CMD sh -c 'test -s /run/pipewire/nqptp.pid && test -s /run/pipewire/shairport-sync.pid && kill -0 "$(cat /run/pipewire/nqptp.pid)" && kill -0 "$(cat /run/pipewire/shairport-sync.pid)"'
 ENTRYPOINT ["/usr/bin/tini","--","/usr/local/bin/start-airplay"]
