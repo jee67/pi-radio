@@ -167,7 +167,9 @@ The API enforces the permitted HTTP method for each action. External station-log
 
 ## Release policy
 
-- **2.0.2** explicitly configures the AirPlay virtual sink and Shairport Sync PulseAudio output for 48 kHz, 32-bit stereo. The radio sink and standard direct-ALSA deployment remain unchanged. Hardware playback validation is still required to confirm the audible result.
+- **2.0.2** makes the browser HTML5 player follow the selected audio source. AirPlay playback is exposed through a separate MP3 stream read from `airplay_sink.monitor`; existing DAC routing, MPD and Shairport Sync remain unchanged. The standard direct-ALSA deployment remains unchanged. Browser-stream behavior still requires end-to-end validation on target hardware.
+
+- **2.0.1** explicitly configures the AirPlay virtual sink and Shairport Sync PulseAudio output for 48 kHz, 32-bit stereo. The radio sink and standard direct-ALSA deployment remain unchanged. Hardware playback validation is still required to confirm the audible result.
 
 - **2.0.0** is the stable release of the optional PipeWire deployment with its always-on AirPlay 2 receiver. Radio and AirPlay use independent virtual sinks; the web selector routes the selected source exclusively to the physical DAC, with route validation and rollback. The standard direct-ALSA deployment and MPD playback configuration remain unchanged. End-to-end source switching has been confirmed on the target Raspberry Pi.
 
